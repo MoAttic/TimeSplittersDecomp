@@ -806,7 +806,7 @@ Tells whether the character can use its left hand.
 
 Behavior:
 
-- Reads `g->flags`.
+- Reads `g->bagprop`.
 
 Parameters:
 
@@ -824,7 +824,7 @@ Tells whether the character can use its right hand.
 
 Behavior:
 
-- Reads `g->flags` and the game option bits.
+- Reads `g->bagprop` and the game option bits.
 
 Parameters:
 

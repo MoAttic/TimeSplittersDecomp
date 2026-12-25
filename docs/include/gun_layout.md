@@ -32,20 +32,6 @@ Behavior:
 
 - The static guns array, indexed by gun number. Read only.
 
-### struct GunHandState
-
-```c
-struct GunHandState
-```
-
-Pointer hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
-
-One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points.
-
-Behavior:
-
-- Embedded twice in GunChr. Kept up by gunChrUpdate, gunCreatePlayerGun and the reload code; read when the hand fires. npcThrowGrenade builds a partial one on the stack.
-
 ### struct GunViewState
 
 ```c
@@ -69,18 +55,6 @@ One 1820 byte player record as the gun, casing, bullet and turret code use it.
 Behavior:
 
 - Allocated by the player module and owned by the game. currentplayer points into the players array. Other modules declare their own views of the same bytes.
-
-### struct GunChr
-
-```c
-struct GunChr
-```
-
-One 4624 byte character record, player or computer, as the gun code and bullet code use it.
-
-Behavior:
-
-- Allocated by the character system. The gun code updates it on switching, firing, reloading and pickups, and computer shooters aim through it.
 
 ### struct ComboPair
 

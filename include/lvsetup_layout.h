@@ -95,10 +95,10 @@ typedef struct {
 
 /**
  * One 4624-byte character record; the spawn pickers read the pad it occupies.
- * @behavior lvGetRandomLastStandNPC scans chrinfo so that it does not place a character on the curPad of a record whose
+ * @behavior lvGetRandomLastStandNPC scans chrinfo so that it does not place a character on the curpad of a record whose
  * behavior is nonzero (0 is an inactive character).
  */
-typedef struct GunChr LastStandCharacter;
+typedef struct CnChr LastStandCharacter;
 
 /**
  * View of a 1820-byte player record with the position and view direction used to hide spawns.

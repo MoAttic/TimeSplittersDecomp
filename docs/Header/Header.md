@@ -123,7 +123,7 @@ Page: [chr_layout](../include/chr_layout.md)
 - [chr_layout struct FpModel](../include/chr_layout.md#struct-fpmodel): Model header view giving the part count used to locate the part table.
 - [chr_layout struct ChrInstance](../include/chr_layout.md#struct-chrinstance): A character's object instance: model, part matrices, skeleton, positions and velocity.
 - [chr_layout struct ChrHitShape](../include/chr_layout.md#struct-chrhitshape): Hit volume of one model part, a sphere or a cylinder stored in the space of one bone.
-- [chr_layout struct ChrHand](../include/chr_layout.md#struct-chrhand): Data of one gun hand of a character.
+- [chr_layout struct GunHandState](../include/chr_layout.md#struct-gunhandstate): One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points. Hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
 - [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): The 4624-byte character record shared by players and computer characters.
 - [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): One entry of the chrs table describing a character type: name, sounds, models, body sizes and scale.
 - [chr_layout struct ChrFlag](../include/chr_layout.md#struct-chrflag): View of a flag prop's data giving the team the flag belongs to.
@@ -203,7 +203,6 @@ Page: [include/enemy](../include/enemy.md)
 Page: [enemy_layout](../include/enemy_layout.md)
 
 - [enemy_layout struct SpawnPoint](../include/enemy_layout.md#struct-spawnpoint): Script-driven spawner entry of a level setup, with its limits and run-time counters. Bug: enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then writes chrinfo[-1].group and counts a character that does not exist.
-- [enemy_layout struct EnemyChr](../include/enemy_layout.md#struct-enemychr): Per-character AI and combat record, 4624 bytes, for both players and computer characters. Hazard: target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of its 52 bytes are separate fields used by raw offset.
 - [enemy_layout struct EnemyPlayer](../include/enemy_layout.md#struct-enemyplayer): Player record as used by the AI: position, prop, camping state and visible rooms. Bug: camptimer is only ever set to 0 (playerCampingDetection and player respawn) and nothing adds time to it, so every test for a timer above 4 fails and camping is never detected.
 - [enemy_layout struct EnemyPad](../include/enemy_layout.md#struct-enemypad): Navigation pad record of the loaded level as the AI reads it.
 - [enemy_layout struct PatrolInfo](../include/enemy_layout.md#struct-patrolinfo): Level setup record of one scripted patrol-mode character.
@@ -373,10 +372,8 @@ Page: [gun_layout](../include/gun_layout.md)
 
 - [gun_layout struct GunMode](../include/gun_layout.md#struct-gunmode): The parameters of one of a gun's two fire modes, 136 bytes.
 - [gun_layout struct GunInfo](../include/gun_layout.md#struct-guninfo): One 400 byte entry of the gun table: models, ammo, zoom values, two fire modes, model indices and shot timing.
-- [gun_layout struct GunHandState](../include/gun_layout.md#struct-gunhandstate): One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points. Hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
 - [gun_layout struct GunViewState](../include/gun_layout.md#struct-gunviewstate): First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
 - [gun_layout struct GunPlayer](../include/gun_layout.md#struct-gunplayer): One 1820 byte player record as the gun, casing, bullet and turret code use it.
-- [gun_layout struct GunChr](../include/gun_layout.md#struct-gunchr): One 4624 byte character record, player or computer, as the gun code and bullet code use it.
 - [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): One selectable weapon setup: its strength rank and the guns held in each hand.
 - [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): Per ammo type limit on carried rounds.
 - [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): A three float vector wrapped in a struct so it can be initialised and copied as one value.

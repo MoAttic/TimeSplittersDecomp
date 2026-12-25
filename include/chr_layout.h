@@ -6,6 +6,7 @@
 #include "anim_layout.h"
 
 struct Bullet;
+struct SpawnPoint;
 typedef struct CnChr CnChr;
 
 /**
@@ -87,20 +88,33 @@ typedef struct {
 } ChrHitShape;
 
 /**
- * Data of one gun hand of a character.
- * @behavior Embedded twice in CnChr, left hand first. chrClearGuns drops the held prop and playerClearGuns empties the
- * loaded ammunition.
+ * One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points.
+ * @behavior Embedded twice in CnChr, left hand first. Kept up by gunChrUpdate, gunCreatePlayerGun and the reload code
+ * and read when the hand fires. chrClearGuns drops the held prop and playerClearGuns empties the loaded ammunition.
+ * npcThrowGrenade builds a partial one on the stack.
+ * @hazard prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle
+ * flash is touched.
  */
 typedef struct {
-    /** Weapon number held, -1 for none. */
+    /** Gun index into guns, or -1 for no gun. */
     int type;
-    /** Loaded ammunition words. */
+    /** Rounds loaded, indexed by ammo type. */
     int clip[15];
-    /** Prop held in the hand, or null. */
+    /** Owned hand held gun prop, or null. */
     Prop *prop;
-    /** Rest of the hand data. */
-    unsigned char pad44[40];
-} ChrHand;
+    /** Frames since the hand last fired; reset to 0 by a shot. */
+    int shotTimer;
+    /** World position of the muzzle, set when the hand fires and used as the start of bullets and particles. */
+    float muzzle[3];
+    /**
+     * caseA: World position where a casing appears. caseB: Second point giving the ejection direction. fireCartridges
+     * writes them and addCartridge reads them for a remote shooter.
+     */
+    float caseA[3], caseB[3];
+} GunHandState;
+
+/** The hand record as the character code names it. */
+typedef GunHandState ChrHand;
 
 /**
  * The 4624-byte character record shared by players and computer characters.
@@ -115,15 +129,21 @@ struct CnChr {
     short type;
     /** Head number. */
     short head;
-    /** 0 normal; 1, 2 and 3 are special families chosen from the head number and game settings. */
+    /**
+     * 0 human, 1 zombie, 2 TimeSplitter, 3 robot, chosen from the head number and game settings. It selects animation
+     * and AI paths, and the gun code fires class 2 from a model bone and class 3 from its own model.
+     */
     int mode;
-    /** Minimum distance passed to closestpad; cleared by chrRespawn and at restart. */
-    float padMinDist;
+    /**
+     * Toughness bonus added to the prop's health when judging how worn a character is; cleared by chrRespawn and at
+     * restart, which also passes it to closestpad.
+     */
+    float toughness;
     /** Character name string. */
     char *name;
-    /** Team or player colour. */
+    /** Packed team or player colour, used for radar blips in team games and behind score boxes. */
     int colour;
-    /** Team number: 5 or 1 under team play, otherwise chrnum plus 1. */
+    /** Team number: 5 or 1 under team play, otherwise chrnum plus 1. Characters of another team are enemies. */
     int team;
     /** Bit 0 is set while the invisible cheat is on; the word is cleared by chrRespawn and at restart. */
     int hiddenFlags;
@@ -131,27 +151,33 @@ struct CnChr {
     short kills[108];
     /** Score used by every game type except type 3, which counts kills; zeroed by chrNew. */
     int score;
-    /** Word cleared by chrRespawn in game mode 6; its meaning is not identified. */
+    /** Cleared by chrRespawn in game mode 6 and read by no code. */
     int padfc;
     /** Prop credited with the death, or null. */
     Prop *killer;
-    /** Selected gun combo number; 0 means none. */
+    /** Selected entry of guncombos; 0 is the empty hand. */
     int combo;
-    /** Zeroed by chrClearGuns. */
-    int clearTimer;
+    /**
+     * Combo whose guns are currently in the hands. It catches up with combo once the old gun has been put away and is
+     * zeroed by chrClearGuns.
+     */
+    int pendingCombo;
     /** Left hand then right hand. */
     ChrHand hands[2];
-    /** Carried bag or flag prop, or null. */
+    /** Carried bag or flag prop, or null. It disables the left hand, and with game flag 0x800 the right hand too. */
     Prop *bagprop;
     /** Owned flag per gun combo number, 1 when the character carries it. */
     int combos[33];
-    /** Ammunition by ammo type. */
+    /** Reserve ammunition by ammo type, not counting the clips. */
     int slotAmmo[15];
-    /** curpad: Navigation pad the character is at, or -1. nextpad: Destination pad of the current route, or -1. */
+    /**
+     * curpad: Navigation pad the character is at, or -1. nextpad: Destination pad of the current route, or -1. With the
+     * following arrays they form the NavRoute passed to findNextPad.
+     */
     int curpad, nextpad;
     /** Room route link indices used as a stack. */
     int roomRoute[250];
-    /** Number of entries left on the room route stack. */
+    /** Number of entries left on the room route stack; setting it to 0 forces the route to be recomputed. */
     int padStepsLeft;
     /** Hall route link indices used as a stack. */
     int hallRoute[250];
@@ -159,23 +185,48 @@ struct CnChr {
     int padRetries;
     /** Ambush or trigger pad. */
     int ambushPad;
-    /** Dot-product limit of the view cone. */
+    /** Dot-product limit of the view cone used by the in-front test. */
     float viewConeLimit;
-    /** AI state bits; chrClearGuns clears mask 6 and bit 8 marks a character out of an auto aim view. */
+    /**
+     * AI state flags: 1 no progress made, 2 wants to fire, 4 start a new burst, 8 may play the taunt animation (bit 8
+     * also marks a character out of an auto aim view), 0x10 created from spawn data, 0x20 reacts to nearby gunfire,
+     * 0x40 going for a bag, 0x80 going to a drop point, 0x100 spawn option, 0x200 moved along pads without collision,
+     * 0x400 no random crouch, 0x800 put to sleep by the overseer, 0x1000 triggered, 0x2000 killed by a fall, 0x4000
+     * target visibility refreshed, 0x8000 spawn option that suppresses some attack choices. chrClearGuns clears mask 6.
+     */
     unsigned int stateFlags;
-    /** Movement and animation bits; 1 move, 0x20 dying or dead. */
+    /**
+     * Movement and animation bits: 1 move, 2 sidestep set, 4 crouch, 8 stand, 0x10 weapon raised, 0x20 dying or dead,
+     * 0x40 slow down, 0x80 move backwards, 0x100 one-shot animation running, 0x200 restore previous flags when the
+     * animation ends, 0x400 patrol, 0x800 move mode 2048, 0x1000 falling.
+     */
     int animFlags;
-    /** animFlags of the previous animation update. */
+    /** animFlags of the previous animation update, used to choose blend times and to restore after a one-shot. */
     int previousAnimFlags;
     /**
-     * behavior: AI state bits; 0 or bits 0x2010 are not death camera candidates. prevBehavior: State before the last
-     * change. queuedBehavior: State to enter after sleeping. stateId: Step within the state. stateTime: State counter.
+     * AI state, one bit each: 0 inactive, 2 attack, 4 defend, 8 track, 0x10 dying, 0x20 spawn, 0x40 find weapon, 0x80
+     * select target, 0x100 find bearings, 0x200 find own pad, 0x400 robot, 0x800 follow, 0x2000 sleep, 0x4000 ambush
+     * right, 0x8000 ambush left, 0x10000 patrol, 0x20000 waking, 0x80000 ambush crouch, 0x100000 snipe, 0x200000 ambush
+     * wall right, 0x400000 ambush wall left, 0x1000000 window, 0x2000000 pillar alien, 0x4000000 no route. Records with
+     * 0 or bits 0x2010 are not death camera candidates.
      */
-    int behavior, prevBehavior, queuedBehavior, stateId, stateTime;
-    /** Debug name of the current state. */
+    int behavior;
+    /** State before the last change; a difference from behavior marks a new state for enemyTick. */
+    int prevBehavior;
+    /** State to enter after sleeping; for some states bit values come from the spawn data. */
+    int queuedBehavior;
+    /**
+     * stateId: Step within the current state, or a patrol path index for spawned characters. stateTime: State counter,
+     * reset by the pillar alien state.
+     */
+    int stateId, stateTime;
+    /** Debug name of the current state, copied with a 30-byte limit. */
     char stateName[32];
-    /** Word cleared by chrRespawn; its meaning is not identified. */
-    int padad0;
+    /**
+     * Read before enemyTick respawns a character: -1 restores the saved ambush setup afterwards. chrRespawn and the
+     * spawn code clear it; no store of -1 is found in the sources.
+     */
+    int restoreOnRespawn;
     /** targetVisible: Nonzero while the target is seen. watchedPlayer: Player with a clear view of this one, or -1. */
     int targetVisible, watchedPlayer;
     /** targetAngle: Angle to the target. moveAngle: Angle to the movement heading. */
@@ -184,49 +235,71 @@ struct CnChr {
     int target, wantedPickup;
     /** Point being walked to. */
     float walkTarget[3];
-    /** Words between the walk point and the slowness factor, seeded with the position by chrRespawn. */
-    unsigned char padaf8[24];
+    /**
+     * Seeded with the position by chrRespawn. The gun code uses it as the muzzle position of a shooter that is not
+     * visible and as the trace start of its bullets.
+     */
+    float origin[3];
+    /** Point being tested for a move; one attack step parks a facing angle in a component. */
+    float testPoint[3];
     /** Slowness factor set from the difficulty. */
     float slowness;
-    /** Movement value set to 0.5 by chrRespawn; its meaning is not identified. */
-    float padb14;
-    /** Model scale copied from the character type. */
+    /** Damage reduction for off screen hits: damage is multiplied by 1 minus this. chrRespawn sets 0.5. */
+    float miss;
+    /** Model scale copied from the character type, applied to sampled animation translations. */
     float scale;
-    /** Movement values between the model scale and the speeds. */
+    /** Not read or written by name or offset in the sources. */
     unsigned char padb1c[12];
     /** runSpeed: First movement speed. walkSpeed: Second movement speed, the threshold for death animation 580. */
     float runSpeed, walkSpeed;
     /** Vertical speed of a player, negative while falling. */
     float fallSpeed;
-    /** Word between the fall speed and the speed limit. */
-    unsigned char padb34[4];
+    /** Amount added to or taken from speed each step while it approaches the wanted value. */
+    float acceleration;
     /** speedLimit: Highest speed. speed: Current speed. turnRate: Turn rate. */
     float speedLimit, speed, turnRate;
-    /** Words between the turn rate and the state timer. */
-    unsigned char padb44[8];
+    /**
+     * Squared distance within which a character hears of a fight without a line test; chrRespawn sets 36.
+     */
+    float informRadiusSq;
+    /** chrRespawn stores 6.0 here and no code reads it. */
+    float padb48;
     /** stateSeconds: Seconds in the current state. stuckTimer: Timer between stuck checks. */
     float stateSeconds, stuckTimer;
     /** Countdown in seconds that drives a pulsing highlight in chrPropTick. */
     float highlightTimer;
-    /** Words between the highlight timer and the redirect timer. */
-    unsigned char padb58[4];
-    /** hitTimer: Seconds since a hit redirected the character. visibleTimer: Target visible timer. */
-    float hitTimer, visibleTimer;
-    /** Timers and words cleared by chrRespawn. */
-    unsigned char padb64[36];
+    /** Seconds spent outside the sleeping states, compared with the overseer's back sleep time. */
+    float idleTimer;
+    /** Seconds since a hit redirected the character; an attack step tests whether it is under 0.15. */
+    float hitTimer;
+    /**
+     * Seconds since the last shot, zeroed by gunFire and advanced for players by gunTick. enemyTick advances it for
+     * computer characters and also zeroes it above 1 while the target is lost.
+     */
+    float shotClock;
+    /** Bullet type of the last shot. */
+    int shotType;
+    /** Shooter position at the last shot. */
+    float shotPos[3];
+    /** Position of the last type 10 to 13 or 17 to 19 bullet, stored by bulletTick; zeroed once shotClock passes 0.6. */
+    float clearedAfterShot[3];
+    /** Bullet type bulletTick stores with that position. */
+    int bulletType;
+    /** Seconds since the last taunt; above 25 the taunt animation may play again. */
+    float tauntTimer;
     /** raiseTimer: Weapon raise timer. floorBeforeMove: Floor height before the move. */
     float raiseTimer, floorBeforeMove;
     /** Smoothed exertion from 0 to 1 that speeds up idle animations. */
     float weight;
-    /** Word set to 0.02 by chrRespawn; its meaning is not identified. */
-    float padb94;
+    /** Extra spread added to the gun's own; chrRespawn sets 0.02. */
+    float spread;
     /** aimPitch: Aim pitch in degrees. facing: Heading in degrees. */
     float aimPitch, facing;
-    /** Direction a player aims in: the view direction offset by the crosshair. */
+    /** Direction of the shot; a player aims in the view direction offset by the crosshair. */
     float aimDir[3];
     /** Position at the last stuck check. */
     float stuckPos[3];
-    /** stuckCount: Times found stuck. burstShots: Shots left in the burst. */
+    /** stuckCount: Stuck checks in a row without progress. burstShots: Shots left in the burst. */
     int stuckCount, burstShots;
     /** Point shots and line tests start from. */
     float shotOrigin[3];
@@ -235,13 +308,15 @@ struct CnChr {
     /** headProp: Head prop number, or -1. pathIndex: Index into the patrol path. */
     int headProp, pathIndex;
     /** Spawn point that created the character, or null. */
-    void *group;
+    struct SpawnPoint *group;
     /** min: Minimum corner of a cube around the model, relative to the prop. max: Maximum corner of the same cube. */
     float min[3], max[3];
     /** Hit shapes indexed by part number. */
     ChrHitShape parts[45];
-    /** Word set to 1 by chrRespawn; its meaning is not identified. */
-    int pad1194;
+    /**
+     * Set to 1 by chrRespawn and afterwards by the movement code: 1 when the last updating move hit something, else 0.
+     */
+    int blocked;
     /** Floor height under the character. */
     float floorHeight;
     /** Last seen floor counter value; 0 disables the floor segment method. */
@@ -252,7 +327,10 @@ struct CnChr {
     void *spawnfx, *effect;
     /** Nonzero suppresses the next spawn effect. */
     int skipSpawnfx;
-    /** Nonzero once a dead player has asked to respawn and the spawn effect has started. */
+    /**
+     * For a dead player, nonzero once respawn was asked for and the spawn effect started; for a computer character, the
+     * death effect step.
+     */
     int spawnPending;
     /** Turret prop the player is walking to or operating. */
     Prop *remote;

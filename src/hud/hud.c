@@ -1,4 +1,5 @@
 /* TimeSplitters (USA) v2.00, hud/hud.c. */
+#include "../../include/chr_layout.h"
 #include "../../include/types.h"
 #include "../../include/boss.h"
 #include "../../include/enemy.h"
@@ -794,7 +795,7 @@ char pausedText[] __attribute__((section(".sdata"))) = "DEMO";
  * @param y Top edge in pixels.
  */
 void hudBagIconGfx(int y) {
-    HudProp *bag = (HudProp *)((EnemyChr *)currentplayer->prop->door)->dropTarget;
+    HudProp *bag = (HudProp *)((EnemyChr *)currentplayer->prop->door)->bagprop;
     if (bag && txbag >= 0) {
         int x = window.x0 + (32 >> window.xwide);
         PickupData *bd = (PickupData *)bag->door;

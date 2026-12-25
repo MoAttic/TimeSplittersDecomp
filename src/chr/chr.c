@@ -2897,7 +2897,7 @@ void chrClearGuns(ChrGunClear *chr) {
         chr->hands[0].prop = 0;
     }
     chr->combo = 0;
-    chr->clearTimer = 0;
+    chr->pendingCombo = 0;
     chr->hands[1].type = -1;
     chr->hands[0].type = -1;
     mines = chr->mines;

@@ -32,7 +32,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [dtoa_layout](include/dtoa_layout.md): 2 types, 0 functions
 - [em_layout](include/em_layout.md): 4 types, 0 functions
 - [enemy](include/enemy.md): 0 types, 1 function
-- [enemy_layout](include/enemy_layout.md): 21 types, 0 functions
+- [enemy_layout](include/enemy_layout.md): 20 types, 0 functions
 - [fflush_layout](include/fflush_layout.md): 2 types, 0 functions
 - [findfp_layout](include/findfp_layout.md): 3 types, 0 functions
 - [fp_bit](include/fp_bit.md): 1 type, 0 functions
@@ -48,7 +48,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
 - [graphdev](include/graphdev.md): 1 type, 0 functions
 - [gui_layout](include/gui_layout.md): 3 types, 0 functions
-- [gun_layout](include/gun_layout.md): 9 types, 0 functions
+- [gun_layout](include/gun_layout.md): 7 types, 0 functions
 - [hud](include/hud.md): 1 type, 0 functions
 - [hud_layout](include/hud_layout.md): 6 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions

@@ -1,4 +1,5 @@
 /* TimeSplitters (USA) v2.00, anim/anim.c. */
+#include "../../include/chr_layout.h"
 #include "../../include/chr.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
@@ -91,7 +92,7 @@ void animUpdate(AnimUpdateOb *ob) {
     }
     p = ob->prop;
     type = p->type;
-    if ((type == 8 && ((EnemyChr *)p->door)->species != 3) || (type == 16 && p->id < 80) ||
+    if ((type == 8 && ((EnemyChr *)p->door)->mode != 3) || (type == 16 && p->id < 80) ||
         (type == 4096 && p->id < 80)) {
         if (ob->u.mtx != 0) {
             calMatrices(ob);
@@ -530,7 +531,7 @@ void setAnim(AnimProp *p, int n, float blend, float speed) {
     if ((n >= 460 && n <= 464) || (n >= 444 && n <= 446))
         soundDelayStartEx(flinchsfx[actor->type], p->pos, 20, 0);
     if (n >= 443 && n <= 474 && ((AnimObject *)p->ob)->skeleton->idx == 1) n += 38;
-    switch (((EnemyChr *)p->door)->species) {
+    switch (((EnemyChr *)p->door)->mode) {
     case 0:
         if ((n >= 3 && n <= 13) || (n >= 113 && n <= 123)) anim = p->timer * 11 + n;
         else anim = n;
@@ -949,7 +950,7 @@ float *animGetModelview(void) {
  * @return 1 when either slot matches, else 0.
  */
 int curAnim(AnimChr *a, int slot) {
-    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->species == 0) {
+    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->mode == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
             slot += a->prop.timer * 11;
         }
@@ -981,7 +982,7 @@ int curAnimBases(AnimChr *a, int slot) {
     int s;
     int slotRel;
     int s113;
-    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->species == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
+    if (a->prop.door != 0 && ((EnemyChr *)a->prop.door)->mode == 0 && ((unsigned int)(slotRel = slot - 3) < 11 || (unsigned int)(s113 = slot - 113) < 11)) {
         s113 = slot - 113;
         if (slot >= 113 && (unsigned int)(((AnimObject *)a->prop.ob)->a.anim - 113) < 330) {
             return (((AnimObject *)a->prop.ob)->a.anim - 113) % 11 == s113;
@@ -1020,7 +1021,7 @@ int curAnimBases(AnimChr *a, int slot) {
  * @hazard Unlike curAnim, the actor pointer is not checked for null.
  */
 int curAnimSlot1(AnimChr *a, int slot) {
-    if (((EnemyChr *)a->prop.door)->species == 0) {
+    if (((EnemyChr *)a->prop.door)->mode == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
             slot += a->prop.timer * 11;
         }
@@ -1044,7 +1045,7 @@ int curAnimSlot1(AnimChr *a, int slot) {
  * @hazard Unlike curAnim, the actor pointer is not checked for null.
  */
 int curAnimSlot2(AnimChr *a, int slot) {
-    if (((EnemyChr *)a->prop.door)->species == 0) {
+    if (((EnemyChr *)a->prop.door)->mode == 0) {
         if ((unsigned int)(slot - 3) < 11 || (unsigned int)(slot - 113) < 11) {
             slot += a->prop.timer * 11;
         }

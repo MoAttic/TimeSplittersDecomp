@@ -2762,7 +2762,7 @@ void bgGlassSwipeTestRoom(int room, BgSwipeProp *prop, const float origin[3],
             if (!(*bgLineTest)(prop->room, origin, approach, 0, 0, 0, 0, 0, 0, 0)) {
                 float tint[3] = {1.0f, 1.0f, 1.0f};
                 if (prop->type == 8) {
-                    statsAdd(32, ((struct GunChr *)prop->door)->index, 1.0f);
+                    statsAdd(32, ((struct CnChr *)prop->door)->chrnum, 1.0f);
                 }
                 bgSmashGlass(pane, hit, normal, delta, tint, 0.25f);
             }

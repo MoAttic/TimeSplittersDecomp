@@ -119,31 +119,11 @@ typedef struct {
 } GunInfo;
 
 /**
- * One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points.
- * @behavior Embedded twice in GunChr. Kept up by gunChrUpdate, gunCreatePlayerGun and the reload code; read when the
- * hand fires. npcThrowGrenade builds a partial one on the stack.
- * @hazard prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle
- * flash is touched.
+ * The character record as the gun and bullet code name it; chr_layout.h declares the fields.
+ * @behavior Allocated by the character system. The gun code updates it on switching, firing, reloading and pickups, and
+ * computer shooters aim through it.
  */
-typedef struct {
-    /** Gun index into guns, or -1 for no gun. */
-    int type;
-    /** Rounds loaded, indexed by ammo type. */
-    int clip[15];
-    /** Owned hand held gun prop, or null. */
-    Prop *prop;
-    /** Frames since the hand last fired; reset to 0 by a shot. */
-    int shotTimer;
-    /** World position of the muzzle, set when the hand fires and used as the start of bullets and particles. */
-    float muzzle[3];
-    /**
-     * caseA: World position where a casing appears. caseB: Second point giving the ejection direction. fireCartridges
-     * writes them and addCartridge reads them for a remote shooter.
-     */
-    float caseA[3], caseB[3];
-} GunHandState;
-
-typedef struct GunChr GunChr;
+typedef CnChr GunChr;
 
 /**
  * First person view record of one hand: state machine, model prop, animation offsets and reload and fire bookkeeping.
@@ -293,100 +273,6 @@ typedef struct {
     float vibration[4];
     int pad6[7];
 } GunPlayer;
-
-/**
- * One 4624 byte character record, player or computer, as the gun code and bullet code use it.
- * @behavior Allocated by the character system. The gun code updates it on switching, firing, reloading and pickups, and
- * computer shooters aim through it.
- */
-struct GunChr {
-    /** Character index, also the player number for players. */
-    int index;
-    /** type: Character type. head: Head number. */
-    short type, head;
-    /** Shooter class: 2 fires from a model bone, 3 fires from its own model, others from the held gun. */
-    int kind;
-    /** Passed to closestpad on respawn. */
-    int closestPad;
-    /** Character name string. */
-    char *name;
-    /** colour: Team or player colour. team: Team number. */
-    int colour, team;
-    int pad;
-    /** Kill counts per victim. */
-    short kills[108];
-    /** Score. */
-    int score;
-    int pad2[2];
-    /** Selected entry of guncombos; 0 is the empty hand. */
-    int combo;
-    /** Combo whose guns are currently in the hands. It catches up with combo once the old gun has been put away. */
-    int pendingCombo;
-    /** left: Left hand. right: Right hand. */
-    GunHandState left, right;
-    /** Nonzero disables the left hand, and with game flag 0x800 the right hand as well. */
-    int flags;
-    /** One word per combo; nonzero when the character owns it. */
-    int inventory[33];
-    /** Reserve rounds indexed by ammo type, not counting those in the clips. */
-    int ammo[15];
-    /** curPad: Navigation pad the character is at, or -1. nextPad: Destination pad of the route, or -1. */
-    int curPad, nextPad;
-    /** Room route used as a stack of link indices. */
-    int route[250];
-    /** Entries left on route. */
-    int routeSteps;
-    /** Hall route used as a stack of link indices. */
-    int hallRoute[250];
-    /** Entries left on hallRoute. */
-    int hallSteps;
-    /** Ambush or trigger pad. */
-    int ambushPad;
-    /** Dot product limit of the view cone. */
-    float viewConeDot;
-    /** AI state flags. */
-    unsigned int stateFlags;
-    /** animFlags: Movement and animation bits; 0x10 is weapon raised. previousAnimFlags: Those of the last update. */
-    int animFlags, previousAnimFlags;
-    /** behavior: AI state bits. prevBehavior: State before the last change. queuedBehavior: State after sleeping. */
-    int behavior, prevBehavior, queuedBehavior;
-    /** stateId: Step within the current state. stateTime: State counter. */
-    int stateId, stateTime;
-    /** Debug name of the current state. */
-    char stateName[52];
-    /** Prop being fought or shot at, or null. */
-    Prop *target;
-    int pad3[4];
-    /** Fallback muzzle position used when the shooter is not visible; also the trace start of its bullets. */
-    float origin[3];
-    int pad4[4];
-    /** Damage reduction factor for off screen hits: damage is multiplied by 1 minus this. */
-    float miss;
-    int pad5[18];
-    /** Seconds since the last shot, zeroed by gunFire and advanced for players by gunTick. */
-    float shotClock;
-    /** Bullet type of the last shot. */
-    int shotType;
-    /** Shooter position at the last shot. */
-    float shotPos[3];
-    /** Position of the last type 10 to 13 or 17 to 19 bullet, stored by bulletTick; zeroed once shotClock passes 0.6. */
-    float clearedAfterShot[3];
-    /** Bullet type bulletTick stores with that position. */
-    int bulletType;
-    int pad6[4];
-    /** Extra spread added to the gun's own. */
-    float spread;
-    /** aimPitch: Aim pitch in degrees. facing: Copy of the prop's heading in degrees. */
-    float aimPitch, facing;
-    /** Unit direction of the shot. The local player's shot reads it too. */
-    float aim[3];
-    int pad7[8];
-    /** The character's own prop. */
-    Prop *prop;
-    int pad8[380];
-    /** Remote mine bullets placed by the character, or 0 for a free slot. */
-    struct Bullet *mines[20];
-};
 
 /** The gun headers name of a hand record. */
 typedef GunHandState GunFlashChr;

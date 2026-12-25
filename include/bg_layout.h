@@ -214,7 +214,7 @@ typedef struct Prop BgSwipeProp;
  * @behavior bg.c declares chrinfo with this type and follows the record's prop when a moving character runs into glass.
  * The records are owned by the character code.
  */
-typedef struct GunChr BgMoveChrInfo;
+typedef struct CnChr BgMoveChrInfo;
 
 /**
  * The current game settings; the game type and option bits control whether broken glass comes back.

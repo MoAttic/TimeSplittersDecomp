@@ -986,7 +986,7 @@ LastStandSpawn *lvGetRandomLastStandNPC(int group) {
         spawn = list[choice];
         pad = padNumFromExtref(spawn->extref);
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chrinfo[i].behavior && chrinfo[i].curPad == pad) {
+            if (chrinfo[i].behavior && chrinfo[i].curpad == pad) {
                 choice++;
                 if (choice == count) {
                     choice = 0;
@@ -1056,7 +1056,7 @@ int lvGetRandomPad(int chr, int input) {
     do {
         pad = setup->extrefs[list[choice]].padnum;
         for (i = 0; i < lvnumplayers + numactivechars; i++) {
-            if (chr != (int)&chrinfo[i] && chrinfo[i].curPad == pad) {
+            if (chr != (int)&chrinfo[i] && chrinfo[i].curpad == pad) {
                 if (++choice == count)
                     choice = 0;
                 pad = -1;
@@ -1187,7 +1187,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[0].curPad + off;
+            int index = chrinfo[0].curpad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)
@@ -1240,7 +1240,7 @@ int lvGetPseudoRandomPadExtref(int flags) {
         for (i = 0; i < n; i++) {
             float d[4], e[4], dist, scale;
             int off = (i & 1) ? i : -i;
-            int index = chrinfo[1].curPad + off;
+            int index = chrinfo[1].curpad + off;
             if (index >= numpads)
                 index -= numpads;
             if (index < 0)

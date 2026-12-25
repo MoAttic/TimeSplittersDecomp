@@ -305,6 +305,6 @@ Returns: 1 on level 23, otherwise 2.
 
 ## Related
 
-- Uses: [enemy_layout](../../include/enemy_layout.md), [lv_layout](../../include/lv_layout.md), [mm_files](../../include/mm_files.md), [mm_main_layout](../../include/mm_main_layout.md), [preload_layout](../../include/preload_layout.md), [prop_layout](../../include/prop_layout.md)
+- Uses: [chr_layout](../../include/chr_layout.md), [enemy_layout](../../include/enemy_layout.md), [lv_layout](../../include/lv_layout.md), [mm_files](../../include/mm_files.md), [mm_main_layout](../../include/mm_main_layout.md), [preload_layout](../../include/preload_layout.md), [prop_layout](../../include/prop_layout.md)
 - Used By: none
 - Related Blobs: none

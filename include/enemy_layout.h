@@ -16,7 +16,7 @@
  * @bug enemyCreateNPC returns -1 when no character slot is free, but the handler tests only for non-zero, so it then
  * writes chrinfo[-1].group and counts a character that does not exist.
  */
-typedef struct {
+typedef struct SpawnPoint {
     /**
      * create holds the creation flags tested with lvCheckCreateFlags; id the setup character index; combo the gun combo
      * index or -1; flags the start behaviour; trigger the trigger pad extern reference; paddata the spawn pad selector;
@@ -36,169 +36,11 @@ typedef struct {
 } SpawnPoint;
 
 /**
- * Per-character AI and combat record, 4624 bytes, for both players and computer characters.
+ * The character record as the AI names it; chr_layout.h declares the fields.
  * @behavior chrinfo is an array of these indexed by character number, players first. Character creation and respawn
- * fill it, and enemyTick drives the state machine from behavior. The enemy code reads many words inside the padding
- * arrays by raw offset. Prop pointers in it are owned by the prop system.
- * @hazard target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of
- * its 52 bytes are separate fields used by raw offset.
+ * fill it, and enemyTick drives the state machine from behavior.
  */
-typedef struct {
-    /** Character number, the index into chrinfo. */
-    int idx;
-    /** Character type number. */
-    short type;
-    /** Head number of the character. */
-    short head;
-    /** 0 human, 1 zombie, 2 TimeSplitter, 3 robot; selects animation and AI paths. */
-    int species;
-    /** Toughness bonus added to health when deciding to seek health. */
-    float toughness;
-    /** Character name string. */
-    char *name;
-    /** Packed character colour, used for radar blips in team games and behind score boxes. */
-    u32 colour;
-    /** Team number; characters of another team are enemies. */
-    int team;
-    /** Not accessed by field name. */
-    unsigned char pad1c[248 - 28];
-    /** Score shown in the last stand box; the enemy code reads it at raw offset 248. */
-    int score;
-    /** Raw offsets: 260 gun to give, 268 gun type of the left hand. */
-    unsigned char padfc[332 - 252];
-    /** Prop held in the left hand, or null. */
-    Prop *left;
-    /** Raw offsets: 336 left-hand fire timer in frames, 376 gun type of the right hand. */
-    unsigned char gap150[440 - 336];
-    /** Prop held in the right hand, or null when unarmed. */
-    Prop *right;
-    /** Offset 444 is the right-hand fire timer in frames. */
-    unsigned char gap1bc[484 - 444];
-    /** Bag prop being carried, or 0. */
-    int dropTarget;
-    /** Loaded ammunition state, one word per entry, cleared at level restart and when the guns are cleared. */
-    int loadedAmmo[33];
-    /** Ammunition by ammo type; on death a random amount of the current gun's type is written here. */
-    int slotAmmo[15];
-    /**
-     * Navigation pad the character is at, or -1. With nextpad and the following arrays it forms the NavRoute passed to
-     * findNextPad.
-     */
-    int curpad;
-    /** Destination pad of the current route, or -1. */
-    int nextpad;
-    /** Room route: link indices used as a stack (NavRoute route). */
-    int route[250];
-    /** Number of entries left on the room route stack; setting it to 0 forces the route to be recomputed. */
-    int padStepsLeft;
-    /** Hall route: link indices used as a stack (NavRoute hallroute). */
-    int hallroute[250];
-    /** Number of entries left on the hall route stack. */
-    int padRetries;
-    /** Navigation pad that triggers an ambush. */
-    int ambushPad;
-    /** Dot product limit of the view cone used by the in-front test. */
-    float viewConeLimit;
-    /**
-     * Bits: 1 no progress made, 2 wants to fire, 4 start a new burst, 8 may play the taunt animation, 0x10 created from
-     * spawn data, 0x20 reacts to nearby gunfire, 0x40 going for a bag, 0x80 going to a drop point, 0x100 spawn option,
-     * 0x200 moved along pads without collision, 0x400 no random crouch, 0x800 put to sleep by the overseer, 0x1000
-     * triggered, 0x2000 killed by a fall, 0x4000 target visibility refreshed, 0x8000 spawn option that suppresses some
-     * attack choices.
-     */
-    unsigned int stateFlags;
-    /**
-     * Movement and animation bits: 1 move, 2 sidestep set, 4 crouch, 8 stand, 0x10 weapon raised, 0x20 dying, 0x40 slow
-     * down, 0x80 move backwards, 0x100 one-shot animation running, 0x200 restore previous flags when the animation
-     * ends, 0x400 patrol, 0x800 move mode 2048, 0x1000 falling.
-     */
-    int animFlags;
-    /** animFlags of the previous animation update, used to choose blend times and to restore after a one-shot. */
-    int previousAnimFlags;
-    /**
-     * AI state, one bit each: 0 inactive, 2 attack, 4 defend, 8 track, 0x10 dying, 0x20 spawn, 0x40 find weapon, 0x80
-     * select target, 0x100 find bearings, 0x200 find own pad, 0x400 robot, 0x800 follow, 0x2000 sleep, 0x4000 ambush
-     * right, 0x8000 ambush left, 0x10000 patrol, 0x20000 waking, 0x80000 ambush crouch, 0x100000 snipe, 0x200000 ambush
-     * wall right, 0x400000 ambush wall left, 0x1000000 window, 0x2000000 pillar alien, 0x4000000 no route.
-     */
-    int behavior;
-    /** State before the last change; a difference from behavior marks a new state for enemyTick. */
-    int prevBehavior;
-    /** State to enter after sleeping; for some states bit values come from the spawn data. */
-    int queuedBehavior;
-    /**
-     * stateId is the step within the current state (or a patrol path index for spawned characters); stateTime is a
-     * counter reset by the pillar alien state.
-     */
-    int stateId, stateTime;
-    /**
-     * Debug name of the current state, copied with a 30-byte limit. Raw offsets 2768 to 2784 lie inside it: 2772 target
-     * visible, 2776 watched player index, 2780 angle to target, 2784 angle to move heading.
-     */
-    char stateName[52];
-    /** Address of the prop being fought or sought, or 0. */
-    int target;
-    /**
-     * Raw offsets: 2792 wanted weapon pickup, 2796 to 2804 point being walked to, 2832 slowness factor set from
-     * difficulty.
-     */
-    unsigned char padaec[48];
-    /** Model scale of the character, applied to sampled animation translations. */
-    float scale;
-    /** Raw offsets: 2856 and 2860 movement speeds, 2872 speed limit, 2876 current speed, 2880 turn rate. */
-    unsigned char padb1c[48];
-    /** Seconds in the current state; advanced by enemyTick (as a float) and zeroed on state changes. */
-    int stateSeconds;
-    /** Offset 2896 is the timer between stuck checks. */
-    unsigned char padb50[12];
-    /**
-     * Float timer advanced by enemyTick and zeroed when a hit redirects the character; an attack step tests whether it
-     * is under 0.15 s.
-     */
-    int redirectTimer;
-    /** Raw offsets: 2912 target visible timer, 2952 weapon raise timer, 2956 floor height before the move. */
-    unsigned char padb60[56];
-    /** Aim pitch in degrees; setAnim clears it when a death animation starts. */
-    float aimPitch;
-    /** Copy of the prop's facing angle in degrees, written after rotation and used for aiming-at tests. */
-    float facing;
-    /** Direction of the aim ray. */
-    float aimDirection[3];
-    /** Position at the last stuck check. */
-    float stuckPos[3];
-    /** Number of stuck checks in a row that found no progress. */
-    int stuckCount;
-    /** Shots left in the current burst. */
-    int burstShots;
-    /** Point that shots and line tests start from. */
-    float shotOrigin[3];
-    /** The character's own prop. */
-    Prop *prop;
-    /** Head prop of the character. */
-    int headProp;
-    /** Index into the patrol path. */
-    int pathIndex;
-    /** Spawn point that created the character, or null. */
-    SpawnPoint *group;
-    /**
-     * Raw offsets: 4500 flag set on respawn, 4504 floor height, 4508 to 4512 words cleared on respawn.
-     */
-    unsigned char padbdc[4516 - 3036];
-    /** Active spawn effect, or null. */
-    int *spawnfx;
-    /** Handle of a second effect, freed with specialfxFreePtr. */
-    int spawnfxHandle;
-    /** Set to 1 at level restart so that the next respawn can skip its spawn effect, then cleared. */
-    int skipSpawnfx;
-    /** Raw offsets: 4528 death effect step, 4536 hit marker, 4540 attacker index. */
-    unsigned char pad11b0[4544 - 4528];
-    /**
-     * Remote mines planted by this character, null when free. gun.c owns the placement; enemyDetonateMines only
-     * triggers them.
-     */
-    char *mines[20];
-} EnemyChr;
-
+typedef struct CnChr EnemyChr;
 
 /**
  * Player record as used by the AI: position, prop, camping state and visible rooms.

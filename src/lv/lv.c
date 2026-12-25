@@ -1,3 +1,4 @@
+#include "../../include/chr_layout.h"
 #include "../../include/lv.h" /* TimeSplitters (USA) v2.00, lv/lv.c. */
 #include "../../include/lv_globals.h"
 #define IMAGEPROC_NO_GLOBALS
@@ -1069,8 +1070,8 @@ void lvGfx(void) {
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();
         dlSetClipTag(1);
-        held[0].prop = (Prop *)LV_PLAYER_CHR->left;
-        held[1].prop = (Prop *)LV_PLAYER_CHR->right;
+        held[0].prop = (Prop *)LV_PLAYER_CHR->hands[0].prop;
+        held[1].prop = (Prop *)LV_PLAYER_CHR->hands[1].prop;
         flags[1] = held[0].prop ? held[0].prop->flags10 : 0;
         flags[2] = held[1].prop ? held[1].prop->flags10 : 0;
         if (camGetMode() != 2) {
@@ -1081,14 +1082,14 @@ void lvGfx(void) {
             if (held[1].prop) {
                 held[1].prop->flags10 &= ~1u;
             }
-            if (LV_PLAYER_CHR->dropTarget) {
-                ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 &= ~1u;
+            if (LV_PLAYER_CHR->bagprop) {
+                ((Prop *)LV_PLAYER_CHR->bagprop)->flags10 &= ~1u;
             }
-            if (LV_PLAYER_CHR->right) {
-                ((Prop *)LV_PLAYER_CHR->right)->flags10 &= ~1u;
+            if (LV_PLAYER_CHR->hands[1].prop) {
+                ((Prop *)LV_PLAYER_CHR->hands[1].prop)->flags10 &= ~1u;
             }
-            if (LV_PLAYER_CHR->left) {
-                ((Prop *)LV_PLAYER_CHR->left)->flags10 &= ~1u;
+            if (LV_PLAYER_CHR->hands[0].prop) {
+                ((Prop *)LV_PLAYER_CHR->hands[0].prop)->flags10 &= ~1u;
             }
         }
         bgGfx();
@@ -1098,8 +1099,8 @@ void lvGfx(void) {
         if (held[1].prop) {
             held[1].prop->flags10 = flags[2];
         }
-        if (LV_PLAYER_CHR->dropTarget) {
-            ((Prop *)LV_PLAYER_CHR->dropTarget)->flags10 |= 1;
+        if (LV_PLAYER_CHR->bagprop) {
+            ((Prop *)LV_PLAYER_CHR->bagprop)->flags10 |= 1;
         }
         if (currentplayer->state != 4 && camGetMode() != 2) {
             gunGfx();

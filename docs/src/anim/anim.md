@@ -671,6 +671,6 @@ Parameters:
 
 ## Related
 
-- Uses: [anim_layout](../../include/anim_layout.md), [include/chr](../../include/chr.md)
+- Uses: [anim_layout](../../include/anim_layout.md), [include/chr](../../include/chr.md), [chr_layout](../../include/chr_layout.md)
 - Used By: none
 - Related Blobs: none

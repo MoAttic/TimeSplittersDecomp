@@ -1792,7 +1792,7 @@ void bulletProcessGlasshits(Bullet *b, void *param1) {
         b->ricochetChance = 0;
     }
     if (b->player >= 0 && b->source == 1 && b->owner != 0) {
-        statsAdd(32, ((GunChr *)b->owner->door)->index, 1.0f);
+        statsAdd(32, ((GunChr *)b->owner->door)->chrnum, 1.0f);
     }
     bgProcessGlasshits(b->type, param1, f, b->tint);
 }

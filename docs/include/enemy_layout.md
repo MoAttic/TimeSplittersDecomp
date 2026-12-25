@@ -22,20 +22,6 @@ Behavior:
 
 - Part of the level setup data. enemyRestart clears the run-time counters and the started bit, and the default spawn handler creates characters from it.
 
-### struct EnemyChr
-
-```c
-struct EnemyChr
-```
-
-Pointer hazard: target is an int that holds a prop address. Only the first 30 bytes of stateName are a string; later words of its 52 bytes are separate fields used by raw offset.
-
-Per-character AI and combat record, 4624 bytes, for both players and computer characters.
-
-Behavior:
-
-- chrinfo is an array of these indexed by character number, players first. Character creation and respawn fill it, and enemyTick drives the state machine from behavior. The enemy code reads many words inside the padding arrays by raw offset. Prop pointers in it are owned by the prop system.
-
 ### struct EnemyPlayer
 
 ```c

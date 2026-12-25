@@ -1515,7 +1515,7 @@ void playerTick(void) {
                     for (i = 0; i < lvnumplayers + numactivechars; i++) {
                         AaTarget *t = &TICK_PLAYER->targets[i];
                         CnChr *c = &chrinfo[i];
-                        if (t->visible && 0.0f < c->prop->scale + c->padMinDist && bestScore < t->score) {
+                        if (t->visible && 0.0f < c->prop->scale + c->toughness && bestScore < t->score) {
                             matrixTransRotY(m[0], c->prop->pos[0], c->prop->pos[1], c->prop->pos[2], c->prop->yaw * 3.1415927f / 180.0f);
                             sceVu0MulMatrix(joint[0], m[0], (float *)TARGET_JOINT(c->prop));
                             point[0] = joint[3][0];
