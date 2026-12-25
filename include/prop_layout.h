@@ -257,9 +257,14 @@ typedef struct Prop {
     /** Attachment grip bits (1 or 2 pick the offset side); 0 when free. */
     int attachUnk2;
     /**
+     * Seconds left of a character's hit reaction: animHitReact sets 0.3 and animHitReactUpdate counts it down to 0. It
+     * lies in front of the 16 byte aligned matrixA.
+     */
+    float hitTimer;
+    /**
      * First words of a 4 by 4 matrix slot that runs through matrixATail. propNew sets it to identity and it is copied to
      * a corpse. The slot is 16 byte aligned for the vector unit, which also rounds the record size up to a multiple of
-     * 16.
+     * 16. animHitReactUpdate builds the first hit reaction rotation in the slot.
      */
     float matrixA[9] __attribute__((aligned(16)));
     /**
@@ -269,12 +274,16 @@ typedef struct Prop {
     void *instanceOwner;
     /** Last words of the first matrix slot. */
     float matrixATail[6];
-    /** Second matrix, set to identity by propNew and copied to a corpse; not otherwise read by prop code. */
+    /**
+     * Second matrix, set to identity by propNew and copied to a corpse; not otherwise read by prop code.
+     * animHitReactUpdate builds the second hit reaction rotation in it.
+     */
     float matrixB[4][4];
     /**
      * parentIndex: Initialised to -1; carried over to corpses. childIndex: Initialised to -1; carried over to corpses.
      * timer: For characters the chosen animation index; otherwise 20 or 0 at creation. previousTimer: Value of timer
-     * before the latest character tick.
+     * before the latest character tick. animHitReactUpdate keeps the matrix numbers of its two rotations in
+     * parentIndex and childIndex.
      */
     int parentIndex, childIndex, timer, previousTimer;
     /**

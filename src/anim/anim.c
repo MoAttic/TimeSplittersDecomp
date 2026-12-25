@@ -1095,11 +1095,11 @@ void curAnimSpeed(CurAnim *a, float speed) {
 /**
  * Starts the hit reaction of a prop.
  *
- * @behavior Sets the hit reaction timer to 0.3 seconds.
+ * @behavior Sets hitTimer to 0.3 seconds.
  * @param anim Prop that was hit.
  */
 void animHitReact(AnimHitReact *anim) {
-    anim->time = 0.3f;
+    anim->hitTimer = 0.3f;
 }
 
 
@@ -1109,40 +1109,40 @@ void matrixRotZ(float m[4][4], float ang);
 /**
  * Advances the hit reaction and builds its two bone rotations.
  *
- * @behavior Counts the timer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the
- * two reaction bones from the actor and sets mtx0 and mtx1 with matrixRotZ. The first angle falls
- * linearly from 20 degrees; the second swings from 17 to -17 degrees above 0.18 s, then eases to 0
- * with a cubic.
- * @param a Prop with its timer, actor, two matrices and two bone indices.
- * @note The -1 written to bone0 and bone1 at expiry is overwritten in the same call.
+ * @behavior Counts hitTimer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the
+ * two reaction matrix numbers from the model's bones and builds Z rotations in matrixA and matrixB
+ * with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17
+ * degrees above 0.18 s, then eases to 0 with a cubic.
+ * @param a Character prop; its ob supplies the skeleton.
+ * @note The -1 written to parentIndex and childIndex at expiry is overwritten in the same call.
  */
 void animHitReactUpdate(AhuOb *a) {
     float f;
 #ifdef VERSION_EU
-    a->time -= updateframesf / 50.0f;
+    a->hitTimer -= updateframesf / 50.0f;
 #else
-    a->time -= updateframesf / 60.0f;
+    a->hitTimer -= updateframesf / 60.0f;
 #endif
-    if (a->time < 0.0f) {
-        a->time = 0.0f;
-        a->bone0 = -1;
-        a->bone1 = -1;
+    if (a->hitTimer < 0.0f) {
+        a->hitTimer = 0.0f;
+        a->parentIndex = -1;
+        a->childIndex = -1;
     }
-    a->bone0 = a->cur->bones->boneMatrix[2];
-    f = a->time / 0.3f;
-    matrixRotZ(a->mtx0, f * 0.34906587f);
-    if (a->time > 0.18f) {
-        a->bone1 = a->cur->bones->boneMatrix[3];
-        f = (a->time - 0.18f) / 0.120000005f;
+    a->parentIndex = a->ob->bones->boneMatrix[2];
+    f = a->hitTimer / 0.3f;
+    matrixRotZ((float (*)[4])a->matrixA, f * 0.34906587f);
+    if (a->hitTimer > 0.18f) {
+        a->childIndex = a->ob->bones->boneMatrix[3];
+        f = (a->hitTimer - 0.18f) / 0.120000005f;
         if (f > 0.5f) {
-            matrixRotZ(a->mtx1, (f * 2.0f - 1.0f) * 0.296706f);
+            matrixRotZ(a->matrixB, (f * 2.0f - 1.0f) * 0.296706f);
         } else {
-            matrixRotZ(a->mtx1, (0.5f - f) * 2.0f * -0.296706f);
+            matrixRotZ(a->matrixB, (0.5f - f) * 2.0f * -0.296706f);
         }
     } else {
-        f = a->time / 0.18f;
-        a->bone1 = a->cur->bones->boneMatrix[3];
-        matrixRotZ(a->mtx1, f * -0.296706f * f * f);
+        f = a->hitTimer / 0.18f;
+        a->childIndex = a->ob->bones->boneMatrix[3];
+        matrixRotZ(a->matrixB, f * -0.296706f * f * f);
     }
 }
 /**

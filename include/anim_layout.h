@@ -97,40 +97,20 @@ typedef Prop AnimProp;
 typedef Prop EarOb;
 
 /**
- * View of a character prop holding the hit reaction timer and the rotations it produces.
- * @behavior animHitReact only sets the timer. calMatrices runs animHitReactUpdate while it is positive, which counts it
- * down and writes the two rotation matrices and bone indices that calMatrices then multiplies into the pose.
- * The record is a Prop: cur is Prop::ob, mtx0 overlays the first matrix slot (matrixA), mtx1 is matrixB and bone0 and
- * bone1 are parentIndex and childIndex. time and padcc lie in the bytes that Prop leaves to align matrixA, so Prop
- * names no member for the timer.
- * @note The -1 written to bone0 and bone1 when the timer expires is overwritten later in the same call.
+ * A character prop as animHitReactUpdate takes it, for the hit reaction timer and the rotations it produces.
+ * @behavior animHitReact only sets hitTimer. calMatrices runs animHitReactUpdate while it is positive, which counts it
+ * down and writes two Z rotations and the matrix indices they apply to, which calMatrices then multiplies into the pose.
+ * The rotations are built in the prop's matrixA slot (matrixA, instanceOwner and matrixATail) and in matrixB, and the
+ * indices are kept in parentIndex and childIndex.
+ * @note The -1 written to parentIndex and childIndex when the timer expires is overwritten later in the same call.
  */
-typedef struct {
-    /** Prop::extref to Prop::flags, not accessed through this type. */
-    unsigned char pad0[32];
-    /** Model instance of the prop. */
-    AnimObject *cur;
-    /** Prop::basePos to Prop::attachUnk2, not accessed through this type. */
-    unsigned char pad24[164];
-    /** Remaining hit reaction time in seconds; set to 0.3 on a hit. */
-    float time;
-    /** Alignment word between the timer and the matrices; no code reads or writes it. */
-    unsigned char padcc[4];
-    /** Z rotation for bone0, up to 0.349 radians, fading linearly over 0.3 seconds. */
-    float mtx0[4][4];
-    /** Z rotation for bone1, a swing during the first 0.12 seconds and a fading counter-rotation afterwards. */
-    float mtx1[4][4];
-    /** Matrix index to which mtx0 applies. */
-    int bone0;
-    /** Matrix index to which mtx1 applies. */
-    int bone1;
-} AhuOb;
+typedef Prop AhuOb;
 
 /**
  * A character prop that has just been damaged.
- * @behavior animHitReact writes only its time.
+ * @behavior animHitReact writes only its hitTimer.
  */
-typedef AhuOb AnimHitReact;
+typedef Prop AnimHitReact;
 
 /**
  * One bone or part track of a loaded animation file, giving its sample encoding and sample data.

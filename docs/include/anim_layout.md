@@ -22,20 +22,6 @@ Behavior:
 
 - Wraps the Prop so that anim.h and its callers have a struct tag to name. prop.ob is the model instance, prop.timer the stance variant index (multiplied by 11 and added to locomotion animation ids) and prop.door the character record. A character record with mode 0 takes the stance variant offset on animation ids 3 to 13 and 113 to 123.
 
-### struct AhuOb
-
-```c
-struct AhuOb
-```
-
-View of a character prop holding the hit reaction timer and the rotations it produces.
-
-Behavior:
-
-- animHitReact only sets the timer. calMatrices runs animHitReactUpdate while it is positive, which counts it down and writes the two rotation matrices and bone indices that calMatrices then multiplies into the pose. The record is a Prop: cur is Prop::ob, mtx0 overlays the first matrix slot (matrixA), mtx1 is matrixB and bone0 and bone1 are parentIndex and childIndex. time and padcc lie in the bytes that Prop leaves to align matrixA, so Prop names no member for the timer.
-
-Note: The -1 written to bone0 and bone1 when the timer expires is overwritten later in the same call.
-
 ### struct EadTrack
 
 ```c

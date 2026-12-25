@@ -570,7 +570,7 @@ Starts the hit reaction of a prop.
 
 Behavior:
 
-- Sets the hit reaction timer to 0.3 seconds.
+- Sets hitTimer to 0.3 seconds.
 
 Parameters:
 
@@ -586,13 +586,13 @@ Advances the hit reaction and builds its two bone rotations.
 
 Behavior:
 
-- Counts the timer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the two reaction bones from the actor and sets mtx0 and mtx1 with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17 degrees above 0.18 s, then eases to 0 with a cubic.
+- Counts hitTimer down by updateframesf / 60 seconds (50 in EU), clamped at 0, picks the two reaction matrix numbers from the model's bones and builds Z rotations in matrixA and matrixB with matrixRotZ. The first angle falls linearly from 20 degrees; the second swings from 17 to -17 degrees above 0.18 s, then eases to 0 with a cubic.
 
 Parameters:
 
-- `a`: Prop with its timer, actor, two matrices and two bone indices.
+- `a`: Character prop; its ob supplies the skeleton.
 
-Note: The -1 written to bone0 and bone1 at expiry is overwritten in the same call.
+Note: The -1 written to parentIndex and childIndex at expiry is overwritten in the same call.
 
 ### loadSkeleton
 

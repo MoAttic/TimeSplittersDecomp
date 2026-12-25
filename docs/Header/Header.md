@@ -11,7 +11,6 @@ Every header of the code and the symbols it declares.
 Page: [anim_layout](../include/anim_layout.md)
 
 - [anim_layout struct AnimChr](../include/anim_layout.md#struct-animchr): An animated character prop as read by the current-animation queries. Hazard: curAnimSlot1 and curAnimSlot2 dereference the character record without the null test that curAnim and curAnimBases make.
-- [anim_layout struct AhuOb](../include/anim_layout.md#struct-ahuob): View of a character prop holding the hit reaction timer and the rotations it produces.
 - [anim_layout struct EadTrack](../include/anim_layout.md#struct-eadtrack): One bone or part track of a loaded animation file, giving its sample encoding and sample data.
 - [anim_layout struct AnimEntry](../include/anim_layout.md#struct-animentry): Header view of a loaded animation file as stored in the pAnimations table.
 
