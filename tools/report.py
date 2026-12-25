@@ -542,8 +542,9 @@ def readme_block(project, known, carts):
         lines.append(row("blobs", 10, c["blobs"]["decoded"], c["blobs"]["total"]))
         block.extend([
             "",
-            "%s (%s, %s). %s SHA256 `%s`" % (ver, c["id"], v["country"], v["description"], v["hash"]),
-            "<pre><code>%s</code></pre>" % "</code><br><code>".join(lines),
+            "| %s (%s, %s). %s SHA256 `%s` |" % (ver, c["id"], v["country"], v["description"], v["hash"]),
+            "|---|",
+            "| <pre><code>%s</code></pre> |" % "</code><br><code>".join(lines),
         ])
     block.append("<!-- /progress -->")
     return "\n".join(block)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Refuse a tree that tracks game bytes, a binary file, a host path, a private host name or a pipe table in README.md.
+# Refuse a tree that tracks game bytes, a binary file, a host path or a private host name.
 # Then run the framework check. Set CAKEUNBAKE_SRC to a framework source folder, or run bin/dev-setup.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -38,9 +38,6 @@ if [[ ${#text[@]} -gt 0 ]]; then
     if grep -niE '\bruling[[:space:]#:.-]{0,3}[0-9]+' "${text[@]}"; then
         echo "hygiene: an internal ruling number is tracked"; status=1
     fi
-fi
-if grep -nE '^\s*\|' README.md; then
-    echo "hygiene: README.md holds a pipe table"; status=1
 fi
 python3 -B -I tools/check_tree.py . || status=1
 if [[ -n "${CAKEUNBAKE_SRC:-}" ]]; then

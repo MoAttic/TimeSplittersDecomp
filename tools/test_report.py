@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from cakeunbake.guard import readme as readme_guard
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from report import DATA, main, report_version  # noqa: E402
 from split import Splitter, read_units  # noqa: E402
@@ -247,6 +249,28 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
                 "StatsGet\t0x00000120\t16\tstats.c\tunmatched\t0.0\t\n"
                 "StatsGetMax__00000130\t0x00000130\t16\tother.c\tunmatched\t0.0\t\n"
             ))
+
+
+class ReadmeCards(unittest.TestCase):
+    def test_block_is_one_table_card_per_version_and_passes_the_readme_guard(self):
+        repo = Path(__file__).resolve().parents[1]
+        project = report_module.load(str(repo))
+        carts = json.loads((repo / "progress.json").read_text())["carts"]
+        block = report_module.readme_block(project, report_module.versions(project), carts)
+
+        lines = block.split("\n")
+        heads = [i for i, line in enumerate(lines) if line.startswith("| ") and "SHA256" in line]
+        self.assertEqual([lines[i].split()[1] for i in heads], [c["version"] for c in carts])
+        for i in heads:
+            self.assertEqual(lines[i - 1], "")
+            self.assertEqual(lines[i + 1], "|---|")
+            self.assertRegex(lines[i + 2], r"^\| <pre><code>code .*<code>blobs .*</code></pre> \|$")
+
+        committed = (repo / "README.md").read_text()
+        self.assertIn(block, committed)
+        with tempfile.TemporaryDirectory(dir=repo) as scratch:
+            (Path(scratch) / "README.md").write_text(committed)
+            self.assertEqual(readme_guard.check(Path(scratch)), [])
 
 
 class ObjdiffReport(unittest.TestCase):
