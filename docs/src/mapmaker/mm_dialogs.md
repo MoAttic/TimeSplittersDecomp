@@ -343,8 +343,6 @@ Parameters:
 
 - `b`: box giving the wheel area
 
-Note: Register pins fix the float register use.
-
 ### drawColourslide
 
 ```c

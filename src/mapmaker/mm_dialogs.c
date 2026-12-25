@@ -738,32 +738,22 @@ void dlFillRectangleFloat(int col, float x1, float y1, float x2, float y2);
  * @behavior Draws 24 hue wedges as one triangle strip and a marker at lighthue and
  *     lightsaturation.
  * @param b box giving the wheel area
- * @note Register pins fix the float register use.
  */
 void drawColourwheel(NtBox *b) {
     int v[150], *p = v;
     int i;
-    register int a __asm__("$2");
-    float pi = 3.1415927f;
     float w = b->w / 2;
-    float halfTurn = 180.0f;
-    register float one __asm__("$f25") = 1.0f;
     float x = b->x + w;
-    register float h __asm__("$f3") = b->h / 2;
-    register float top __asm__("$f0") = b->y;
+    float h = b->h / 2;
+    float y = b->y + h;
     float rx = w - 4.0f;
-    register float y __asm__("$f24") = top + h;
     float ry = h - 2.0f;
-    float hue = 0.0f;
-    float co;
-    float si;
-    float scale = 325.9493f;
-    float bias = 0.5f;
+    float hue;
+    float co, si;
 
-    for (i = 0; i <= 24; i++) {
-        a = (int)(hue * pi / halfTurn * scale + bias);
-        si = g_SinTable[a & 2047];
-        co = g_SinTable[(a + 512) & 2047];
+    for (i = 0, hue = 0.0f; i <= 24; i++) {
+        si = g_SinTable[(int)(hue * 3.1415927f / 180.0f * 325.9493f + 0.5f) & 2047];
+        co = g_SinTable[((int)(hue * 3.1415927f / 180.0f * 325.9493f + 0.5f) + 512) & 2047];
         if (i == 24) {
             /* Close the strip with the first centre and rim pair. */
             __builtin_memcpy(p, v, 24);
@@ -771,29 +761,18 @@ void drawColourwheel(NtBox *b) {
             *p++ = 0x7f7f7f80;
             *p++ = x;
             *p++ = y;
-            *p++ = hsv2col(hue, one, one);
-            {
-                float dx = co * rx;
-                register float dy __asm__("$f1") = si * ry;
-                *p++ = x + dx;
-                *p++ = y - dy;
-            }
+            *p++ = hsv2col(hue, 1.0f, 1.0f);
+            *p++ = x + co * rx;
+            *p++ = y - si * ry;
         }
-        {
-            register float delta __asm__("$f0") = 15.0f;
-            hue += delta;
-        }
+        hue += 15.0f;
     }
+    dlDrawTriangleStrip(v, 50, 0);
     {
-        float markerCos;
-        float markerSin;
-        float markerX;
-        float markerY;
+        float markerCos, markerSin, markerX, markerY;
 
-        dlDrawTriangleStrip(v, 50, 0);
-        a = (int)(lighthue * 3.1415927f / 180.0f * 325.9493f + 0.5f);
-        markerSin = g_SinTable[a & 2047];
-        markerCos = g_SinTable[(a + 512) & 2047];
+        markerSin = g_SinTable[(int)(lighthue * 3.1415927f / 180.0f * 325.9493f + 0.5f) & 2047];
+        markerCos = g_SinTable[((int)(lighthue * 3.1415927f / 180.0f * 325.9493f + 0.5f) + 512) & 2047];
         markerX = window.x0 + x + markerCos * lightsaturation * rx - 2.0;
         markerY = window.y0 + y - markerSin * lightsaturation * ry - 1.0;
         guiDrawImage(14, markerX, markerY, 0x7f7f7f80);
