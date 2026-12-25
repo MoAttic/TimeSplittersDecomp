@@ -5,6 +5,8 @@
  * C has no form for the COP2 (v...), qmtc2, cfc2, lqc2, sqc2 and 128-bit
  * multimedia instructions, so the routines that use them stay in assembly. */
 typedef int IntVector[4];
+/** One 128-bit VIF FIFO word, moved by a single lq and sq. */
+typedef unsigned int Quadword __attribute__((mode(TI)));
 typedef Vector Matrix[4];
 
 __asm__(".set push\n.set arch=r5900");
@@ -65,12 +67,10 @@ void sceVu0ApplyMatrix(Vector out, Matrix matrix, const Vector in)
  */
 void sceVu0MulMatrix(Matrix out, Matrix a, Matrix b)
 {
-	register int rows __asm__("$7");
-
-	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%3")
-		"li %2,4\n\t1:\n\t" TRANSFORM("%1") STORE("$vf9") "\n\t"
-		NEXT_ROW("%2", "%1", "%0") ".set reorder"
-		: "+r"(out), "+r"(b), "=&r"(rows) : "r"(a) : "memory");
+	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%2")
+		"li $7,4\n\t1:\n\t" TRANSFORM("%1") STORE("$vf9") "\n\t"
+		NEXT_ROW("$7", "%1", "%0") ".set reorder"
+		: "+r"(out), "+r"(b) : "r"(a) : "$7", "memory");
 }
 
 /**
@@ -403,8 +403,6 @@ void sceVu0UnitMatrix(Matrix out)
 void _sceVu0ecossin(void)
 {
 	register float *coefficients __asm__("$8") = S5432;
-	register int negative __asm__("$7");
-
 	__asm__ volatile(".set noreorder\n\t"
 		"lqc2 $vf5,0(%0)\n\tvmr32.w $vf6w,$vf6w\n\t"
 		"vaddx.x $vf4x,$vf0x,$vf6x\n\tvmul.x $vf6x,$vf6x,$vf6x\n\t"
@@ -416,31 +414,30 @@ void _sceVu0ecossin(void)
 		"vaddy.x $vf4x,$vf4x,$vf8y\n\tvaddx.x $vf4x,$vf4x,$vf8x\n\t"
 		"vaddx.xy $vf4xy,$vf5xy,$vf4x\n\tvmul.x $vf7x,$vf4x,$vf4x\n\t"
 		"vsubx.w $vf7w,$vf0w,$vf7x\n\tvsqrt $Q,$vf7w\n\tvwaitq\n\t"
-		"bnez %1,1f\n\tvaddq.x $vf7x,$vf0x,$Q\n\t"
+		"bnez $7,1f\n\tvaddq.x $vf7x,$vf0x,$Q\n\t"
 		"b 2f\n\tvaddx.x $vf4x,$vf5x,$vf7x\n\t"
 		"1:\n\tvsubx.x $vf4x,$vf5x,$vf7x\n\t2:\n\t.set reorder"
-		: : "r"(coefficients), "r"(negative) : "memory");
+		: : "r"(coefficients) : "memory");
 }
 
 /* The vector helper uses a private convention. Register 6 preserves the
  * return address while register 7 carries the sign, then the row count.
  * Reduce the angle to pi/2 minus its magnitude before the VU transfer. */
 #define ROTATE(axis) \
-	register int negative __asm__("$7"); \
 	__asm__ volatile(".set push\n\t.set noreorder\n\t.set noat\n\t" \
 		"mtc1 $0,$f0\n\tc.lt.s %2,$f0\n\t" \
 		"li $1,0x3fc90fdb\n\tmtc1 $1,$f0\n\t" \
-		"bc1f 2f\n\tnop\n\tadd.s %2,$f0,%2\n\tj 3f\n\tli %3,1\n\t" \
-		"2:\n\tsub.s %2,$f0,%2\n\tdaddu %3,$0,$0\n\t3:\n\t.set pop\n\t" \
+		"bc1f 2f\n\tnop\n\tadd.s %2,$f0,%2\n\tj 3f\n\tli $7,1\n\t" \
+		"2:\n\tsub.s %2,$f0,%2\n\tdaddu $7,$0,$0\n\t3:\n\t.set pop\n\t" \
 		".set noreorder\n\tmfc1 $8,%2\n\tqmtc2 $8,$vf6\n\t" \
 		"daddu $6,$31,$0\n\tjal _sceVu0ecossin\n\tnop\n\tdaddu $31,$6,$0\n\t" \
 		"vmove.xyzw $vf6xyzw,$vf5xyzw\n\tvmove.xyzw $vf7xyzw,$vf5xyzw\n\t" \
 		axis \
-		"li %3,4\n\t1:\n\tlqc2 $vf4,0(%1)\n\t" \
+		"li $7,4\n\t1:\n\tlqc2 $vf4,0(%1)\n\t" \
 		"vmulax.xyzw $ACCxyzw,$vf6xyzw,$vf4x\n\tvmadday.xyzw $ACCxyzw,$vf7xyzw,$vf4y\n\t" \
 		"vmaddaz.xyzw $ACCxyzw,$vf8xyzw,$vf4z\n\tvmaddw.xyzw $vf5xyzw,$vf9xyzw,$vf4w\n\t" \
-		STORE("$vf5") "\n\t" NEXT_ROW("%3", "%1", "%0") ".set reorder" \
-		: "+r"(out), "+r"(in), "+f"(angle), "=&r"(negative) : : "$f0", "$6", "$8", "memory")
+		STORE("$vf5") "\n\t" NEXT_ROW("$7", "%1", "%0") ".set reorder" \
+		: "+r"(out), "+r"(in), "+f"(angle) : : "$f0", "$6", "$7", "$8", "memory")
 
 #define FIXED_AXIS(component, reg) \
 	"vmove.xyzw $vf8xyzw,$vf5xyzw\n\tvmove.xyzw $vf9xyzw,$vf5xyzw\n\t" \
@@ -999,8 +996,6 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
  */
 void sceVpu0Reset(void)
 {
-	register const unsigned int *init;
-	register unsigned int *fifo __asm__("$5");
 	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {
 		0x01000404, 0x20000000, 0x00000000, 0x05000000,
 		0x04000000, 0x00000000, 0x00000000, 0x00000000,
@@ -1012,10 +1007,8 @@ void sceVpu0Reset(void)
 	__asm__ volatile(".set noreorder\n\tcfc2 $8,$vi28\n\tori $8,$8,2\n\tctc2 $8,$vi28\n\tsync.p\n\t.set reorder"
 		: : : "$8", "memory");
 	/* Send both quadwords to the same VIF0 FIFO port. */
-	init = init_vif_regs;
-	fifo = (unsigned int *)EE_VIF0_FIFO;
-	__asm__ volatile("lq $2,0(%0)\n\tsq $2,0(%1)\n\tlq $3,16(%0)\n\tsq $3,0(%1)"
-		: : "r"(init), "r"(fifo) : "$2", "$3", "memory");
+	*(volatile Quadword *)EE_VIF0_FIFO = ((const Quadword *)init_vif_regs)[0];
+	*(volatile Quadword *)EE_VIF0_FIFO = ((const Quadword *)init_vif_regs)[1];
 }
 
 __asm__(".set pop\n.text\n.align 3");
