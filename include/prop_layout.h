@@ -297,7 +297,7 @@ typedef struct Prop {
     int fading;
     /** Frames left of the fade. */
     int fadeFrames;
-    /** Not accessed by prop.c. */
+    /** Purpose unknown: no access by name or by offset (496 to 507) was found in the sources. */
     unsigned char pad1f0[12];
     /** Model bounds centre relative to pos, rotated by yaw. */
     float boundsCenter[3];
