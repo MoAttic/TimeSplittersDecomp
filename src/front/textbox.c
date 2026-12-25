@@ -169,7 +169,7 @@ void stringeditTick(int idx) {
 	unsigned char str[2], *row;
 	unsigned int pos;
 	int i, lines, ok;
-	register int font __asm__("$19");
+	int font;
 	unsigned char *line, *p;
 
 	stringeditSet(idx);
@@ -203,7 +203,7 @@ append:
 				line = textbox->buf;
 				lines = 1;
 				{
-					register int k;
+					int k;
 					for (k = 0; textbox->buf[k]; k++) {
 						if (textbox->buf[k] == '\n') {
 							line = &textbox->buf[k] + 1;
@@ -215,23 +215,21 @@ append:
 				textbox->buf[textbox->len] = 0;
 				font = textSelect(1);
 				if (textWidth((char *)line) > textbox->pixelWidth) {
-					if (lines >= textbox->rows) goto reject;
-					{
-						if (str[0] == ' ') {
+					if (lines >= textbox->rows) {
+						ok = 0;
+					} else if (str[0] == ' ') {
+						textbox->buf[textbox->len - 1] = '\n';
+					} else {
+						p = &textbox->buf[textbox->len - 1];
+						while (p >= line && *p != ' ') p--;
+						if (p < line && textbox->len < textbox->maxlen) {
 							textbox->buf[textbox->len - 1] = '\n';
+							textbox->buf[textbox->len++] = str[0];
+							textbox->buf[textbox->len] = 0;
+						} else if (p < line) {
+							ok = 0;
 						} else {
-							p = &textbox->buf[textbox->len - 1];
-							while (p >= line && *p != ' ') p--;
-							if (p < line && textbox->len < textbox->maxlen) {
-								textbox->buf[textbox->len - 1] = '\n';
-								textbox->buf[textbox->len++] = str[0];
-								textbox->buf[textbox->len] = 0;
-							} else if (p < line) {
-reject:
-								ok = 0;
-							} else {
-								*p = '\n';
-							}
+							*p = '\n';
 						}
 					}
 				}
@@ -246,7 +244,7 @@ reject:
 				soundStart(142, 0);
 			}
 		} else {
-			register unsigned char key = textbox->chartab[pos];
+			unsigned char key = textbox->chartab[pos];
 			if (key == 0xfe) {
 erase:
 				if (textbox->len > 0) {
