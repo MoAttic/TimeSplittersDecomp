@@ -2039,20 +2039,16 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 *p++ = 0;
                 PARTICLE_VERTEX(a, a);
 #ifdef VERSION_US_1_1
-                PARTICLE_WORD("$6", 64 << 20);
+                *p++ = 64 << 20;
 #else
                 PARTICLE_WORD("$14", 64 << 20);
 #endif
                 PARTICLE_VERTEX(c, a);
                 PARTICLE_WORD("$13", 128 << 4);
                 PARTICLE_VERTEX(b, a);
-#ifdef VERSION_US_1_1
-                PARTICLE_WORD("$6", (128 << 4) | (64 << 20));
-#else
                 *p++ = (128 << 4) | (64 << 20);
-#endif
                 PARTICLE_VERTEX(d, a);
-                PARTICLE_WORD("$7", 0x140007fc);
+                *p++ = 0x140007fc;
                 PARTICLE_WORD("$9", 0x11000000);
                 *p++ = 0;
             }
@@ -2482,9 +2478,9 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     packet->next = p;
                     p++;
                     { register DmaTagPtr *next __asm__("$11") = packet + 1; gfxtag = next; }
-                    PARTICLE_WORD("$5", 0x8001);
+                    *p++ = 0x8001;
                     PARTICLE_WORD("$3", 0x90ae4000);
-                    PARTICLE_WORD("$4", 0xeeeeeeee);
+                    *p++ = 0xeeeeeeee;
                     *p++ = format;
                     { int rgb = colour; PARTICLE_WORD("$16", rgb | (alpha << 24)); }
                     PARTICLE_WORD("$7", 0x3f800000);
@@ -2495,7 +2491,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
                     PARTICLE_WORD("$10", 64 << 20);
                     { register int count __asm__("$3") = 11; packet->qwc = count; }
                     PARTICLE_VERTEX(c, b);
-                    PARTICLE_WORD("$12", 128 << 4);
+                    *p++ = 128 << 4;
                     PARTICLE_VERTEX(b, c);
                     PARTICLE_WORD("$6", (128 << 4) | (64 << 20));
                     PARTICLE_VERTEX(d, d);
@@ -2612,10 +2608,10 @@ void particleTracerGfx(void *group, int colour, float *m)
         p++;
         { int count = 12; gfxtag->qwc = count; }
         { DmaTagPtr *next = gfxtag + 1; gfxtag = next; }
-        PARTICLE_WORD("$6", 0x8001);
+        *p++ = 0x8001;
         *p++ = 0xa02e4000;
         *p++ = 0xeeeeeeee;
-        PARTICLE_WORD("$7", 238);
+        *p++ = 238;
         *p++ = rgba;
         *(float *)p++ = q0;
         PARTICLE_WORD("$10", 1);
@@ -2628,7 +2624,7 @@ void particleTracerGfx(void *group, int colour, float *m)
         TRACER_VERTEX(b, s);
         *p++ = rgba;
         *(float *)p++ = q1;
-        PARTICLE_WORD("$10", 1);
+        *p++ = 1;
         *p++ = 0;
         *(float *)p++ = q1;
         *(float *)p++ = q1 * 0;
@@ -2636,8 +2632,8 @@ void particleTracerGfx(void *group, int colour, float *m)
         *(float *)p++ = q1;
         *(float *)p++ = q1;
         TRACER_VERTEX(d, t);
-        PARTICLE_WORD("$5", 0x140007fc);
-        PARTICLE_WORD("$7", 0x11000000);
+        *p++ = 0x140007fc;
+        *p++ = 0x11000000;
         *p++ = 0;
     }
 }
@@ -2746,7 +2742,7 @@ void particlePulseGfx(void *group, float *m)
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
-                PARTICLE_WORD("$5", colour | 0x7f000000);
+                *p++ = colour | 0x7f000000;
                 PARTICLE_WORD("$6", 0x3f800000);
                 *p++ = 1;
                 *p++ = 0;
@@ -2847,7 +2843,7 @@ void particleRayGfx(void *group, int input, float *matrix)
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
-                PARTICLE_WORD("$5", colour | (alpha << 24));
+                *p++ = colour | (alpha << 24);
                 PARTICLE_WORD("$6", 0x3f800000);
                 *p++ = 1;
                 *p++ = 0;
@@ -2859,7 +2855,7 @@ void particleRayGfx(void *group, int input, float *matrix)
                 PARTICLE_VERTEX(b, c);
                 *p++ = (64 << 4) | (64 << 20);
                 PARTICLE_VERTEX(d, d);
-                PARTICLE_WORD("$7", 0x140007fc);
+                *p++ = 0x140007fc;
                 PARTICLE_WORD("$8", 0x11000000);
                 *p++ = 0;
             }
