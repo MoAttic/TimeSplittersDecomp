@@ -127,29 +127,28 @@ int floatMul(int a, int b);
  */
 int mmCellBits(int x, int z) {
     MmObj *o = mmCheckObject(x, z);
-    register MmTileDef *def __asm__("$6");
-    int dx, dz, level;
+    int col;
+    int row;
     int w, h, x0, z0;
-    register int col;
-    register int index __asm__("$5");
     if (o) {
-        int level, dx;
+        MmTileDef *def;
+        int dx, dz, level;
         def = o->defs[o->dir];
         dx = x - o->x;
         dz = z - o->z;
         level = editlevel - o->level;
-        col = dz >> 21;
-        index = col * def->w;
-        col = dx >> 21;
-        index += col;
         editflags &= ~0x10;
         mmcellobject = o;
-        return def->cells[level][index];
+        row = dz >> 21;
+        col = dx >> 21;
+        return def->cells[level][row * def->w + col];
     }
     if ((editflags & 0x800000) && usedobj) {
         int cx = m_x + floatMul((((MmLassoFront *)front)->cursorx - w_x) << 16, scale_wtomx) + 0x100000;
         int cz = m_y + floatMul((((MmLassoFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
         for (o = usedobj; o; o = o->next) {
+            MmTileDef *def;
+            int dx, dz, level;
             if (o->kind != 1) continue;
             def = o->defs[o->dir];
             level = -o->level;
@@ -162,16 +161,11 @@ int mmCellBits(int x, int z) {
             if ((u32)dx >= (u32)w) continue;
             dz = z - z0;
             if ((u32)dz < (u32)h) {
-                /* The cell array starts three words into the tile definition. */
-                register int offset __asm__("$4") = level * (int)sizeof(u8 *);
-                register u8 **cells = (u8 **)((int)def + offset);
-                col = dz >> 21;
-                index = col * def->w;
+                row = dz >> 21;
                 col = dx >> 21;
-                index += col;
                 editflags |= 0x10;
                 mmcellobject = o;
-                return cells[3][index];
+                return def->cells[level][row * def->w + col];
             }
         }
     }
