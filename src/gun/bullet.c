@@ -2,6 +2,9 @@
 #include "../../include/bullet.h"
 /* TimeSplitters (USA) v2.00, gun/bullet.c. */
 #include "../../include/timer.h"
+#include "../../include/particle.h"
+#include "../../include/decal.h"
+#include "../../include/matrix.h"
 void statsAdd(int stat, int chr, float val);
 void bgProcessGlasshits(int type, void *, float val, float *pos);
 
@@ -293,8 +296,6 @@ void bulletReset(void) {
 }
 
 void propDelete(Prop *);
-void particleUpdateRate(int *, float);
-void particleFree(int);
 
 /**
  * Strips a bullet slot of everything it owns and takes it out of its group list.
@@ -334,20 +335,20 @@ void disconnect(int idx, int group) {
     }
     if (b->trailEmitter) {
         particleUpdateRate(b->trailEmitter, 0.0f);
-        b->trailEmitter[5] = 0;
+        b->trailEmitter->owner = 0;
         b->trailEmitter = 0;
     }
     if (b->glowEmitter) {
         particleUpdateRate(b->glowEmitter, 0.0f);
-        b->glowEmitter[5] = 0;
+        b->glowEmitter->owner = 0;
         b->glowEmitter = 0;
     }
     if (b->trail[0]) {
-        particleFree(b->trail[0]);
+        particleFree((ParticleList *)b->trail[0]);
         b->trail[0] = 0;
     }
     if (b->trail[1]) {
-        particleFree(b->trail[1]);
+        particleFree((ParticleList *)b->trail[1]);
         b->trail[1] = 0;
     }
     if (next >= 0) {
@@ -456,15 +457,9 @@ void bulletFree(Bullet *b) {
     disconnect(idx, group);
     addtail(idx, group);
 }
-void soundStart(int, float *);
-void particleNewExplosion(int, int, float *, int, float *, float *, void *, int);
-void particleNewSmoke(int, float *);
-void decalNewDecal(int, int, int, float *, float *);
 int bgLineTest(int, float *, float *, int, float *, float *, int *, int, int, void **);
 
 void soundStop(int handle);
-void matrixTransRotZXY(float *m, float x, float y, float z, float rx, float ry, float rz);
-void matrixVecMul(float *m, float *v);
 int propMovingPropInRange(float *pos, int room, float range);
 
 /**
@@ -482,7 +477,7 @@ int propMovingPropInRange(float *pos, int room, float range);
  */
 void updateProximityProps(Bullet *b, void *owner)
 {
-    float matrix[16] __attribute__((aligned(16)));
+    float matrix[4][4] __attribute__((aligned(16)));
     float point[4], normal[4], delta[4];
     float *p;
     Prop *base = b->model;
@@ -541,9 +536,9 @@ void updateProximityProps(Bullet *b, void *owner)
             if (b->sound >= 0)
                 soundStop(b->sound);
             soundStart(98 + newrnd() % 6, b->extra2->pos);
-            particleNewExplosion(0, 0, b->extra2->pos, b->type, b->pos, b->velocity, owner, 0);
+            particleNewExplosion(0, 0, b->extra2->pos, b->type, b->pos, b->velocity, (int)owner, 0);
             particleNewSmoke(0, b->extra2->pos);
-            decalNewDecal(b->type, b->room, hit, hit ? point : b->extra2->pos, normal);
+            decalNewDecal(b->type, b->room, (DecalProp *)hit, hit ? point : b->extra2->pos, normal);
             bulletFree(b);
             return;
         }
@@ -585,7 +580,6 @@ void updateProximityProps(Bullet *b, void *owner)
     }
 }
 
-__asm__(".include \"asm/data/gun/bullet.c.0/rodata.0024_00b0.s\"");
 /**
  * Finds where a shot would strike the prop of its current room, ahead of tracing the world.
  *
@@ -837,7 +831,7 @@ void bulletExplodeMines(float *pos, float radius) {
                         else if (b->source == 2) owner = chrinfo[b->player].prop;
                     }
                     soundStart(98 + newrnd() % 6, b->pos);
-                    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, owner, 0);
+                    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, (int)owner, 0);
                     particleNewSmoke(0, b->pos);
                     decalNewDecal(b->type, b->room, 0, b->pos, 0);
                     bulletFree(b);
@@ -847,7 +841,6 @@ void bulletExplodeMines(float *pos, float radius) {
     }
 }
 
-__asm__(".include \"asm/data/gun/bullet.c.0/lit4.0030_00e0.s\"");
 /**
  * Reports how many mines of each kind are stuck to a prop.
  *
@@ -891,7 +884,7 @@ void bulletExplodeRemoteMine(Bullet *b) {
     if (b->source == 1 && b->player >= 0) owner = players[b->player].prop;
     else if (b->source == 2 && b->player >= 0) owner = chrinfo[b->player].prop;
     soundStart(98 + newrnd() % 6, b->pos);
-    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, owner, 0);
+    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, (int)owner, 0);
     particleNewSmoke(0, b->pos);
     decalNewDecal(b->type, b->room, 0, b->pos, 0);
     bulletFree(b);
@@ -913,7 +906,761 @@ void ricochetsfx(int type, float *pos) {
     }
     soundDelayStartEx(sounds[newrnd() % len], pos, type ? 5 : 15, 0);
 }
-__asm__(".include \"asm/fn/bulletTick.s\"");
+/** Frames per second the frame count based timers are scaled by. */
+#ifdef VERSION_EU
+#define BULLET_FPS 50.0f
+#else
+#define BULLET_FPS 60.0f
+#endif
+/** State handed to obInstSetOverrideStates to fade a type 19 model; the US 1.1 build numbers it one higher. */
+#ifdef VERSION_US_1_1
+#define BULLET_FADE_STATE 4
+#else
+#define BULLET_FADE_STATE 3
+#endif
+
+int soundStart(int sound, float *pos);
+double atan2(double y, double x);
+double sqrt(double x);
+float sqrtf(float x);
+void propDamage(Prop *target, float damage, Prop *source, float *point, int type, float *pos, float *velocity,
+                Bullet *bullet, int flags);
+PGroup *particleNewSparks(int owner, float *pos, float *dir);
+PGroup *particleNewSpriteSparks(int owner, int type, float *pos, float *dir);
+void obInstSetOverrideStates(void *inst, int state, int color, int blend, unsigned char alpha);
+void obInstSetAnim(void *inst, int anim, float speed);
+int chrLineTestChr(Prop *prop, float *start, float *direction, float *end, int mode, float *pos, float *normal,
+                   int flags);
+int chrGetLastHitPart(void);
+void sceVu0InversMatrix(float (*out)[4], float (*in)[4]);
+void sceVu0CopyMatrix(float (*out)[4], float (*in)[4]);
+void sceVu0UnitMatrix(float (*out)[4]);
+
+/**
+ * Stores a bullet's position and type on the character record of its shooter.
+ *
+ * @behavior Writes `clearedAfterShot` and `bulletType` of `chrinfo[b->player]`. gunTick zeroes the position again
+ *     0.6 s after the shooter's last shot.
+ * @param b bullet whose position and type are recorded.
+ * @hazard `b->player` is used as an index without a range check; the caller MUST know it is not -1.
+ */
+static inline void bulletRecordShot(Bullet *b)
+{
+    chrinfo[b->player].clearedAfterShot[0] = b->pos[0];
+    chrinfo[b->player].clearedAfterShot[1] = b->pos[1];
+    chrinfo[b->player].clearedAfterShot[2] = b->pos[2];
+    chrinfo[b->player].bulletType = b->type;
+}
+
+/**
+ * Advances every live bullet, grenade, rocket and mine by one frame.
+ *
+ * @behavior For each live slot it moves the bullet by its velocity and ages it, then acts by type: 2 to 7 are
+ *     straight shots that hit, damage and may ricochet; 8 to 13 and 17 to 19 are projectiles that fly, bounce,
+ *     trail particles and explode, burst or come to rest; 14 to 16 are mines that stick to what they hit and
+ *     follow it. The shooter's own prop is taken out of the line tests while its shot is young.
+ * @bug Type 19 records its position on the shooter's character without testing that `player` is not -1.
+ * @hazard `model` of projectiles and mines is used without a null check, and a mine reads the model of the prop
+ *     it is stuck to on the assumption that the prop still exists.
+ * @note A bullet with a shooter player has prop flag 0x20 set on that player's prop after its step, even when the
+ *     flag was left alone before it. A computer shooter has it cleared for every step.
+ * @note US 1.1 turns the rotating part of a type 15 mine by a fixed amount each call; the other builds scale it by
+ *     the frame time.
+ */
+void bulletTick(void)
+{
+    int i;
+    for (i = 0; i < 50; i++) {
+        Bullet *b = &bullets[i];
+        float delta[3];
+        float dir[3];
+        float reflected[3];
+        float point[3];
+        float normal[3];
+        float matrix[4][4] __attribute__((aligned(16)));
+        /* An inverse of matrix; a stuck mine uses its first two rows as a position and a normal. */
+        float work[4][4] __attribute__((aligned(16)));
+        float scale;
+        void *glass;
+        float impulse, incidence;
+        Prop *owner;
+        if (b->type == 0)
+            continue;
+        owner = 0;
+        if (b->player >= 0) {
+            if (b->source == 1 || b->source == 4) {
+                owner = players[b->player].prop;
+                if (b->age <= 0.05f)
+                    owner->flags10 &= ~32;
+            } else if (b->source == 2) {
+                owner = chrinfo[b->player].prop;
+                owner->flags10 &= ~32;
+            }
+        }
+        delta[0] = b->velocity[0] * updateframesf;
+        delta[1] = b->velocity[1] * updateframesf;
+        delta[2] = b->velocity[2] * updateframesf;
+        b->age += updateframesf / BULLET_FPS;
+        switch (b->type) {
+        case 2: case 3: case 4:
+            if (updateframesi > 0) {
+                Prop *hit;
+                if (b->age >= 2.0f) {
+                    bulletFree(b);
+                    break;
+                }
+                hit = bulletStraightLineTest(b, delta, point, normal, &glass);
+                if (glass)
+                    bulletProcessGlasshits(b, glass);
+                if (hit) {
+                    float speed, mirror;
+                    int hitType = hit->type;
+                    speed = b->velocity[0] * b->velocity[0] + b->velocity[1] * b->velocity[1]
+                            + b->velocity[2] * b->velocity[2];
+                    scale = 1.0f / speed;
+                    dir[0] = b->velocity[0] * scale;
+                    dir[1] = b->velocity[1] * scale;
+                    dir[2] = b->velocity[2] * scale;
+                    incidence = dir[0] * normal[0] + dir[1] * normal[1] + dir[2] * normal[2];
+                    mirror = incidence + incidence;
+                    reflected[0] = dir[0] - mirror * normal[0];
+                    reflected[1] = dir[1] - mirror * normal[1];
+                    reflected[2] = dir[2] - mirror * normal[2];
+                    if (hitType == 8) {
+                        soundStart(404, point);
+                    } else {
+                        int surface = 0;
+                        int part, chunk;
+                        ObInstance *inst = obGetLastHitInst(&part, &chunk, 0);
+                        if (inst) {
+                            ObPart *parts = (ObPart *)inst->model - inst->model->numparts;
+                            ObPart *struck = parts + part;
+                            ObVifChunk *chunks = struck->chunks[0];
+                            if (chunks && chunks[chunk].texture != -1) {
+                                ObTexInfo *textures = (ObTexInfo *)inst->model->texture;
+                                surface = ((TexCache *)thistexbuf)->flags[textures[chunks[chunk].texture].offset];
+                            }
+                        }
+                        ricochetsfx(surface, point);
+                        particleNewSparks(0, point, reflected);
+                        particleNewSmoke(0, point);
+                        decalNewDecal(b->type, b->room, (DecalProp *)hit, point, normal);
+                    }
+                    propDamage(hit, b->damage, owner, point, b->type, b->pos, b->velocity, b, 0);
+                    bulletExplodeMines(point, 0.15f);
+                    if (b->trail[0]) {
+                        particleFree((ParticleList *)b->trail[0]);
+                        b->trail[0] = 0;
+                    }
+                    if (b->trail[1]) {
+                        particleFree((ParticleList *)b->trail[1]);
+                        b->trail[1] = 0;
+                    }
+                    if (b->ricochetChance < newrnd() * (1.0f / 4294967296.0f) || hitType == 8) {
+                        bulletFree(b);
+                    } else {
+                        b->ricochetChance *= b->ricochetChance;
+                        b->ricocheted = 1;
+                        b->pos[0] = point[0] + normal[0] * 0.01f;
+                        b->pos[1] = point[1] + normal[1] * 0.01f;
+                        b->pos[2] = point[2] + normal[2] * 0.01f;
+                        b->velocity[0] = reflected[0] * speed;
+                        b->velocity[1] = reflected[1] * speed;
+                        b->velocity[2] = reflected[2] * speed;
+                        b->trail[0] = (int)particleNewTracer((int)b->trail, b->pos, b->velocity, 15);
+                        bulletInitialiseStraightLineTest(b);
+                        b->id = 1;
+                        b->age = 0.0f;
+                    }
+                } else {
+                    b->pos[0] += delta[0];
+                    b->pos[1] += delta[1];
+                    b->pos[2] += delta[2];
+                }
+            }
+            break;
+        case 5: case 6: case 7:
+            if (updateframesi > 0) {
+                Prop *hit;
+                if (b->age >= 2.0f) {
+                    bulletFree(b);
+                    break;
+                }
+                hit = bulletStraightLineTest(b, delta, point, normal, &glass);
+                if (glass)
+                    bulletProcessGlasshits(b, glass);
+                if (hit) {
+                    float speed, mirror;
+                    int hitType = hit->type;
+                    int colour = -1;
+                    speed = b->velocity[0] * b->velocity[0] + b->velocity[1] * b->velocity[1]
+                            + b->velocity[2] * b->velocity[2];
+                    scale = 1.0f / speed;
+                    dir[0] = b->velocity[0] * scale;
+                    dir[1] = b->velocity[1] * scale;
+                    dir[2] = b->velocity[2] * scale;
+                    incidence = dir[0] * normal[0] + dir[1] * normal[1] + dir[2] * normal[2];
+                    mirror = incidence + incidence;
+                    reflected[0] = dir[0] - mirror * normal[0];
+                    reflected[1] = dir[1] - mirror * normal[1];
+                    reflected[2] = dir[2] - mirror * normal[2];
+                    if (b->trail[0]) {
+                        colour = ((ParticleList *)b->trail[0])->data.pulse.type;
+                        particleFree((ParticleList *)b->trail[0]);
+                        b->trail[0] = 0;
+                    }
+                    if (b->trail[1]) {
+                        colour = ((ParticleList *)b->trail[1])->data.pulse.type;
+                        particleFree((ParticleList *)b->trail[1]);
+                        b->trail[1] = 0;
+                    }
+                    if (hitType == 8) {
+                        soundStart(404, point);
+                    } else {
+                        soundDelayStartEx(174 + (newrnd() & 3), point, 20, 0);
+                        particleNewSpriteSparks(0, colour, point, reflected);
+                        decalNewDecal(b->type, b->room, (DecalProp *)hit, point, normal);
+                    }
+                    propDamage(hit, b->damage, owner, point, b->type, b->pos, b->velocity, b, 0);
+                    bulletExplodeMines(point, 0.3f);
+                    if (speed < 0.5f || b->ricochetChance < newrnd() * (1.0f / 4294967296.0f) || hitType == 8) {
+                        bulletFree(b);
+                    } else {
+                        b->pos[0] = point[0] + normal[0] * 0.01f;
+                        b->pos[1] = point[1] + normal[1] * 0.01f;
+                        b->pos[2] = point[2] + normal[2] * 0.01f;
+                        b->velocity[0] = reflected[0] * speed;
+                        b->velocity[1] = reflected[1] * speed;
+                        b->velocity[2] = reflected[2] * speed;
+                        if (colour >= 0)
+                            b->trail[0] = (int)particleNewPulse((int)b->trail, colour, b->pos, b->velocity, 15);
+                        bulletInitialiseStraightLineTest(b);
+                        b->age = 0.0f;
+                    }
+                } else {
+                    b->pos[0] += delta[0];
+                    b->pos[1] += delta[1];
+                    b->pos[2] += delta[2];
+                }
+            }
+            break;
+        case 8: case 9:
+            if (updateframesi > 0) {
+                Prop *hit;
+                if (b->age >= 3.0f) {
+                    bulletFree(b);
+                    break;
+                }
+                hit = (Prop *)bulletNonStraightLineTest(b, delta, point, normal, &glass);
+                if (glass)
+                    bulletProcessGlasshits(b, glass);
+                if (hit) {
+                    soundStart(98 + newrnd() % 6, point);
+                    particleNewExplosion(0, 0, point, b->type, b->pos, b->velocity, (int)owner, (int *)hit);
+                    particleNewBurst(0, 13, b->pos, 0, 0.0f);
+                    if (b->trailEmitter)
+                        particleUpdateRate(b->trailEmitter, 0.0f);
+                    decalNewDecal(b->type, b->room, (DecalProp *)hit, point, normal);
+                    propDamage(hit, 0.0f, owner, point, b->type, b->pos, b->velocity, b, 0);
+                    bulletFree(b);
+                } else {
+                    int j;
+                    b->pos[0] += delta[0];
+                    b->pos[1] += delta[1];
+                    b->pos[2] += delta[2];
+                    for (j = 0; j < updateframesi; j++) {
+                        b->velocity[0] *= 1.02f;
+                        b->velocity[1] = b->velocity[1] * 1.02f + 0.0005f;
+                        b->velocity[2] *= 1.02f;
+                    }
+                    b->model->pos[0] = b->pos[0];
+                    b->model->pos[1] = b->pos[1];
+                    b->model->pos[2] = b->pos[2];
+                    if (!b->trailEmitter || b->trailEmitter->count >= 100) {
+                        if (b->trailEmitter) {
+                            particleUpdateRate(b->trailEmitter, 0.0f);
+                            b->trailEmitter->owner = 0;
+                        }
+                        b->trailEmitter = (ParticleList *)particleNewTrail((int)&b->trailEmitter, 1, b->pos, 60);
+                    } else {
+                        particleUpdatePos(b->trailEmitter, b->model->pos);
+                    }
+                }
+            }
+            break;
+        case 10: case 11: case 12: case 13:
+            if (updateframesi > 0) {
+                Prop *hit = (Prop *)bulletNonStraightLineTest(b, delta, point, normal, &glass);
+                if (b->type == 10 || b->type == 13)
+                    hit = 0;
+                if (glass)
+                    bulletProcessGlasshits(b, glass);
+                if (b->age >= 3.0f || hit) {
+                    int explosion = 0;
+                    switch (b->type) {
+                    case 10: explosion = 4; break;
+                    case 11: explosion = 2; break;
+                    case 12: explosion = 3; break;
+                    }
+                    soundStart(98 + newrnd() % 6, b->pos);
+                    particleNewExplosion(0, explosion, b->pos, b->type, b->pos, b->velocity, (int)owner, (int *)hit);
+                    if (b->trailEmitter)
+                        particleUpdateRate(b->trailEmitter, 0.0f);
+                    particleNewBurst(0, 13, b->pos, 0, 0.0f);
+                    decalNewDecal(b->type, b->room, (DecalProp *)hit, hit ? point : b->pos, normal);
+                    bulletFree(b);
+                } else if (delta[0] != 0.0f || delta[1] != 0.0f || delta[2] != 0.0f) {
+                    if (bulletNonStraightLineTest(b, delta, point, normal, 0)) {
+                        b->pos[0] = point[0] + normal[0] * 0.01f;
+                        b->pos[1] = point[1] + normal[1] * 0.01f;
+                        b->pos[2] = point[2] + normal[2] * 0.01f;
+                        impulse = b->velocity[0] * normal[0] + b->velocity[1] * normal[1] + b->velocity[2] * normal[2];
+                        impulse *= -2.0f;
+                        b->velocity[0] = (b->velocity[0] + normal[0] * impulse) * 0.7f;
+                        b->velocity[1] = (b->velocity[1] + normal[1] * impulse) * 0.7f;
+                        b->velocity[2] = (b->velocity[2] + normal[2] * impulse) * 0.7f;
+                        if (b->velocity[0] * b->velocity[0] + b->velocity[1] * b->velocity[1]
+                                + b->velocity[2] * b->velocity[2] < 0.05f * 0.05f) {
+                            b->velocity[0] = 0.0f;
+                            b->velocity[1] = 0.0f;
+                            b->velocity[2] = 0.0f;
+                        } else if (updateframesi > 0) {
+                            b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                            switch (++b->bounces) {
+                            case 1: soundStart(179, b->pos); break;
+                            case 2: soundStart(180, b->pos); break;
+                            case 3: soundStart(181, b->pos); break;
+                            case 4: soundStart(182, b->pos); break;
+                            }
+                        }
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                    } else {
+                        b->pos[0] += delta[0];
+                        b->pos[1] += delta[1];
+                        b->pos[2] += delta[2];
+                        b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                        b->velocity[0] *= 0.99f;
+                        b->velocity[1] *= 0.99f;
+                        b->velocity[2] *= 0.99f;
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                        b->model->rollAxis[0] = newrnd() * (1.0f / 4294967296.0f);
+                        b->model->rollAxis[1] = newrnd() * (1.0f / 4294967296.0f);
+                        b->model->rollAxis[2] = newrnd() * (1.0f / 4294967296.0f);
+                        scale = 1.0 / sqrt(b->model->rollAxis[0] * b->model->rollAxis[0]
+                                           + b->model->rollAxis[1] * b->model->rollAxis[1]
+                                           + b->model->rollAxis[2] * b->model->rollAxis[2]);
+                        b->model->rollAxis[0] *= scale;
+                        b->model->rollAxis[1] *= scale;
+                        b->model->rollAxis[2] *= scale;
+                    }
+                    if (!b->trailEmitter || b->trailEmitter->count >= 100) {
+                        int smoke;
+                        switch (b->type) {
+                        case 10: smoke = 4; break;
+                        case 11: smoke = 5; break;
+                        case 12: smoke = 6; break;
+#ifdef VERSION_US_1_1
+                        case 13: smoke = 7; break;
+#else
+                        case 13:
+                        default: smoke = 7; break;
+#endif
+                        }
+                        if (b->trailEmitter) {
+                            particleUpdateRate(b->trailEmitter, 0.0f);
+                            b->trailEmitter->owner = 0;
+                        }
+                        b->trailEmitter = (ParticleList *)particleNewTrail((int)&b->trailEmitter, smoke, b->pos, 20);
+                    } else {
+                        particleUpdatePos(b->trailEmitter, b->model->pos);
+                    }
+                }
+                if (b->model && b->model->roll > 0.0f) {
+                    b->model->roll *= 0.95f;
+                    b->model->rollAngle += b->model->roll;
+                    while (b->model->rollAngle > 360.0f)
+                        b->model->rollAngle -= 360.0f;
+                }
+            }
+            if (b->player >= 0)
+                bulletRecordShot(b);
+            break;
+        case 17: case 18: {
+            float fuse = b->type == 17 ? 1.7f : 1.0f;
+            if (b->age >= fuse) {
+                soundStart(98 + newrnd() % 6, b->pos);
+                particleNewExplosion(0, 4, b->pos, b->type, b->pos, b->velocity, (int)owner, 0);
+                if (b->trailEmitter)
+                    particleUpdateRate(b->trailEmitter, 0.0f);
+                if (b->glowEmitter)
+                    particleUpdateRate(b->glowEmitter, 0.0f);
+                particleNewBurst(0, 13, b->pos, 0, 0.0f);
+                decalNewDecal(b->type, b->room, 0, b->pos, 0);
+                bulletFree(b);
+            } else {
+                if (delta[0] != 0.0f || delta[1] != 0.0f || delta[2] != 0.0f) {
+                    Prop *hit = (Prop *)bulletNonStraightLineTest(b, delta, point, normal, &glass);
+                    if (glass)
+                        bulletProcessGlasshits(b, glass);
+                    if (hit) {
+                        b->pos[0] = point[0] + normal[0] * 0.01f;
+                        b->pos[1] = point[1] + normal[1] * 0.01f;
+                        b->pos[2] = point[2] + normal[2] * 0.01f;
+                        impulse = b->velocity[0] * normal[0] + b->velocity[1] * normal[1] + b->velocity[2] * normal[2];
+                        impulse *= -2.0f;
+                        b->velocity[0] = (b->velocity[0] + normal[0] * impulse) * 0.7f;
+                        b->velocity[1] = (b->velocity[1] + normal[1] * impulse) * 0.7f;
+                        b->velocity[2] = (b->velocity[2] + normal[2] * impulse) * 0.7f;
+                        if (b->velocity[0] * b->velocity[0] + b->velocity[1] * b->velocity[1]
+                                + b->velocity[2] * b->velocity[2] < 0.05f * 0.05f) {
+                            b->velocity[0] = 0.0f;
+                            b->velocity[1] = 0.0f;
+                            b->velocity[2] = 0.0f;
+                            b->spin[0] = b->model->pitch;
+                            b->spin[1] = b->model->yaw;
+                            b->spin[2] = b->model->rollOffset;
+                        } else {
+                            b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                            b->spin[0] *= -0.9f;
+                            b->spin[1] *= 0.9f;
+                            b->spin[2] *= 0.9f;
+                            switch (++b->bounces) {
+                            case 1: soundStart(179, b->pos); break;
+                            case 2: soundStart(180, b->pos); break;
+                            case 3: soundStart(181, b->pos); break;
+                            case 4: soundStart(182, b->pos); break;
+                            }
+                        }
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                    } else {
+                        b->pos[0] += delta[0];
+                        b->pos[1] += delta[1];
+                        b->pos[2] += delta[2];
+                        b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                        b->velocity[0] *= 0.99f;
+                        b->velocity[1] *= 0.99f;
+                        b->velocity[2] *= 0.99f;
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                        b->model->pitch += b->spin[0];
+                        if (b->model->pitch < 0.0f)
+                            b->model->pitch += 360.0f;
+                        if (b->model->pitch >= 360.0f)
+                            b->model->pitch -= 360.0f;
+                        b->model->yaw += b->spin[1];
+                        if (b->model->yaw < 0.0f)
+                            b->model->yaw += 360.0f;
+                        if (b->model->yaw >= 360.0f)
+                            b->model->yaw -= 360.0f;
+                        b->model->rollOffset += b->spin[2];
+                        if (b->model->rollOffset < 0.0f)
+                            b->model->rollOffset += 360.0f;
+                        if (b->model->rollOffset >= 360.0f)
+                            b->model->rollOffset -= 360.0f;
+                    }
+                    if (!b->trailEmitter || b->trailEmitter->count >= 100) {
+                        if (b->trailEmitter) {
+                            particleUpdateRate(b->trailEmitter, 0.0f);
+                            b->trailEmitter->owner = 0;
+                        }
+                        b->trailEmitter = (ParticleList *)particleNewTrail((int)&b->trailEmitter, 2, b->pos, 10);
+                    } else {
+                        particleUpdatePos(b->trailEmitter, b->model->pos);
+                    }
+                } else {
+                    b->model->pitch = b->spin[0] + 90.0f;
+                    b->model->yaw = b->spin[1];
+                    b->model->rollOffset = b->spin[2];
+                    b->spin[0] *= 0.95f;
+                    b->spin[1] *= 0.95f;
+                    b->spin[2] *= 0.95f;
+                }
+                if (!b->glowEmitter || b->glowEmitter->count >= 100) {
+                    if (b->glowEmitter) {
+                        particleUpdateRate(b->glowEmitter, 0.0f);
+                        b->glowEmitter->owner = 0;
+                    }
+                    b->glowEmitter = (ParticleList *)particleNewTrail((int)&b->glowEmitter, 3, b->pos, 80);
+                } else {
+                    particleUpdatePos(b->glowEmitter, b->model->pos);
+                }
+            }
+            if (b->player >= 0)
+                bulletRecordShot(b);
+            break;
+        }
+        case 19:
+            if (updateframesi > 0) {
+                if (delta[0] != 0.0f || delta[1] != 0.0f || delta[2] != 0.0f) {
+                    Prop *hit = (Prop *)bulletNonStraightLineTest(b, delta, point, normal, &glass);
+                    if (glass)
+                        bulletProcessGlasshits(b, glass);
+                    if (hit) {
+                        if (hit->type == 8)
+                            propDamage(hit, b->damage, owner, point, b->type, b->pos, b->velocity, b, 0);
+                        b->pos[0] = point[0] + normal[0] * 0.01f;
+                        b->pos[1] = point[1] + normal[1] * 0.01f + 0.07f;
+                        b->pos[2] = point[2] + normal[2] * 0.01f;
+                        impulse = b->velocity[0] * normal[0] + b->velocity[1] * normal[1] + b->velocity[2] * normal[2];
+                        impulse *= -2.0f;
+                        b->velocity[0] = (b->velocity[0] + normal[0] * impulse) * 0.4f;
+                        b->velocity[1] = (b->velocity[1] + normal[1] * impulse) * 0.5f;
+                        b->velocity[2] = (b->velocity[2] + normal[2] * impulse) * 0.4f;
+                        if (b->velocity[0] * b->velocity[0] + b->velocity[1] * b->velocity[1]
+                                + b->velocity[2] * b->velocity[2] < 0.0064f
+                                && hit->type != 8 && normal[1] > 0.8f) {
+                            b->model->pitch = atan2(normal[2], normal[1]) * 180.0 / 3.1415927f + 90.0;
+                            b->model->rollOffset
+                                = -(atan2(normal[0], sqrtf(normal[1] * normal[1] + normal[2] * normal[2])) * 180.0
+                                    / 3.1415927f);
+                            b->model->yaw = 0.0f;
+                            b->fade = 1.0f;
+                            b->velocity[0] = 0.0f;
+                            b->velocity[1] = 0.0f;
+                            b->velocity[2] = 0.0f;
+                        } else {
+                            b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                            b->spin[0] *= -0.9f;
+                            b->spin[1] *= 0.9f;
+                            b->spin[2] *= 0.9f;
+                            b->bounces++;
+                            soundStart(136, b->pos);
+                        }
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                    } else {
+                        b->pos[0] += delta[0];
+                        b->pos[1] += delta[1];
+                        b->pos[2] += delta[2];
+                        b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                        b->velocity[0] *= 0.99f;
+                        b->velocity[1] *= 0.99f;
+                        b->velocity[2] *= 0.99f;
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                        b->model->pitch += b->spin[0];
+                        if (b->model->pitch < 0.0f)
+                            b->model->pitch += 360.0f;
+                        if (b->model->pitch >= 360.0f)
+                            b->model->pitch -= 360.0f;
+                        b->model->yaw += b->spin[1];
+                        if (b->model->yaw < 0.0f)
+                            b->model->yaw += 360.0f;
+                        if (b->model->yaw >= 360.0f)
+                            b->model->yaw -= 360.0f;
+                        b->model->rollOffset += b->spin[2];
+                        if (b->model->rollOffset < 0.0f)
+                            b->model->rollOffset += 360.0f;
+                        if (b->model->rollOffset >= 360.0f)
+                            b->model->rollOffset -= 360.0f;
+                    }
+                } else {
+                    obInstSetOverrideStates(b->model->ob, BULLET_FADE_STATE, -1, -1, (int)(b->fade * 127.0f));
+                    b->fade -= updateframesf * 0.005f;
+                    if (b->fade <= 0.0f) {
+                        bulletFree(b);
+                        b = 0;
+                    }
+                }
+            }
+            if (b)
+                bulletRecordShot(b);
+            break;
+        case 14: case 15: case 16:
+            if (updateframesi > 0) {
+                if (b->type == 15 && b->age >= 6.0f) {
+                    soundStart(98 + newrnd() % 6, b->pos);
+                    particleNewExplosion(0, 0, b->pos, b->type, b->pos, b->velocity, (int)owner, 0);
+                    particleNewSmoke(0, b->pos);
+                    decalNewDecal(b->type, b->room, 0, b->pos, 0);
+                    bulletFree(b);
+                } else if (delta[0] != 0.0f || delta[1] != 0.0f || delta[2] != 0.0f) {
+                    Prop *hit = (Prop *)bulletNonStraightLineTest(b, delta, point, normal, &glass);
+                    if (glass)
+                        bulletProcessGlasshits(b, glass);
+                    if (hit) {
+                        soundStart(194, b->pos);
+                        if (hit->type == 2) {
+                            b->attachProp = 0;
+                            b->attachPart = -1;
+                        } else if (hit->type == 8) {
+                            ObPart *parts = (ObPart *)hit->ob->model - hit->ob->model->numparts;
+                            float scale = 1.0f / sqrtf(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]);
+                            delta[0] *= scale;
+                            delta[1] *= scale;
+                            delta[2] *= scale;
+                            chrLineTestChr(hit, b->pos, delta, 0, 1, point, normal, 2);
+                            b->attachProp = hit;
+                            b->attachPart = parts[chrGetLastHitPart()].matrix;
+                            if (b->attachPart < 0) {
+                                if (parts[chrGetLastHitPart()].parent >= 0)
+                                    b->attachPart = parts[parts[chrGetLastHitPart()].parent].matrix;
+                                if (b->attachPart < 0) {
+                                    if (parts[chrGetLastHitPart()].child >= 0)
+                                        b->attachPart = parts[parts[chrGetLastHitPart()].child].matrix;
+                                }
+                            }
+                        } else {
+                            int hitPart;
+                            ObPart *parts = (ObPart *)hit->ob->model - hit->ob->model->numparts;
+                            obGetLastHitInst(&hitPart, 0, 0);
+                            b->attachProp = hit;
+                            b->attachPart = parts[hitPart].matrix;
+                        }
+                        b->model->pitch = atan2(normal[2], normal[1]) * 180.0 / 3.1415927f;
+                        b->model->rollOffset
+                            = -(atan2(normal[0], sqrtf(normal[1] * normal[1] + normal[2] * normal[2])) * 180.0
+                                / 3.1415927f);
+                        b->model->yaw = 0.0f;
+                        if (b->attachProp) {
+                            float scale;
+                            if (hit->mode == 2)
+                                matrixRotZXY(matrix, hit->pitch * 3.1415927f / 180.0f, hit->yaw * 3.1415927f / 180.0f,
+                                             hit->rollOffset * 3.1415927f / 180.0f);
+                            else
+                                matrixRotY(matrix, hit->yaw * 3.1415927f / 180.0f);
+                            point[0] -= hit->pos[0];
+                            point[1] -= hit->pos[1];
+                            point[2] -= hit->pos[2];
+                            sceVu0InversMatrix(work, matrix);
+                            matrixVecMul(work, point);
+                            matrixVecMul(work, normal);
+                            if (b->attachPart >= 0) {
+                                sceVu0CopyMatrix(matrix, hit->ob->mtx[b->attachPart]);
+                                point[0] -= matrix[3][0];
+                                point[1] -= matrix[3][1];
+                                point[2] -= matrix[3][2];
+                                matrix[3][0] = 0.0f;
+                                matrix[3][1] = 0.0f;
+                                matrix[3][2] = 0.0f;
+                                sceVu0InversMatrix(work, matrix);
+                                matrixVecMul(work, point);
+                                matrixVecMul(work, normal);
+                            }
+                            scale = 1.0f / sqrtf(normal[0] * normal[0] + normal[1] * normal[1]
+                                                 + normal[2] * normal[2]);
+                            normal[0] *= scale;
+                            normal[1] *= scale;
+                            normal[2] *= scale;
+                            b->attachPos[0] = point[0];
+                            b->attachPos[1] = point[1];
+                            b->attachPos[2] = point[2];
+                            b->attachNormal[0] = normal[0];
+                            b->attachNormal[1] = normal[1];
+                            b->attachNormal[2] = normal[2];
+                        }
+                        b->pos[0] = point[0] + normal[0] * 0.015f;
+                        b->pos[1] = point[1] + normal[1] * 0.015f;
+                        b->pos[2] = point[2] + normal[2] * 0.015f;
+                        b->axis[0] = normal[0];
+                        b->axis[1] = normal[1];
+                        b->axis[2] = normal[2];
+                        b->velocity[0] = 0.0f;
+                        b->velocity[1] = 0.0f;
+                        b->velocity[2] = 0.0f;
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                    } else {
+                        b->pos[0] += delta[0];
+                        b->pos[1] += delta[1];
+                        b->pos[2] += delta[2];
+                        b->velocity[1] += updateframesf * (-0.5f / BULLET_FPS);
+                        b->model->pos[0] = b->pos[0];
+                        b->model->pos[1] = b->pos[1];
+                        b->model->pos[2] = b->pos[2];
+                        b->model->yaw += 12.0f;
+                    }
+                } else if (b->attachProp) {
+                    if (b->attachProp->type == 8 && (((GunChr *)b->attachProp->door)->animFlags & 0x20)) {
+                        b->attachProp = 0;
+                        b->velocity[1] = updateframesf * (-0.5f / BULLET_FPS);
+                    } else {
+                        Prop *prop = b->attachProp;
+                        work[0][0] = b->attachPos[0];
+                        work[0][1] = b->attachPos[1];
+                        work[0][2] = b->attachPos[2];
+                        work[1][0] = b->attachNormal[0];
+                        work[1][1] = b->attachNormal[1];
+                        work[1][2] = b->attachNormal[2];
+                        if (b->attachPart >= 0) {
+                            sceVu0CopyMatrix(matrix, prop->ob->mtx[b->attachPart]);
+                            matrixVecMulAligned(matrix, work[0]);
+                            matrix[3][0] = 0.0f;
+                            matrix[3][1] = 0.0f;
+                            matrix[3][2] = 0.0f;
+                            matrixVecMulAligned(matrix, work[1]);
+                        }
+                        if (prop->mode == 2)
+                            matrixTransRotZXY(matrix, prop->pos[0], prop->pos[1], prop->pos[2],
+                                              prop->pitch * 3.1415927f / 180.0f, prop->yaw * 3.1415927f / 180.0f,
+                                              prop->rollOffset * 3.1415927f / 180.0f);
+                        else
+                            matrixTransRotY(matrix, prop->pos[0], prop->pos[1], prop->pos[2],
+                                            prop->yaw * 3.1415927f / 180.0f);
+                        matrixVecMulAligned(matrix, work[0]);
+                        matrix[3][0] = 0.0f;
+                        matrix[3][1] = 0.0f;
+                        matrix[3][2] = 0.0f;
+                        matrixVecMulAligned(matrix, work[1]);
+                        b->model->pos[0] = b->pos[0] = work[0][0];
+                        b->model->pos[1] = b->pos[1] = work[0][1];
+                        b->model->pos[2] = b->pos[2] = work[0][2];
+                        b->axis[0] = work[1][0];
+                        b->axis[1] = work[1][1];
+                        b->axis[2] = work[1][2];
+                        b->model->pitch = atan2(work[1][2], work[1][1]) * 180.0 / 3.1415927f;
+                        b->model->rollOffset
+                            = -(atan2(work[1][0], sqrtf(work[1][1] * work[1][1] + work[1][2] * work[1][2])) * 180.0
+                                / 3.1415927f);
+                        b->model->yaw = 0.0f;
+                    }
+                }
+                if (b->type == 16)
+                    updateProximityProps(b, owner);
+            }
+            if (b->type == 15) {
+#ifdef VERSION_US_1_1
+                b->spin[1] += 0.1f;
+                b->timer += b->spin[1];
+#else
+                b->spin[1] += updateframesf * 0.1f;
+                b->timer += b->spin[1] * updateframesf;
+#endif
+                if (b->timer > 360.0f)
+                    b->timer -= 360.0f;
+                obInstSetAnim(b->model->ob, 1, 0.0f);
+                if (!(b->model->flags10 & 0x100)) {
+                    sceVu0UnitMatrix(b->model->ob->mtx[0]);
+                    sceVu0UnitMatrix(b->model->ob->mtx[2]);
+                    matrixRotY(b->model->ob->mtx[1], b->timer * 3.1415927f / 180.0f);
+                }
+                if (b->beepCount < (int)(b->age * 2.0f - 1.0f)) {
+                    if (++b->beepCount < 10)
+                        soundStart(191, b->pos);
+                    if (b->beepCount == 10)
+                        soundStart(192, b->pos);
+                }
+            }
+            if (b->type == 16 && b->beepCount < (int)(b->age * 0.5f)) {
+                soundStart(193, b->pos);
+                b->beepCount++;
+            }
+            break;
+        }
+        if (owner)
+            owner->flags10 |= 32;
+    }
+}
 /**
  * Draw hook of the bullet module.
  *

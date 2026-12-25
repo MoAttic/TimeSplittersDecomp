@@ -323,6 +323,43 @@ Parameters:
 - `type`: surface type index into `ricochetsoundarrays`.
 - `pos`: sound position, three floats.
 
+### bulletRecordShot
+
+```c
+static inline void bulletRecordShot(Bullet *b);
+```
+
+Pointer hazard: `b->player` is used as an index without a range check; the caller MUST know it is not -1.
+
+Stores a bullet's position and type on the character record of its shooter.
+
+Behavior:
+
+- Writes `clearedAfterShot` and `bulletType` of `chrinfo[b->player]`. gunTick zeroes the position again 0.6 s after the shooter's last shot.
+
+Parameters:
+
+- `b`: bullet whose position and type are recorded.
+
+### bulletTick
+
+```c
+void bulletTick(void);
+```
+
+Original bug: Type 19 records its position on the shooter's character without testing that `player` is not -1.
+
+Pointer hazard: `model` of projectiles and mines is used without a null check, and a mine reads the model of the prop it is stuck to on the assumption that the prop still exists.
+
+Advances every live bullet, grenade, rocket and mine by one frame.
+
+Behavior:
+
+- For each live slot it moves the bullet by its velocity and ages it, then acts by type: 2 to 7 are straight shots that hit, damage and may ricochet; 8 to 13 and 17 to 19 are projectiles that fly, bounce, trail particles and explode, burst or come to rest; 14 to 16 are mines that stick to what they hit and follow it. The shooter's own prop is taken out of the line tests while its shot is young.
+
+Note: A bullet with a shooter player has prop flag 0x20 set on that player's prop after its step, even when the flag was left alone before it. A computer shooter has it cleared for every step.
+Note: US 1.1 turns the rotating part of a type 15 mine by a fixed amount each call; the other builds scale it by the frame time.
+
 ### bulletGfx
 
 ```c

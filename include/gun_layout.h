@@ -369,9 +369,9 @@ struct GunChr {
     int shotType;
     /** Shooter position at the last shot. */
     float shotPos[3];
-    /** A bullet position stored by bulletTick. gunTick zeroes it once shotClock passes 0.6 seconds. */
+    /** Position of the last type 10 to 13 or 17 to 19 bullet, stored by bulletTick; zeroed once shotClock passes 0.6. */
     float clearedAfterShot[3];
-    /** Bullet type stored by bulletTick with that position. */
+    /** Bullet type bulletTick stores with that position. */
     int bulletType;
     int pad6[4];
     /** Extra spread added to the gun's own. */

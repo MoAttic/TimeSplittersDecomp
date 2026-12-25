@@ -3,6 +3,8 @@
 
 #include "gun_layout.h"
 
+struct ParticleList;
+
 /**
  * One slot of the fixed pool of shots, grenades, rockets and mines.
  * @behavior bulletReset allocates 50 slots of 276 bytes; 0 to 19 hold shots and 20 to 49 mines, each group a doubly
@@ -21,7 +23,10 @@ typedef struct Bullet {
     float color[3], pos[3];
     /** last: Previous position, initially equal to pos. velocity: Movement per frame. */
     float last[3], velocity[3];
-    /** Tumble rate in degrees per frame of thrown models; zero for others. */
+    /**
+     * Tumble rate in degrees per frame of thrown models. For type 15, [1] is the turn rate of its rotating part,
+     * which grows while the mine lives.
+     */
     float spin[3];
     /** Seconds since firing; reset by mine state changes and ricochets, preloaded for a charged grenade. */
     float age;
@@ -39,7 +44,7 @@ typedef struct Bullet {
     int trail[2];
     /** Mine sequence step: waiting, armed, popping, launched. */
     int state;
-    /** Zeroed at launch. bulletTick uses it as a float angle for type 15. */
+    /** Angle in degrees of the rotating part of a type 15 mine; zeroed at launch. */
     float timer;
     /** Unit normal of the surface the bullet stuck to; also the mine's launch direction. */
     float axis[3];
@@ -62,8 +67,8 @@ typedef struct Bullet {
     int hitInst;
     /** hitPart: Part of that hit. hitChunk: Chunk of that hit. hitPoly: Polygon of that hit. */
     int hitPart, hitChunk, hitPoly;
-    /** trailEmitter: Trail particle emitter, or null. glowEmitter: Second one, or null. Released on disconnect. */
-    int *trailEmitter, *glowEmitter;
+    /** trailEmitter: Trail particle group, or null. glowEmitter: Second one, or null. Released on disconnect. */
+    struct ParticleList *trailEmitter, *glowEmitter;
     /** Bounce counter of tumbling projectiles; zeroed at launch. */
     int bounces;
     /** 1 until the first trace, which also tests from the shooter to the bullet. */
@@ -82,7 +87,10 @@ typedef struct Bullet {
     int beepCount;
     /** Fade factor, set to 1 at launch. */
     float fade;
-    /** viewFlag: 1 when the local player fired while aiming. id: Effect marker of the shot; 0 for extra pellets. */
+    /**
+     * viewFlag: 1 when the local player fired while aiming. id: Effect marker of the shot; 0 for extra pellets, set to
+     * 1 when a type 2 to 4 shot ricochets.
+     */
     int viewFlag, id;
 } Bullet;
 
