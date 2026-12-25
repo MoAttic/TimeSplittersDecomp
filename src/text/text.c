@@ -25,6 +25,7 @@ void textSize(int *w, int *h, const char *s);
 void textPrint(int *px, int *py, const char *s, int col);
 int getXOffset(const char *s);
 
+/** The five fonts textSelect picks from: glyphs, kerning, grid, point size, texture slot and line size. */
 textFont fonts[5] = {
 	{ h09font, defaultfontextra, defaultgrid, 16, -1, 16 },
 	{ h07font, defaultfontextra, defaultgrid, 12, -1, 13 },
@@ -63,28 +64,36 @@ CapsInfo capsinfo[10] = {
 };
 #endif
 
+/** Texture slots of the inline icons a caret and a digit draw. */
 int texnum_text_gfx[10] = { 0 };
 
-#ifdef VERSION_EU
-/* The EU path strings belong to another object and have no symbols, so these words stay in assembly. */
-__asm__(".include \"asm/data/text/text.c.0/sdata.s\"");
-#else
+/** Glyph count of h09font. */
 int h09fontentries = 0x60;
+/** Glyph count of h07font. */
 int h07fontentries = 0x60;
 #ifdef VERSION_US_1_1
+/** The current font, an entry of fonts. */
 textFont *curfont __attribute__((section(".sdata"))) = fonts;
 #else
+/** The current font, an entry of fonts; textRestart sets it. */
 textFont *curfont __attribute__((section(".sdata"))) = 0;
+/** Texture file path of font07. */
 char *s_font07 = "host0:textures/misc/font07.qpm";
+/** Texture file path of newsfont. */
 char *s_newsfont = "host0:textures/misc/newsfont.qpm";
+/** Texture file path of font09. */
 char *s_font09 = "host0:textures/misc/font09.qpm";
+/** Texture file path of squarefont. */
 char *s_squarefont = "host0:textures/misc/squarefont.qpm";
+/** Texture file path of itckabelfont. */
 char *s_itckabelfont = "host0:textures/misc/itckabelfont.qpm";
 #endif
+/** Set once textReset has converted the glyph tables. */
 unsigned char done = 0;
+/** Text drawing flags: 1 half size, 2 fixed pitch, 4 no icons, 8 keep the dither mode. */
 unsigned char fontflags = 0;
-#endif
 #ifndef VERSION_US_1_1
+/** Texture slot the accent glyphs are drawn from. */
 int fontcaps_texnum __attribute__((section(".sbss"))) = 0;
 #endif
 

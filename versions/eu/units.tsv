@@ -397,7 +397,8 @@ boss/strings_e.c	0	boss/strings_e.c	.rodata	0x00383cf8	0x00389378	data
 boss/strings_f.c	0	boss/strings_f.c	.rodata	0x00389378	0x0038f488	data
 boss/strings_i.c	0	boss/strings_i.c	.rodata	0x0038f488	0x003957c8	data
 boss/strings_g.c	0	boss/strings_g.c	.rodata	0x003957c8	0x0039bc60	data
-boss/strings_s.c	0	boss/strings_s.c	.rodata	0x0039bc60	0x003a1b10	data
+boss/strings_s.c	0	boss/strings_s.c	.rodata	0x0039bc60	0x003a1a50	data
+text/text.c	0	text/text.c	.rodata	0x003a1a50	0x003a1b10	data
 sound/sound.c	0	sound/sound.c	.rodata	0x003a1b10	0x003a1b30	data
 sound/music.c	0	sound/music.c	.rodata	0x003a1b30	0x003a1f28	data
 sound/sounddata.c	0	sound/sounddata.c	.rodata	0x003a1f28	0x003b2388	data
