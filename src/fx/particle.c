@@ -2003,7 +2003,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
 #endif
                 register unsigned int *p __asm__("$2") = memdbAlloc(176);
 #ifdef VERSION_US_1_1
-                register unsigned int format __asm__("$6") = 14;
+                register unsigned int format = 14;
                 { unsigned int id = 48; gfxtag->id = id; }
                 { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
                 {
@@ -2012,10 +2012,10 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                     p++;
                     { register int count __asm__("$7") = 11; packet->qwc = count; }
                     { register DmaTagPtr *next __asm__("$12") = packet + 1; gfxtag = next; }
-                    PARTICLE_WORD("$5", 0x8001);
+                    *p++ = 0x8001;
                 }
                 PARTICLE_WORD("$3", 0x90ae4000);
-                PARTICLE_WORD("$4", 0xeeeeeeee);
+                *p++ = 0xeeeeeeee;
                 *p++ = format;
                 *p++ = colour | (alpha << 24);
                 *p++ = 0x3f800000;
@@ -2031,7 +2031,7 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
-                PARTICLE_WORD("$5", colour | (alpha << 24));
+                *p++ = colour | (alpha << 24);
                 PARTICLE_WORD("$6", 0x3f800000);
 #endif
                 *p++ = 1;
