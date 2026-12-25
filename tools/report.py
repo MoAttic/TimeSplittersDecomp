@@ -58,7 +58,8 @@ def require_blob_total(version, spans, total):
 
 
 def pct(n, total):
-    return round(100.0 * n / total, 2) if total else 0.0
+    """The percent cut at two decimals, never rounded up, as every decomp README prints it."""
+    return (10000 * n // total) / 100 if total else 0.0
 
 
 def bar(exact, reach, total, width=20):
@@ -478,6 +479,7 @@ def report_version(root, project, version):
         for p, o, us, a, b in units:
             if us == sec and (p, o) in done_objs:
                 spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
+    spans += [(s.start, s.end) for s in blob_spans]
     for a, b in spans:
         c = int(a // per)
         while c * per < b and c < len(cover):
@@ -511,26 +513,20 @@ def report_version(root, project, version):
     return cart
 
 
-def main():
-    root = os.path.abspath(sys.argv[1])
-    project = load(root)
-    known = versions(project)
-    chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
-    carts = [report_version(root, project, ver) for ver in chosen]
-    # @PersistentWrite: progress.json is committed and read by the next report run and the readme
-    with open(os.path.join(root, "progress.json"), "w") as f:
-        json.dump({"schema": 2, "carts": carts}, f, sort_keys=True)
-        f.write("\n")
+def rom_bytes(cart):
+    """The done and reached bytes of one image: header, exact code and data and decoded blobs are done."""
+    done = cart["header"]["bytes"] + cart["code"]["exact"] + cart["data"]["exact"] + cart["blobs"]["decoded"]
+    return done, done + cart["code"]["fuzzy"] + cart["data"]["fuzzy"]
 
+
+def readme_block(project, known, carts):
+    """The README progress block, every figure from the carts of progress.json."""
     width = max(len("all"), *(len(c["version"]) for c in carts)) + 2
-    total_exact = sum(c["code"]["exact"] + c["data"]["exact"] for c in carts)
-    total_reach = sum(c["code"]["matched"] + c["data"]["matched"] for c in carts)
-    total_rom = sum(c["rom_size"] for c in carts)
-    top = [row("all", width, total_exact, total_rom, " bytes", reach=total_reach)]
+    done, reach = map(sum, zip(*(rom_bytes(c) for c in carts)))
+    top = [row("all", width, done, sum(c["rom_size"] for c in carts), " bytes", reach=reach)]
     for c in carts:
-        ex = c["code"]["exact"] + c["data"]["exact"]
-        rc = c["code"]["matched"] + c["data"]["matched"]
-        top.append(row(c["version"], width, ex, c["rom_size"], " bytes", reach=rc))
+        done, reach = rom_bytes(c)
+        top.append(row(c["version"], width, done, c["rom_size"], " bytes", reach=reach))
     readme_ver = project.get("report", {}).get("map_version", carts[0]["version"])
     block = ["<!-- progress -->",
              "<pre>" + "<br>".join("<code>%s</code>" % t for t in top) + "</pre>",
@@ -550,13 +546,31 @@ def main():
             "<pre><code>%s</code></pre>" % "</code><br><code>".join(lines),
         ])
     block.append("<!-- /progress -->")
+    return "\n".join(block)
+
+
+def write_readme(root, block):
     path = os.path.join(root, "README.md")
     with open(path) as f:
         readme = f.read()
-    new = re.sub(r"<!-- progress -->.*<!-- /progress -->", lambda m: "\n".join(block), readme, flags=re.S)
+    new = re.sub(r"<!-- progress -->.*<!-- /progress -->", lambda m: block, readme, flags=re.S)
     # @PersistentWrite: the readme is committed and read by every visitor after a restart
     with open(path, "w") as f:
         f.write(new)
+
+
+def main():
+    root = os.path.abspath(sys.argv[1])
+    project = load(root)
+    known = versions(project)
+    chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
+    carts = [report_version(root, project, ver) for ver in chosen]
+    # @PersistentWrite: progress.json is committed and read by the next report run and the readme
+    with open(os.path.join(root, "progress.json"), "w") as f:
+        json.dump({"schema": 2, "carts": carts}, f, sort_keys=True)
+        f.write("\n")
+
+    write_readme(root, readme_block(project, known, carts))
 
 
 if __name__ == "__main__":

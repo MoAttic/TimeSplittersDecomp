@@ -104,9 +104,10 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             self.assertTrue(readme.endswith("<!-- /progress -->\nafter"))
             self.assertNotIn("Matched = exact + fuzzy", readme)
             self.assertNotIn("exact 2   fuzzy 4", readme)
-            self.assertIn("all  [███▒▒▒░░░░░░░░░░░░░░]  18.75% (~34.38%)  96 of 512 bytes", readme)
+            # 84 header bytes, 48 exact code and 48 exact data; fuzzy code and data reach 80 more.
+            self.assertIn("all  [███████▒▒▒░░░░░░░░░░]  35.15% (~50.78%)  180 of 512 bytes", readme)
             self.assertIn("code      [███████▒▒▒▒▒▒▒▒▒▒░░░]  37.50% (~87.50%)  48 of 128", readme)
-            self.assertIn("data      [██████████▒▒▒░░░░░░░]  50.00% (~66.67%)  48 of 96", readme)
+            self.assertIn("data      [██████████▒▒▒░░░░░░░]  50.00% (~66.66%)  48 of 96", readme)
             self.assertIn("functions [█████▒▒▒▒▒▒▒▒▒▒▒▒░░░]  28.57% (~85.71%)  2 of 7", readme)
             for key in ("functions", "code", "data"):
                 m = cart[key]
