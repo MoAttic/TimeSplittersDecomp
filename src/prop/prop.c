@@ -4948,19 +4948,8 @@ void propDrop(Prop *p, PdChr *chrArg, int *thrown) {
                 case 25:
                     break;
                 default: {
-                    int off = id * 400;
-                    register char *table __asm__("$3") = (char *)guns;
-                    int type;
-                    int ammo;
-
-                    __asm__("addu %0,%0,%1" : "+r" (table) : "r" (off));
-                    type = ((PdGun *)table)->ammoType;
-                    {
-                        char *slot;
-
-                        __asm__("sll %0,%1,2\n\taddu %0,%2,%0" : "=&r" (slot) : "r" (type), "r" (chr));
-                        ammo = *(int *)(slot + 620);
-                    }
+                    int type = guns[id].ammoType;
+                    int ammo = chr->ammo[type];
 
                     if (ammo > 0) {
                         pickup = propNewPickup(p->id, 2, 0.0f, chr->gun, 0, p->pos[0], p->pos[1], p->pos[2],
