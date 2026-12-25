@@ -2,8 +2,6 @@
 #include "../../include/sprintf.h"
 #include "../../include/libm_math.h"
 #include "../../include/lv.h"
-#define PPROP(p) (*(PropsetupProp **)((char *)(p) + 384))
-
 #include "../../include/propsetup_layout.h"
 #include "../../include/propsetup.h"
 
@@ -92,13 +90,13 @@ static PropsetupProp *propEditCreate(int num, int extref)
 	PropsetupProp *prop;
 
 	s.num = num;
-	s.x = p->aimpos[0];
-	s.y = p->aimpos[1];
-	s.z = p->aimpos[2];
-	if (p->aimdir[1] == 1.0f || p->aimdir[1] == -1.0f)
+	s.x = p->aim.aimPoint[0];
+	s.y = p->aim.aimPoint[1];
+	s.z = p->aim.aimPoint[2];
+	if (p->aim.aimHit[1] == 1.0f || p->aim.aimHit[1] == -1.0f)
 		s.a = 0;
 	else
-		s.a = atan2f(p->aimdir[0], p->aimdir[2]) * 180.0f / 3.14159265f;
+		s.a = atan2f(p->aim.aimHit[0], p->aim.aimHit[2]) * 180.0f / 3.14159265f;
 	prop = propNew(s.num, s.x, s.y, s.z, s.a);
 	if (extref != -1)
 		prop->extref = extref;
@@ -110,59 +108,46 @@ static PropsetupProp *propEditCreate(int num, int extref)
 /**
  * Moves the held prop to where the current player aims.
  * @behavior Clears flag 0x20 on the prop, the player prop and its attachments, traces the aim line
- *   with bgLineTest into the player aim fields and hit, then sets flag 0x20 on all of them. Writes
- *   the prop position and yaw from the aim.
+ *   with bgLineTest into currentplayer->aim, then sets flag 0x20 on all of them. Writes the prop
+ *   position and yaw from the aim.
  * @param prop Prop being moved.
  * @note Flag 0x20 is set afterwards even where it was clear before.
  */
 void propEditMove(PropsetupProp *prop)
 {
-	unsigned int flags = prop->flags10 & ~0x20;
-	PropsetupPlayer *player = currentplayer;
-	PropsetupProp *playerProp = player->prop_;
 	PropData *data;
+	Prop *attachment;
 	int mode;
 	int hit;
-	float *aimPosition;
-	float *aimDirection;
+	float angle;
 
-	prop->flags10 = flags;
-	data = (PropData *)playerProp->door;
-	playerProp->flags10 &= ~0x20;
+	prop->flags10 &= ~0x20;
+	data = (PropData *)currentplayer->prop->door;
+	currentplayer->prop->flags10 &= ~0x20;
 	if (data->hands[0].prop)
 		data->hands[0].prop->flags10 &= ~0x20;
 	if (data->hands[1].prop)
 		data->hands[1].prop->flags10 &= ~0x20;
 
-	aimDirection = player->aimdir;
-	aimPosition = player->aimpos;
-	mode = player->hitmode;
+	mode = currentplayer->room;
 	if (!mode)
 		mode = 1;
-	hit = bgLineTest(mode, player->org, ((PropData *)PPROP(player)->door)->lineTestData,
-		1, aimPosition, aimDirection, 0, 0, 0, 0);
-	{
-		PropsetupPlayer *active = currentplayer;
-		PropsetupProp *attachment = data->hands[0].prop;
-		PropsetupProp *activeProp = active->prop_;
-		float angle;
+	hit = bgLineTest(mode, currentplayer->eye, ((PropData *)currentplayer->prop->door)->aimDir, 1,
+		currentplayer->aim.aimPoint, currentplayer->aim.aimHit, 0, 0, 0, 0);
+	attachment = data->hands[0].prop;
+	currentplayer->aim.lookedAt = (Prop *)hit;
+	currentplayer->prop->flags10 |= 0x20;
+	if (attachment)
+		attachment->flags10 |= 0x20;
+	if (data->hands[1].prop)
+		data->hands[1].prop->flags10 |= 0x20;
 
-		/* Keep the prop reload ahead of the hit result store. */
-		__asm__ ("" : "+r" (active) : "r" (activeProp));
-		active->hit = hit;
-		activeProp->flags10 |= 0x20;
-		if (attachment)
-			attachment->flags10 |= 0x20;
-		if (data->hands[1].prop)
-			data->hands[1].prop->flags10 |= 0x20;
-
-		prop->pos[0] = active->aimpos[0];
-		prop->pos[1] = active->aimpos[1];
-		prop->pos[2] = active->aimpos[2];
-		angle = atan2f(active->aimdir[0], active->aimdir[2]) * 180.0f / 3.14159265f;
-		prop->flags10 |= 0x20;
-		prop->yaw = angle;
-	}
+	prop->pos[0] = currentplayer->aim.aimPoint[0];
+	prop->pos[1] = currentplayer->aim.aimPoint[1];
+	prop->pos[2] = currentplayer->aim.aimPoint[2];
+	angle = atan2f(currentplayer->aim.aimHit[0], currentplayer->aim.aimHit[2]) * 180.0f / 3.14159265f;
+	prop->flags10 |= 0x20;
+	prop->yaw = angle;
 }
 
 /**
