@@ -46,8 +46,11 @@ typedef struct {
 	int pow2w;
 	/** Not set by the loader and not accessed through this type. */
 	int pow2h;
-	/** Not accessed through this type. */
-	int unk0c;
+	/**
+	 * Nonzero clamps the texture vertically. The record is the EmImage of a texture slot: emLoadTexture writes this before
+	 * loading and the loader leaves it alone.
+	 */
+	int clampT;
 	/** Not accessed through this type. */
 	int format;
 	/** Pixel data; 4 bytes per pixel, or 1 for paletted images, mip levels 128-byte aligned. Not owned. */
