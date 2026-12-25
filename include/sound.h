@@ -46,3 +46,11 @@ extern SoundSlot soundslots[] __asm__("sounds");
 extern SoundEntry soundtab[] __asm__("sounds");
 
 #endif
+
+#ifdef SOUND_NAMES_FLTMAX
+/**
+ * Names the scalar storage of sound.c as the array s_sdata_fltmax. Only sound.c asks for this, after its
+ * last use, so that every use addresses an array of unknown size.
+ */
+extern float s_sdata_fltmax[1] __attribute__((alias("s_fltmaxStorage")));
+#endif

@@ -47,3 +47,11 @@ extern PrChrDef chrs[];
 extern PlayerHud hudparms[];
 
 #endif
+
+#ifdef PLAYER_NAMES_VIEW_MIN
+/**
+ * Names the scalar storage of player.c as the array viewMin. Only player.c asks for this, after its last use,
+ * so that every use addresses an array of unknown size.
+ */
+extern float viewMin[1] __attribute__((alias("viewMinStorage")));
+#endif

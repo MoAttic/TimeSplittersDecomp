@@ -107,7 +107,9 @@ int sound_core __attribute__((section(".sdata"))) = -1;
 int sound_voice __attribute__((section(".sdata"))) = -1;
 int soundbatchlen __attribute__((section(".sdata"))) = 0;
 
-/** Storage of s_sdata_fltmax. A scalar keeps its 4-byte alignment, which an array definition would raise to 8. */
+/** Storage of s_sdata_fltmax, FLT_MAX, the start value of the nearest player search.
+ *  A scalar keeps its 4-byte alignment, which an array definition would raise to 8.
+ *  sound.h declares the array name, which the end of this file asks for. */
 static float s_fltmaxStorage __attribute__((section(".sdata"))) = 3.4028234663852886e+38f;
 static int s_demandbuf __attribute__((section(".sdata"))) = 0;
 static int s_c __attribute__((section(".sdata"))) = 0;
@@ -931,5 +933,5 @@ void soundAddPreLoad(int snd) {
 
 }
 
-/** FLT_MAX, the start value of the nearest player search. Declared last, so that uses address an array of unknown size. */
-extern float s_sdata_fltmax[1] __attribute__((alias("s_fltmaxStorage")));
+#define SOUND_NAMES_FLTMAX
+#include "../../include/sound.h"
