@@ -625,27 +625,19 @@ done:
 
 int highlightitem[4] = { 0 };
 
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.align 0\n"
-	"\t.globl menujoy\n"
-	"menujoy:\n"
-	"\t.word 0x00000000, 0x00000000, 0x0000335e, 0x00000000\n"
-	"\t.byte 0x25, 0x64, 0x00\n"
-	"\t.globl menuitemflash\n"
-	"menuitemflash:\n"
-	"\t.byte 0x00\n"
-	"\t.globl menuitem_fgcol\n"
-	"menuitem_fgcol:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl menuitem_bgcol\n"
-	"menuitem_bgcol:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl menuitem_normalfont\n"
-	"menuitem_normalfont:\n"
-	"\t.word 0x00000000\n"
-	"\t.globl menuitem_bigfont\n"
-	"menuitem_bigfont:\n"
-	"\t.word 0x00000000\n"
-	"\t.popsection\n"
-);
+/** Nonzero bits for the pads that drive the menu being handled. */
+int menujoy __attribute__((section(".sdata"))) = 0;
+/** Button glyph drawn beside a menu item, caret code 3. */
+char menus_joyglyph[] = "^3";
+/** Format of a number drawn by a menu item. */
+char menus_number[] = "%d";
+/** Phase of the flashing highlight. */
+u8 menuitemflash __attribute__((section(".sdata"))) = 0;
+/** Text colour of menu items. */
+unsigned int menuitem_fgcol __attribute__((section(".sdata"))) = 0;
+/** Outline colour of menu items. */
+unsigned int menuitem_bgcol __attribute__((section(".sdata"))) = 0;
+/** Font of ordinary menu items. */
+int menuitem_normalfont __attribute__((section(".sdata"))) = 0;
+/** Font of large menu items. */
+int menuitem_bigfont __attribute__((section(".sdata"))) = 0;

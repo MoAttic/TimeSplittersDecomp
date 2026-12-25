@@ -32,8 +32,8 @@ extern unsigned char fontflags;
 extern unsigned int menuitem_fgcol;
 extern unsigned int menuitem_bgcol;
 extern unsigned char flashalpha;
-extern char menus_joyglyph[] __asm__("menujoy+8");
-extern char menus_number[] __asm__("menujoy+16");
+extern char menus_joyglyph[];
+extern char menus_number[];
 extern char **languages[];
 #if !defined(MENUS_STD_DECLS)
 extern MenusWindow window;
