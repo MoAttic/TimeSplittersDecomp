@@ -149,8 +149,6 @@ Behavior:
 
 - Sets max_props (20 on level 102, else 300), allocates every pool, clears the model pointer and second relocation word of each proptable entry, the original walls and floors and the head relocation marks, then restarts.
 
-Note: Quirk: pins registers and uses inline asm to keep the original relocation and store order.
-
 ### propEnd
 
 ```c

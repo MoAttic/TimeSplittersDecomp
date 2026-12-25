@@ -1009,14 +1009,10 @@ void propRestart(void) {
  * @behavior Sets max_props (20 on level 102, else 300), allocates every pool, clears the model pointer and second
  *     relocation word of each proptable entry, the original walls and floors and the head relocation marks, then
  *     restarts.
- * @note Quirk: pins registers and uses inline asm to keep the original relocation and store order.
  */
 void propReset(void) {
-    register unsigned int initialized;
-    register unsigned char *gfx __asm__("$2");
     PropOrigBounds *bounds;
-    unsigned int relocated;
-    register int i;
+    int i;
 
     max_props = lvlevelnum == 102 ? 20 : 300;
     levelprops = memAlloc(max_props * sizeof(*levelprops), 1);
@@ -1026,19 +1022,11 @@ void propReset(void) {
     levelchrremotes = memAlloc(2704, 1);
     levelheads = memAlloc(1680, 1);
     levelpickups = memAlloc(14400, 1);
-    gfx = memAlloc(4800, 1);
-    /* Preserve the original relocation and store order under ee-gcc. */
-    __asm__ ("lui %0,%%hi(proptable)" : "=r" (initialized), "+r" (gfx));
-    levelgfxpointers = gfx;
-    __asm__ ("addiu %0,%0,%%lo(proptable)\n\tli %1,%3"
-            : "+r" (initialized), "=r" (i) : "m" (levelgfxpointers), "i" (713 - 1));
-    initialized += 20;
-    do {
-        *(void **)(initialized - 16) = 0;
-        i--;
-        *(int *)initialized = 0;
-        initialized += sizeof(*proptable);
-    } while (i >= 0);
+    levelgfxpointers = memAlloc(4800, 1);
+    for (i = 0; i < 713; i++) {
+        proptable[i].ob = 0;
+        proptable[i].relocState[1] = 0;
+    }
     bounds = PropWallsFloors;
     for (i = 712; i >= 0; i--, bounds++) {
         bounds->walls = 0;
@@ -1046,14 +1034,9 @@ void propReset(void) {
     }
     propResetWallMem();
     propRestart();
-    relocated = (unsigned int)headrelocated;
-    relocated += sizeof(headrelocated) - 1;
-    i = sizeof(headrelocated) - 1;
-    do {
-        *(unsigned char *)relocated = 0;
-        i--;
-        relocated--;
-    } while (i >= 0);
+    for (i = 0; i < 80; i++) {
+        headrelocated[i] = 0;
+    }
 }
 /**
  * Drops the level prop table pointers unless the level is restarting.
@@ -2380,9 +2363,9 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     float pivot[3];
     register AimPlayer *player __asm__("$3");
     Prop *target;
-    register float yawMin = yawMinArg;
+    float yawMin = yawMinArg;
     int team = teamArg;
-    register int owner = ownerArg;
+    int owner = ownerArg;
     int flags = flagsArg;
     float *origin = originArg;
     float *position = positionArg;
