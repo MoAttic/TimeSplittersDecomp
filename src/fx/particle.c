@@ -2614,7 +2614,7 @@ void particleTracerGfx(void *group, int colour, float *m)
         *p++ = 238;
         *p++ = rgba;
         *(float *)p++ = q0;
-        PARTICLE_WORD("$10", 1);
+        *p++ = 1;
         *p++ = 0;
         *(float *)p++ = q0 * 0;
         *(float *)p++ = q0 * 0;
