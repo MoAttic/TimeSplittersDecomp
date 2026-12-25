@@ -80,8 +80,6 @@ extern int chrnew_lastchrnum;
 extern int flinchsfx[];
 extern float lineLimit[];
 extern const float respawnMax[];
-extern int s_LastHitPart;
-extern int s_PossibleLastHitPart;
 extern float swipeLimit[];
 
 extern int teamflag[5];

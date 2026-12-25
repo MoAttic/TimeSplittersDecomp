@@ -915,11 +915,34 @@ ChrDef chrs[80] = {
     { 106, 106, (int)&soundgroup_BLUEROBOT, 79, -1, 0, 1.8f, 1.0f, 0.1f, 0.5f, 1.0f, 1.05f },
 };
 #endif
-#ifdef VERSION_US_2_0
-__asm__(".include \"asm/data/chr/chr.c.0/sdata.0000_0038.s\"");
-const float bulletMaxDistance[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
+/**
+ * Base of the character record table.
+ * @behavior chrReset allocates it and chrEnd sets it to null.
+ */
+void *chrinfo __attribute__((section(".sdata"))) = 0;
+#ifdef VERSION_US_1_1
+/* Name strings of the character table above that are short enough for .sdata. */
+__asm__(".include \"asm/data/chr/chr.c.0/sdata.0004_0050.s\"");
+#endif
+/**
+ * Part struck by the accepted hit.
+ * @behavior Written by chrConfirmLastHitPart and chrSetLastHitPart.
+ */
+static int s_LastHitPart __attribute__((section(".sdata"))) = 0;
+/**
+ * Part found by the latest hit test.
+ * @behavior The line and swipe tests write it; chrConfirmLastHitPart accepts it.
+ */
+static int s_PossibleLastHitPart __attribute__((section(".sdata"))) = 0;
+/* The float limits from fbbMax to respawnMax are packed 4 bytes apart and loaded with absolute addresses. A C
+   scalar is loaded through gp and a C array is aligned to 8, so the run stays assembled from the ROM dump. */
+#ifdef VERSION_US_1_1
+__asm__(".include \"asm/data/chr/chr.c.0/sdata.0058_0084.s\"");
 #else
-__asm__(".include \"asm/data/chr/chr.c.0/sdata.s\"");
+__asm__(".include \"asm/data/chr/chr.c.0/sdata.000c_0038.s\"");
+#endif
+#ifdef VERSION_US_2_0
+const float bulletMaxDistance[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
 #endif
 
 void chrReset(void);
