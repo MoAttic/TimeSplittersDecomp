@@ -3256,20 +3256,16 @@ void attack(Enemy *e) {
         } else if ((curAnim(e, 526) || curAnim(e, 527) || curAnim(e, 528) || curAnim(e, 529)) &&
                    !(e->flags10 & 128)) {
             float m[16], out[16], start[4], end[4], hit[4], dir[4];
-            register void *inst __asm__("$3");
             Enemy *other = 0;
             matrixTransRotY(m, e->pos[0], e->pos[1], e->pos[2], AT_F(e, 76) * 3.1415927f / 180.0f);
-            inst = (void *)AT_I(e, 32);
-            sceVu0MulMatrix(out, m, (float *)AT_I(inst, 4) + 16 * AT_I(AT_I(inst, 92), 20));
+            sceVu0MulMatrix(out, m, (float *)AT_I(AT_I(e, 32), 4) + 16 * AT_I(AT_I(AT_I(e, 32), 92), 20));
             start[0] = out[12];
             start[1] = out[13];
             start[2] = out[14];
             if (curAnim(e, 527) || curAnim(e, 528)) {
-                inst = (void *)AT_I(e, 32);
-                sceVu0MulMatrix(out, m, (float *)AT_I(inst, 4) + 16 * AT_I(AT_I(inst, 92), 24));
+                sceVu0MulMatrix(out, m, (float *)AT_I(AT_I(e, 32), 4) + 16 * AT_I(AT_I(AT_I(e, 32), 92), 24));
             } else {
-                inst = (void *)AT_I(e, 32);
-                sceVu0MulMatrix(out, m, (float *)AT_I(inst, 4) + 16 * AT_I(AT_I(inst, 92), 28));
+                sceVu0MulMatrix(out, m, (float *)AT_I(AT_I(e, 32), 4) + 16 * AT_I(AT_I(AT_I(e, 32), 92), 28));
             }
             end[0] = start[0] + (out[12] - start[0]) * 1.5f;
             end[1] = start[1] + (out[13] - start[1]) * 1.5f;
