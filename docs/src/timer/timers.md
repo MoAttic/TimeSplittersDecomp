@@ -67,8 +67,6 @@ Parameters:
 
 Returns: The timer index, or -1 when all 75 slots are used. The index changes when another timer is released.
 
-Note: The empty asm statement pins register use for the original codegen.
-
 ### timerTick
 
 ```c
