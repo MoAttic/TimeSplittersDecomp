@@ -6642,7 +6642,7 @@ void enemyAwake(Enemy *e) {
         t = (Enemy *)c->target;
         if (t && lvnumplayers >= 2) {
 #ifdef VERSION_US_1_1
-            if (CHR(t)->idx == 1 && chrinfo[0].animFlags != 32) {
+            if (CHR(t)->chrnum == 1 && chrinfo[0].animFlags != 32) {
                 c->target = players[0].prop;
             } else if (chrinfo[1].animFlags != 32) {
                 c->target = players[1].prop;
