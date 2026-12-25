@@ -570,13 +570,14 @@ void drawRankingsTable(int cur) {
                 int points;
                 int offset;
                 RankChr *players;
-                register IgmRankEntry *row asm("$4");
+                IgmRankEntry *row;
                 RankChr **slot;
                 seen[team] = 1;
                 points = teamGetScore(team);
                 offset = count * sizeof(IgmRankEntry);
                 players = chrinfo;
-                __asm__("addu %0,%2,%3\n\taddiu %1,%2,4" : "=&r"(row), "=r"(slot) : "r"(entries), "r"(offset), "r"(players));
+                row = (IgmRankEntry *)((u8 *)entries + offset);
+                slot = &entries[0].chr;
                 __asm__("" : : "r"(slot));
                 row->score = points;
                 slot = (RankChr **)((u8 *)slot + offset);
