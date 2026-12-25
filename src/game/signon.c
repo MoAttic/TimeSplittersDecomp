@@ -632,19 +632,6 @@ GameVar gv_autosave = { 1, 0, 1, 0, disp_yesno, 0, 0, 0, 0, 0 };
 SignonInfo signoninfo[144] = { { 0 } };
 
 Signon *signonarray __attribute__((section(".sdata"))) = 0;
-#ifdef VERSION_US_2_0
-/*
- * statsFloatLimits: the two FLT_MAX words that stats.c reads, and one zero word. It starts 4 bytes into the
- * section, and the compiler aligns every C array to 8.
- */
-__asm__(
-	".pushsection .sdata,\"aw\",@progbits\n"
-	"\t.globl statsFloatLimits\n"
-	"statsFloatLimits:\n"
-	"\t.word 0x7f7fffff, 0x7f7fffff, 0x00000000\n"
-	"\t.popsection\n"
-);
-#endif
 int curgamestatus __attribute__((section(".sbss"))) = 0;
 int playersignon[4] __attribute__((section(".bss"))) = { 0 };
 int multiplayer_gamestatus[702] __attribute__((section(".bss"))) = { 0 };

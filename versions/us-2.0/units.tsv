@@ -586,7 +586,8 @@ file/preload.c	0	file/preload.c	.sdata	0x003ae560	0x003ae564	data
 game/game.c	0	game/game.c	.sdata	0x003ae564	0x003ae598	data
 game/game.c	0	game/game.c	.sdata	0x003ae598	0x003ae5a8	data
 game/challenge.c	0	game/challenge.c	.sdata	0x003ae5a8	0x003ae5c8	data
-game/signon.c	0	game/signon.c	.sdata	0x003ae5c8	0x003ae5d8	data
+game/signon.c	0	game/signon.c	.sdata	0x003ae5c8	0x003ae5cc	data
+game/stats.c	0	game/stats.c	.sdata	0x003ae5cc	0x003ae5d8	data
 game/cheats.c	0	game/cheats.c	.sdata	0x003ae5d8	0x003ae748	data
 game/demo.c	0	game/demo.c	.sdata	0x003ae748	0x003ae750	data
 lv/lv.c	0	lv/lv.c	.sdata	0x003ae750	0x003ae768	data

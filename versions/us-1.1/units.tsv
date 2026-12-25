@@ -568,8 +568,8 @@ file/inflate.c	0	file/inflate.c	.sdata	0x003a26f0	0x003a26f8	data
 file/preload.c	0	file/preload.c	.sdata	0x003a26f8	0x003a26fc	data
 game/game.c	0	game/game.c	.sdata	0x003a26fc	0x003a2778	data
 game/challenge.c	0	game/challenge.c	.sdata	0x003a2778	0x003a2790	data
-game/signon.c	0	game/signon.c	.sdata	0x003a2790	0x003a2794	data
-game/stats.c	0	game/stats.c	.sdata	0x003a2794	0x003a27e8	data
+game/signon.c	0	game/signon.c	.sdata	0x003a2790	0x003a2798	data
+game/stats.c	0	game/stats.c	.sdata	0x003a2798	0x003a27e8	data
 game/cheats.c	0	game/cheats.c	.sdata	0x003a27e8	0x003a2958	data
 game/demo.c	0	game/demo.c	.sdata	0x003a2958	0x003a2960	data
 lv/lv.c	0	lv/lv.c	.sdata	0x003a2960	0x003a2a38	data

@@ -14,14 +14,48 @@ void statsAdd(int stat, int chr, float val);
 float statsGetStat(int stat, int player);
 int joyBut(int player);
 
-__asm__(".include \"asm/data/game/stats.c.0/data.s\"");
 #ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/game/stats.c.0/rodata.0000_02b0.s\"");
+/** A medal name: US 1.1 stores the English string itself. */
+#define MEDAL(id, english) ((int)(english))
+/** Element type of the medal name table: a string address. */
+#define MEDAL_TEXT int
+#else
+/** A medal name: later builds store the string table id. */
+#define MEDAL(id, english) (id)
+/** Element type of the medal name table: a string table id. */
+#define MEDAL_TEXT short
 #endif
 
-/* The original linker placed these two limits with signon data in US 2.0. */
-#ifndef VERSION_US_2_0
-__asm__(".include \"asm/data/game/stats.c.0/sdata.s\"");
+/** Name of each of the 48 medals, indexed by medal number. */
+MEDAL_TEXT medaltext[48] = {
+    MEDAL(717, "Most Lethal"), MEDAL(718, "Most Losses"), MEDAL(719, "Lemming Award"),
+    MEDAL(720, "Most Professional"), MEDAL(721, "Multi Kill"), MEDAL(722, "Longest Spree"),
+    MEDAL(723, "Most Effective"), MEDAL(724, "Pathetic Shot"), MEDAL(725, "Maniac"),
+    MEDAL(726, "Brain Surgeon"), MEDAL(727, "Fists of Fury"), MEDAL(728, "Glass Jaw"),
+    MEDAL(729, "Decapitator"), MEDAL(730, "Fists of Steel"), MEDAL(731, "Betrayer"),
+    MEDAL(732, "Vandalism Award"), MEDAL(733, "Hypochondriac"), MEDAL(734, "AC -10 Award"),
+    MEDAL(735, "Where's the Health?"), MEDAL(736, "Where's the Armor?"), MEDAL(737, "Hoarder"),
+    MEDAL(738, "Sloth"), MEDAL(739, "Most Frantic"), MEDAL(740, "Backpeddler"), MEDAL(741, "Sidestepper"),
+    MEDAL(742, "Ledgehopper"), MEDAL(743, "Most Sneaky"), MEDAL(744, "Most Cowardly"), MEDAL(745, "Dodger"),
+    MEDAL(746, "Most Outgunned"), MEDAL(747, "Best Equipped"), MEDAL(748, "Unlucky to Lose"),
+    MEDAL(749, "Weapons Expert"), MEDAL(750, "Porter"), MEDAL(751, "Bag Man"), MEDAL(752, "Most Useless"),
+    MEDAL(753, "Ricochet King"), MEDAL(754, "Underequipped"), MEDAL(755, "Victim"), MEDAL(756, "Bully"),
+    MEDAL(757, "Most Peaceful"), MEDAL(758, "Most Dishonorable"), MEDAL(759, "Most Manic"),
+    MEDAL(760, "Cartographer?"), MEDAL(761, "Shortest Innings"), MEDAL(762, "Longest Innings"),
+    MEDAL(763, "Survivor"), MEDAL(764, "Marksmanship Award")
+};
+/** Match stats of the 14 characters. */
+PlayerStats matchstats[14] = { { { 0 } } };
+/** Text of the up to three medals handed to each of the four players. */
+int awards[4][3] = { { 0 } };
+/** Medal number of the up to three medals handed to each of the four players. */
+int medals[4][3] = { { 0 } };
+
+/** The largest float, twice: the start values of a shortest life and of a minimum search. */
+const float statsFloatLimits[2] = { 3.40282347e+38f, 3.40282347e+38f };
+#ifdef VERSION_US_1_1
+/** Medal text of a player who earned none. */
+char noAward[] = "None\n";
 #endif
 
 
