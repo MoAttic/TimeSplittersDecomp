@@ -154,7 +154,6 @@ extern PdChrDef chrs[];
 extern HudParms hudparms[];
 extern float dualshockbulletdamage[][2];
 extern Prop *escort[];
-extern PdTeam propDamageTeams[];
 extern PickupPad *levelpads;
 extern DmaTag *gfxtag;
 extern TexBuf *thistexbuf;

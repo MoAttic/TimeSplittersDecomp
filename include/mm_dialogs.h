@@ -45,7 +45,6 @@ extern NtInfo nt_liston;
 extern NtInfo nt_nextpage;
 extern int numpadinfo;
 extern PadInfo padinfo[64];
-extern int teamRows[][2];
 extern void *tileprops[];
 extern float tilerotyinc;
 extern unsigned int zoomdestframes;

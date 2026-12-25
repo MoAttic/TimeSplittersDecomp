@@ -12,7 +12,6 @@ extern char **languages[];
 extern BagPad *levelpads;
 extern LsPlayer *players;
 extern int selectedcheats;
-extern TeamName teamNames[];
 extern int unlockedcheats;
 
 #endif
