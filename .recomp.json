@@ -6,7 +6,7 @@
   "type": "decomp",
   "project": "TimeSplittersDecomp",
   "status": "in-progress",
-  "toolchain": "CakeUnbakeFramework",
+  "toolchain": "CakeUnbake",
   "approach": "Matching C decompilation of the PlayStation 2 EE binaries using ee-gcc.",
   "original": [
     {

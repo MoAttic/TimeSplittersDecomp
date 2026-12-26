@@ -30,9 +30,9 @@ jobs:
           CAKEUNBAKE_PIN: a99748828fc167f2150a682085ecc3948027b845
         run: |
           set -eu
-          rm -rf "$RUNNER_TEMP/cakeunbake-framework"
-          git clone https://github.com/MoAttic/CakeUnbakeFramework.git "$RUNNER_TEMP/cakeunbake-framework"
-          git -C "$RUNNER_TEMP/cakeunbake-framework" checkout --detach "$CAKEUNBAKE_PIN"
+          rm -rf "$RUNNER_TEMP/cakeunbake"
+          git clone https://github.com/MoAttic/CakeUnbake.git "$RUNNER_TEMP/cakeunbake"
+          git -C "$RUNNER_TEMP/cakeunbake" checkout --detach "$CAKEUNBAKE_PIN"
 
       - uses: actions/setup-python@v5
         with:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Generate Markdown code specs
         env:
-          PYTHONPATH: ${{ runner.temp }}/cakeunbake-framework/src
+          PYTHONPATH: ${{ runner.temp }}/cakeunbake/src
         run: |
           set -eu
           rm -rf "$RUNNER_TEMP/wiki-spec"

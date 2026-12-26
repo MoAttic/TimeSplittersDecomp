@@ -51,7 +51,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      # Pinned CakeUnbakeFramework commit; keep in sync with CONTRIBUTING.md.
+      # Pinned CakeUnbake commit; keep in sync with CONTRIBUTING.md.
       CAKEUNBAKE_PIN: 4f8f1852c109372e7b6803eb176f58032c4a0eb9
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install cakeunbake
-        run: python -m pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@${CAKEUNBAKE_PIN}"
+        run: python -m pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbake@${CAKEUNBAKE_PIN}"
       - name: Test
         run: bin/test
       - name: Lint

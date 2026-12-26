@@ -1,4 +1,4 @@
-# The project file cakeunbake reads (https://github.com/MoAttic/CakeUnbakeFramework), and the one place the
+# The project file cakeunbake reads (https://github.com/MoAttic/CakeUnbake), and the one place the
 # tools under tools/ read each version from. A dump is the owner's own; `make setup` writes it to its path.
 
 [project]

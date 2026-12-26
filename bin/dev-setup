@@ -10,7 +10,7 @@ if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)';
 fi
 if [[ -z "${CAKEUNBAKE_SRC:-}" ]]; then
     python3 -m venv .venv
-    .venv/bin/pip install --quiet "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@${pin}"
+    .venv/bin/pip install --quiet "cakeunbake @ git+https://github.com/MoAttic/CakeUnbake@${pin}"
 fi
 for tool in make; do
     command -v "$tool" >/dev/null || { echo "dev-setup: $tool is required" >&2; exit 1; }

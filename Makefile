@@ -1,6 +1,6 @@
 # TimeSplitters decompilation.
 #
-# The project file is cakeunbake.toml, read by cakeunbake (https://github.com/MoAttic/CakeUnbakeFramework) and by
+# The project file is cakeunbake.toml, read by cakeunbake (https://github.com/MoAttic/CakeUnbake) and by
 # the tools under tools/.
 #
 # make setup          makes the dump cakeunbake.toml names (roms/<version>/<program>) from your own dump (a CHD,

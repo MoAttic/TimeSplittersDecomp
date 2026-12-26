@@ -2,13 +2,13 @@
 
 ## Build
 
-You need GNU Make, Python 3.12 or later, Wine (`wine32` on Debian), MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`) and [CakeUnbakeFramework](https://github.com/MoAttic/CakeUnbakeFramework) at the commit the CI pins:
+You need GNU Make, Python 3.12 or later, Wine (`wine32` on Debian), MIPS binutils (`mips-linux-gnu-as`, `-ld`, `-objdump`) and [CakeUnbake](https://github.com/MoAttic/CakeUnbake) at the commit the CI pins:
 
 ```sh
-pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbakeFramework@4f8f1852c109372e7b6803eb176f58032c4a0eb9"
+pip install "cakeunbake @ git+https://github.com/MoAttic/CakeUnbake@4f8f1852c109372e7b6803eb176f58032c4a0eb9"
 ```
 
-The pin must match `CAKEUNBAKE_PIN` in `.github/workflows/ci.yml`. If that commit lands in CakeUnbakeFramework under another SHA, update both.
+The pin must match `CAKEUNBAKE_PIN` in `.github/workflows/ci.yml`. If that commit lands in CakeUnbake under another SHA, update both.
 
 Extracting from a `.chd` also requires `chdman`.
 
