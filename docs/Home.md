@@ -253,4 +253,9 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
   - [view](src/view/view.md): 1 type, 1 function
 - window
   - [window](src/window/window.md): 1 type, 9 functions
+
+### Findings
+
+- [MenuText](Findings/MenuText.md)
+- [MenuWallpaper](Findings/MenuWallpaper.md)
 <!-- cakeunbake:modules:end -->

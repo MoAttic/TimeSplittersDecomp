@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Run the checks that need no disc dump: tool tests, lint, spec freshness, tree hygiene and the framework check.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+[[ -d .venv/bin ]] && export PATH="$PWD/.venv/bin:$PATH"
+if [[ -z "${CAKEUNBAKE_SRC:-}" ]] && ! python3 -B -c 'import cakeunbake' 2>/dev/null; then
+    bin/dev-setup
+    export PATH="$PWD/.venv/bin:$PATH"
+fi
+bin/test
+bin/lint
+bin/hygiene

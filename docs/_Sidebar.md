@@ -246,4 +246,7 @@
     - [view](src/view/view.md)
   - window
     - [window](src/window/window.md)
+- Findings
+  - [MenuText](Findings/MenuText.md)
+  - [MenuWallpaper](Findings/MenuWallpaper.md)
 <!-- cakeunbake:modules:end -->
