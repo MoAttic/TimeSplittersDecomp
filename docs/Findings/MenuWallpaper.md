@@ -14,39 +14,38 @@ This page specifies how the original PlayStation 2 game draws and animates its m
 ## Units and colors
 
 - The screen is 640 pixels across and shows at 4:3.
-- NTSC draws 224 field lines. PAL draws 256.
+- The 60 Hz releases draw 224 field lines. PAL draws 256.
 - Positions give x in pixels and y in lines.
 - Program colors are `0xRRGGBBAA`. Alpha 128 is 100%.
 - A textured draw multiplies each texel by color / 128. Color `0x64` on a white texel shows as 199.
 - A plain fill uses the color bytes as they stand.
 - Blend mode numbers differ between releases. These pages name the equation instead.
-
-| Name | Equation |
-|---|---|
-| Alpha blend | `out = src * a + dst * (1 - a)` |
-| Additive | `out = src * a + dst` |
+- Alpha blend is `out = src * a + dst * (1 - a)`.
+- Additive blend is `out = src * a + dst`.
 
 ## Backdrop
 
-Two warped cloud layers scroll over black. Both use alpha blend, and layer 2 lies on layer 1.
+Two warped cloud layers scroll over black. Both use alpha blend, and layer 2 lies on layer 1. Both textures are 256 by 256 texels, white with varying alpha.
 
-| | Layer 1 | Layer 2 |
-|---|---|---|
-| Texture | `textures/misc/clouds` | `textures/misc/back1` |
-| Vertex color | `0x1515256F` | `0x1F1F2F5F` |
-| White texel shows as | `#2A2A4A` at 87% | `#3E3E5E` at 74% |
-| Cells per texture repeat, across and down | 9, 4 | 16, 8 |
-| Warp size `ax`, `ay` | 7 px, 5 lines | 4 px, 2 lines |
-| Space factors `a, b, c, d` | 0.10, 0.15, 0.12, 0.07 | 0.15, 0.07, 0.08, 0.12 |
-| Time factors `ta, tb, tc, td` | 1.0, 0.7, 1.5, 0.9 | 1.0, 0.7, 1.5, 0.9 |
-| Offset across | 0.2, fixed | 0, fixed |
-| Offset down, per second | 0.048 | 0.021 |
+### Layer 1
 
-Both textures are 256 by 256 texels, white with varying alpha.
+- Texture `textures/misc/clouds`, vertex color `0x1515256F`. A white texel shows as `#2A2A4A` at 87%.
+- One texture repeat spans 9 cells across and 4 down.
+- Warp size `ax` is 7 px and `ay` is 5 lines.
+- Space factors `a, b, c, d` are 0.10, 0.15, 0.12 and 0.07.
+- The offset across is fixed at 0.2. The offset down grows by 0.048 per second.
+
+### Layer 2
+
+- Texture `textures/misc/back1`, vertex color `0x1F1F2F5F`. A white texel shows as `#3E3E5E` at 74%.
+- One texture repeat spans 16 cells across and 8 down.
+- Warp size `ax` is 4 px and `ay` is 2 lines.
+- Space factors `a, b, c, d` are 0.15, 0.07, 0.08 and 0.12.
+- The offset across is fixed at 0. The offset down grows by 0.021 per second.
 
 ### Mesh
 
-Each layer is a mesh of 15 by 7 cells. It overhangs the screen, so the warp shows no edge. `H` is 224 on NTSC and 256 on PAL.
+Each layer is a mesh of 15 by 7 cells. It overhangs the screen, so the warp shows no edge. `H` is 224 at 60 Hz and 256 on PAL. Time factors `ta, tb, tc, td` are 1.0, 0.7, 1.5 and 0.9 in both layers.
 
 ```text
 stepX = (640 + 4*ax) / 15          stepY = (H + 4*ay) / 7
@@ -74,22 +73,16 @@ vBottom = ((row mod down) + 1) / down + offsetDown - 1/16 texel
 
 The game adds a fixed step on each menu tick.
 
-| Release | Step in `t` | Layer 1 down per tick | Layer 2 down per tick |
-|---|---|---|---|
-| NTSC | 1/60 s | 0.0008 | 0.00035 |
-| PAL | 1/50 s | 0.00096 | 0.00042 |
-
-Both releases reach 0.048 and 0.021 per second at one tick per field. Each offset wraps at 1.
-
-The clock and offsets reset when the front end loads. A page change leaves them running.
+- At 60 Hz, `t` steps 1/60 s. The layers move down 0.0008 and 0.00035 per tick.
+- On PAL, `t` steps 1/50 s. The layers move down 0.00096 and 0.00042 per tick.
+- Both reach 0.048 and 0.021 per second at one tick per field. Each offset wraps at 1.
+- The clock and offsets reset when the front end loads. A page change leaves them running.
 
 ### Which pages draw it
 
-| Page kind | Backdrop | Logo |
-|---|---|---|
-| Ordinary menu page | Yes | Small |
-| Character selection | No | No |
-| Goodies | Yes | Small, with a sweep over it |
+- An ordinary menu page draws the backdrop and the small logo.
+- Character selection draws neither.
+- Goodies draws both, with a sweep over the logo.
 
 ## Small logo
 
@@ -99,7 +92,9 @@ It scales a 640 by 112 layer by 0.5 across and 0.2 down. Draw order is:
 
 1. The keyframed streaks, alpha blended.
 2. `logoglow`, additive, color `0x3F3F3F46`, 320 px by 22.4 lines.
-3. `logotop1` on the left and `logotop2` on the right, alpha blended, black with alpha 69. Together they cover 256 px by 22.4 lines.
+3. `logotop1` on the left and `logotop2` on the right, alpha blended, black with alpha 69.
+
+The two halves together cover 256 px by 22.4 lines.
 
 ### Streaks
 
@@ -107,13 +102,15 @@ Twenty streaks run on a 3 second loop. Size and color move in a straight line fr
 
 A streak at scale 1 covers 320 px by 22.4 lines, centered on the logo. Alpha is the value written into the color, so 100% means 127 of 128.
 
-| Texture | Count | Starts at (s) | Lasts (s) | Scale across | Scale down | Color | Alpha |
-|---|---|---|---|---|---|---|---|
-| `logoback` | 10 | 0, then every 0.3 | 1.5 | 0 to 2 | 0 to 1.2 | White. The 2nd and 7th are `#0080FF` | 48% to 0 |
-| `logoback` | 2 | 0, 1.5 | 3.0 | 0 to 2 | 0 to 1.5 | `#80B2FF` to `#FFB280` | 48% to 0 |
-| `logo10` | 2 | 0.5, 2.0 | 3.0, 3.5 | 0 to 2 | 0.3 | `#99BFFF` | 12% to 0 |
-| `logo10` | 3 | 0.25, 1.25, 2.25 | 3.0 | 0.55 to 1 | 0 to 2 | `#80B2FF` to white | 19.5% to 0 |
-| `logo10` | 3 | 0.75, 1.75, 2.75 | 3.0 | 0.65 | 0 to 2.5 | `#80B2FF` to white | 19.5% to 0 |
+Each entry below gives start times, duration, scale across and down, then color and alpha.
+
+- `logoback`, 10 streaks: every 0.3 s from 0, for 1.5 s. Scale 0 to 2 by 0 to 1.2. Alpha 48% to 0.
+- Those ten are white, except that the 2nd and 7th are `#0080FF`.
+- `logoback`, 2 streaks: at 0 and 1.5, for 3 s. Scale 0 to 2 by 0 to 1.5. `#80B2FF` to `#FFB280`, 48% to 0.
+- `logo10`, 2 streaks: at 0.5 for 3 s and at 2.0 for 3.5 s. Scale 0 to 2 by 0.3. `#99BFFF`, 12% to 0.
+- `logo10`, 3 streaks: at 0.25, 1.25 and 2.25, for 3 s. Scale 0.55 to 1 by 0 to 2.
+- `logo10`, 3 streaks: at 0.75, 1.75 and 2.75, for 3 s. Scale 0.65 by 0 to 2.5.
+- The last six go from `#80B2FF` to white, with alpha 19.5% to 0.
 
 A streak that ends at or after 3 seconds carries on into the next loop. The 3.5 second streak overlaps itself. Its old tail shows until 2.5 s, then the new run appears already 0.5 s old.
 

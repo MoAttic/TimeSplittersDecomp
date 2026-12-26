@@ -4,7 +4,7 @@ Prev | [Up](../Home.md) | [Next](MenuWallpaper.md)
 
 # Menu text and frames
 
-This page specifies fonts, colors, rows and frames of the original PlayStation 2 menus. [MenuWallpaper](MenuWallpaper.md) covers the backdrop, the logo, the units and the blend equations.
+This page specifies fonts, colors, rows and frames of the original PlayStation 2 menus. [MenuWallpaper](MenuWallpaper.md) covers the backdrop, logo, units and blend equations.
 
 ## Sources
 
@@ -19,21 +19,19 @@ This page specifies fonts, colors, rows and frames of the original PlayStation 2
 
 ## Fonts
 
-The fonts are bitmap atlases on the disc, under `textures/misc/`.
+The fonts are bitmap atlases on the disc, under `textures/misc/`. The number is the font index in the game.
 
-| Index | Atlas | Height (lines) | Menu use |
-|---|---|---|---|
-| 0 | `font09` | 16 | None on menu rows |
-| 1 | `font07` | 12 | Rows, values, prompts and messages |
-| 2 | `newsfont` | 16 | Large rows |
-| 3 | `squarefont` | 14 | Accent marks |
-| 4 | `itckabelfont` | 17 | Page title |
+- 0: `font09`, 16 lines. No menu row uses it.
+- 1: `font07`, 12 lines. Rows, values, prompts and messages.
+- 2: `newsfont`, 16 lines. Large rows.
+- 3: `squarefont`, 14 lines. Accent marks.
+- 4: `itckabelfont`, 17 lines. Page title.
 
 ### Placing a character
 
 - One texel is one pixel across and one field line down.
 - A glyph record holds its atlas rectangle and a vertical offset.
-- The game samples one texel row fewer than the glyph height and stretches it over the full height.
+- The game samples one texel row fewer than the glyph height, stretched over the full height.
 - Advance = glyph width + bearing + pair kerning. There is no extra tracking.
 - The kerning table of a font holds `col`, `row` and `offset` per character. `offset` is the bearing.
 - Pair kerning is `grid[11 * row(left) + col(right)]`.
@@ -42,33 +40,34 @@ The fonts are bitmap atlases on the disc, under `textures/misc/`.
 - Drawing advances a space by its width alone. Measuring also applies kerning to it.
 - A measured width is the sum of advances less 1.
 
-Measured widths check an implementation: Music 52, Music volume 131, Sound volume 135 and Screen Adjust 127 px in `font07`. Audio/Video is 173 px in `itckabelfont`.
+Measured widths check an implementation, in pixels.
+
+- `font07`: Music is 52 and Music volume is 131.
+- `font07`: Sound volume is 135 and Screen Adjust is 127.
+- `itckabelfont`: Audio/Video is 173.
 
 ### Outline and codes
 
 The game draws an outline and no drop shadow. Four passes use the outline color at x - 2, y - 1, x + 2 and y + 1. A fifth pass uses the text color.
 
-| Code | Effect |
-|---|---|
-| `^1` to `^5` | Pad icon: circle, cross, triangle, square, SELECT |
-| Leading `~` | The message line takes the title color |
-| Leading backquote | Adds half a line above the message line |
-
+- `^1` to `^5` draw a pad icon: circle, cross, triangle, square and Select.
+- A leading `~` gives the message line the title color.
+- A leading backquote adds half a line above the message line.
 - An icon draws at its texture width and half its texture height. In fonts taller than 12 it sits 2 lines lower.
 - In `font07`, `$` draws a percent sign and `%` draws an exclamation mark.
 - US 2.0 and PAL draw an accented letter as its base letter. Outside English they add an accent mark from `squarefont`.
 
 ## Text colors
 
-| Use | Program color | On screen | Outline color | Outline on screen |
-|---|---|---|---|---|
-| Idle row and value | `0x64646480` | `#C7C7C7` | `0x14141480` | `#282828` |
-| Label of the focused row | `0x40787880` to `0x80787880` | `#80EFEF` to `#FFEFEF` | `0x00005080` | `#00009F` |
-| Page title | `0x40787880` | `#80EFEF` | `0x00005080` | `#00009F` |
-| Disabled | `0x1E1E1E80` | `#3C3C3C` | `0x00000040` | Black at 50% |
-| Chosen item of a list | `0x80802880` | `#FFFF50` | `0x20200A80` | `#404014` |
+Each entry gives the program color and its on screen value, then the outline.
 
-Only red moves in the focus pulse. `red = 64 + (phase < 64 ? phase : 128 - phase)`, where `phase` is the video field count mod 128. The period is 2.13 s on NTSC and 2.56 s on PAL.
+- Idle row and value: `0x64646480`, `#C7C7C7`. Outline `0x14141480`, `#282828`.
+- Label of the focused row: `0x40787880` to `0x80787880`, `#80EFEF` to `#FFEFEF`. Outline `0x00005080`, `#00009F`.
+- Page title: `0x40787880`, `#80EFEF`. Outline `0x00005080`, `#00009F`.
+- Disabled: `0x1E1E1E80`, `#3C3C3C`. Outline `0x00000040`, black at 50%.
+- Chosen item of a list: `0x80802880`, `#FFFF50`. Outline `0x20200A80`, `#404014`.
+
+Only red moves in the focus pulse, as `red = 64 + (phase < 64 ? phase : 128 - phase)`. Here `phase` is the video field count mod 128. The period is 2.13 s at 60 Hz and 2.56 s on PAL.
 
 ## Rows and input
 
@@ -84,19 +83,22 @@ Only red moves in the focus pulse. `red = 64 + (phase < 64 ? phase : 128 - phase
 - A new direction press acts at once. A held direction repeats every 13 ticks.
 - Cross chooses a row. Triangle follows the back row.
 
-A slider is 40% of the window width and 3% of its height, 14 lines below its row. Its backing is `0x00000040`, 2 px wider and 1 line taller on each side. The filled part is `0x287F147F` and the rest `0x2840147F`. A disabled slider gets a `0x00000040` cover.
+A slider is 40% of the window width and 3% of its height, 14 lines below its row.
+
+- Backing: `0x00000040`, 2 px wider and 1 line taller on each side.
+- Filled part: `0x287F147F`. Rest: `0x2840147F`.
+- A disabled slider gets a `0x00000040` cover.
 
 ## Page furniture
 
 Draw order is backdrop, logo, focus band, title band, title, then rows.
 
-| Part | Position | Drawing |
-|---|---|---|
-| Focus band | Whole window width, from row top + 1, 9 lines tall, 13 for a large row | `#282850`, additive. Alpha 0 at both edges and 100% at the row middle |
-| Title band | x 0 to 192, lines 8 to 29 | `#000A14`, alpha blend, 100% at the left and 0 at x = 192 |
-| Title | x 32, line 10 | `itckabelfont`, title color |
-
-The row middle is the row x plus half the row width.
+- Focus band: the whole window width, from row top + 1. It is 9 lines tall, or 13 for a large row.
+- Its color is `#282850`, additive. Alpha is 0 at both edges and 100% at the row middle.
+- The row middle is the row x plus half the row width.
+- Title band: x 0 to 192, lines 8 to 29, `#000A14`, alpha blend.
+- Its alpha runs from 100% at the left to 0 at x = 192.
+- Title: x 32, line 10, `itckabelfont`, title color.
 
 ## Framed panel
 
