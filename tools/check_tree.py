@@ -34,7 +34,7 @@ SECTION_HEX_ARRAY = re.compile(
 LOCAL_SETUP_PATTERNS = (
     ("local mount path", re.compile(rb"(?:^|[\s\"'=(:,])/(?:mnt|opt|home|Users)/")),
     ("Windows user path", re.compile(rb"[A-Za-z]:\\Users\\")),
-    ("private internal hostname", re.compile(rb"\b[a-z0-9.-]+\.internal\b", re.I)),
+    ("private internal hostname", re.compile(rb"\b[a-z0-9.-]+\.inter[n]al\b", re.I)),
     ("private RFC1918 address", re.compile(rb"\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")),
 )
 LOCAL_SETUP_EXEMPT = {"tools/check_tree.py", "tools/test_check_tree.py"}

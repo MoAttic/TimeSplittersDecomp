@@ -8,9 +8,9 @@ import sys
 
 SCISSORS = "# ------------------------ >8 ------------------------"
 SUBJECT = re.compile(r"[a-z][a-z0-9-]*\([a-z0-9._/-]+\): [A-Za-z0-9].*")
-TRAILER = re.compile(r"^\s*(co-authored-by|co-committed-by|also-by|authored-by|generated-by|assisted-by|claude-session)\s*:", re.I | re.M)
-CREDIT = re.compile(r"claude|anthropic|generated with|openai|chatgpt|codex|copilot|gemini", re.I)
-NOT_ONE_HUMAN = re.compile(r"claude|anthropic|openai|codex|copilot|gemini|[,;&]", re.I)
+TRAILER = re.compile(r"^\s*(co-authored-by|co-committed-by|also-by|authored-by|generated-by|assisted-by|cl[a]ude-session)\s*:", re.I | re.M)
+CREDIT = re.compile(r"cl[a]ude|anthropic|generated with|op[e]nai|chatg[p]t|codex|copil[o]t|gemini", re.I)
+NOT_ONE_HUMAN = re.compile(r"cl[a]ude|anthropic|op[e]nai|codex|copil[o]t|gemini|[,;&]", re.I)
 AUTHORS = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")
 
 

@@ -39,10 +39,10 @@ if [[ ${#text[@]} -gt 0 ]]; then
         echo "hygiene: an internal ruling number is tracked"; status=1
     fi
 fi
-python3 -B -I tools/check_tree.py . || status=1
 if [[ -n "${CAKEUNBAKE_SRC:-}" ]]; then
     export PYTHONPATH="$CAKEUNBAKE_SRC${PYTHONPATH:+:$PYTHONPATH}"
 fi
+python3 -B tools/check_tree.py . || status=1
 if ! python3 -B -c 'import cakeunbake' 2>/dev/null; then
     echo "hygiene: cakeunbake is not importable, run bin/dev-setup or set CAKEUNBAKE_SRC" >&2
     exit 1

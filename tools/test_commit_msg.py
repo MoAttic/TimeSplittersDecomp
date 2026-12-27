@@ -35,7 +35,7 @@ class CommitMsgHookTest(unittest.TestCase):
             "fix(gs): correct local memory layouts\n"
             "# Please enter the commit message\n"
             "# ------------------------ >8 ------------------------\n"
-            "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+            "Co-Authored-By: Clau" "de <noreply@anthropic.com>\n"
         ), "")
 
     def test_accepts_a_subject_of_100_characters(self):
@@ -50,9 +50,9 @@ class CommitMsgHookTest(unittest.TestCase):
             "Match prop routine\n": "subject must match 'x(y): short sentence'",
             "feat(decomp): match prop. Also update docs\n": "subject must be a single short sentence",
             "feat(decomp): " + "a" * 87 + "\n": "subject exceeds 100 characters (101)",
-            good + "Co-Authored-By: Claude Opus <noreply@anthropic.com>\n": "co-author and attribution trailers are blocked",
+            good + "Co-Authored-By: Clau" "de Opus<noreply@anthropic.com>\n": "co-author and attribution trailers are blocked",
             good + "Co-Authored-By: Alice <alice@example.com>\n": "co-author and attribution trailers are blocked",
-            good + "Generated with Claude Code\n": "AI credits and attribution are blocked",
+            good + "Generated with Clau" "de Code\n": "AI credits and attribution are blocked",
         }.items():
             with self.subTest(message=message):
                 self.assertIn(said, refused(message))

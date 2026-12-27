@@ -17,6 +17,8 @@ Weather weather __attribute__((section(".data"))) = {0};
 
 /**
  * Preloads the textures used by weather.
+ *
+ * @behavior Does nothing.
  */
 void weatherPreload(void)
 {
@@ -24,6 +26,8 @@ void weatherPreload(void)
 
 /**
  * Restarts the weather system.
+ *
+ * @behavior Zeroes the whole weather state.
  */
 void weatherRestart(void)
 {
@@ -32,6 +36,8 @@ void weatherRestart(void)
 
 /**
  * Resets the weather system for a new level.
+ *
+ * @behavior Zeroes the whole weather state through weatherRestart.
  */
 void weatherReset(void)
 {
@@ -42,6 +48,7 @@ void weatherReset(void)
 /**
  * Sets the weather for the level.
  *
+ * @behavior Selects the default weather settings and resets the starting wind values.
  * @note Quirk: two build variants exist and share this name.
  */
 void weatherSet(void)
@@ -59,6 +66,7 @@ void weatherSet(void)
  * @param pos Position to sample.
  * @param unused Unused argument.
  * @param out Receives the wind vector.
+ * @behavior Writes the wind vector in effect to out.
  * @note Quirk: two build variants exist and share this name.
  */
 void weatherGetWindAtPosition(float *pos, int unused, float *out)
@@ -75,6 +83,7 @@ void weatherGetWindAtPosition(float *pos, int unused, float *out)
  * @param unused Unused argument.
  * @param dir Direction to measure along.
  * @return The wind strength along dir.
+ * @behavior Returns a wind strength for the caller. The US 1.1 build returns the third wind component and ignores dir.
  * @note Quirk: two build variants exist and share this name.
  */
 float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
@@ -85,6 +94,7 @@ float weatherCalcWindStrengthInDir(float *pos, int unused, float *dir)
 /**
  * Ticks the weather each frame.
  *
+ * @behavior Advances the wind by one frame.
  * @note Quirk: two build variants exist and share this name.
  */
 void weatherTick(void)
@@ -132,6 +142,7 @@ void weatherSet(void)
  *
  * @param pos Position to sample.
  * @return The time offset.
+ * @behavior Sums each position axis divided by the gust scale of that axis.
  */
 float weatherCalcPositionalTime(float *pos)
 {
@@ -168,6 +179,7 @@ __asm__(".macro li.d dest, value\n"
  *
  * @param out Receives the wind vector.
  * @param time Time to sample.
+ * @behavior Writes the gust vector for time to out, with a vertical part of zero.
  */
 void weatherCalcWindAtTime(float *out, float time)
 {
@@ -251,6 +263,8 @@ void weatherTick(void)
 
 /**
  * Draws the weather effect.
+ *
+ * @behavior Does nothing.
  */
 void weatherGfx(void)
 {
