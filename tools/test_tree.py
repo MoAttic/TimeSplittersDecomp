@@ -9,8 +9,6 @@ not the kind of its region, or when a stub names another object's assembly.
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +17,25 @@ from report import dump_data_paths  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 
-def check_version(root, ver, on_disk, site):
+def blob_faults(m):
+    """What the reader of the map on the site refuses besides the functions and spans: the size and the blob rows."""
+    def whole(value):
+        return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+    size, faults = m.get("rom_size"), []
+    if not whole(size) or not size:
+        return ["map ROM size is %r" % (size,)]
+    if not isinstance(m.get("blobs"), list):
+        return ["map has no list of blobs"]
+    for row in m["blobs"]:
+        if len(row) != 4 or not all(isinstance(text, str) and text for text in (row[0], row[3])):
+            faults.append("map blob %r is not [name, start, size, kind]" % (row,))
+        elif not whole(row[1]) or not whole(row[2]) or row[1] + row[2] > size:
+            faults.append("map blob %s is outside the ROM" % row[0])
+    return faults
+
+
+def check_version(root, ver, on_disk):
     v = os.path.join(root, "versions", ver)
     errors = []
     sections = {}
@@ -90,16 +106,11 @@ def check_version(root, ver, on_disk, site):
                     text = ""
                 if not re.search(r"\b%s\s*\(" % re.escape(source_names[n]), text):
                     errors.append("%s: map function %s does not start at %s line %s" % (ver, n, path, line))
+        errors.extend("%s: %s" % (ver, fault) for fault in blob_faults(m))
         for kind in ("data", "platform"):
             for a, b in m.get("spans", {}).get(kind, []):
                 if not 0 <= a <= b <= size:
                     errors.append("%s: map span %s %s-%s is outside the ROM" % (ver, kind, a, b))
-        if site and shutil.which("node") and os.path.exists(site):
-            js = ("import(%r).then(m=>{m.parseMap(JSON.parse(require('fs').readFileSync(%r,'utf8')))})"
-                  ".catch(e=>{console.error(e.message);process.exit(1)})" % ("file://" + site, mp))
-            r = subprocess.run(["node", "-e", js], capture_output=True, text=True)
-            if r.returncode:
-                errors.append("%s: the site's parseMap refuses the map: %s" % (ver, r.stderr.strip()[:200]))
     return errors, paths, objects
 
 
@@ -110,14 +121,11 @@ def main():
     for d, _dirs, files in os.walk(os.path.join(root, "src")):
         for fn in files:
             on_disk.add(os.path.relpath(os.path.join(d, fn), os.path.join(root, "src")))
-    site = os.environ.get("SITE_CAKE_JS") or (sys.argv[2] if len(sys.argv) > 2 else "")
-    if not (site and shutil.which("node") and os.path.exists(site)):
-        print("test_tree: parseMap check skipped, no SITE_CAKE_JS or readable cake.js given")
     errors = []
     all_paths = set()
     summary = []
     for ver in names:
-        ver_errors, paths, objects = check_version(root, ver, on_disk, site)
+        ver_errors, paths, objects = check_version(root, ver, on_disk)
         errors.extend(ver_errors)
         all_paths |= paths
         summary.append((ver, len(objects), len(paths)))

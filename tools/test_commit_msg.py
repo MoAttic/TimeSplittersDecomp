@@ -1,87 +1,76 @@
-"""Unit tests for .githooks/commit-msg."""
+"""Unit tests for tools/commit_msg.py, which .githooks/commit-msg runs: python3 -I tools/test_commit_msg.py"""
+import contextlib
+import io
 import os
-import subprocess
+import sys
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOOK = os.path.join(ROOT, ".githooks", "commit-msg")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from commit_msg import main  # noqa: E402
+
+HOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".githooks", "commit-msg")
+MO = {"GIT_AUTHOR_NAME": "mo", "GIT_AUTHOR_EMAIL": "mo@example.org",
+      "GIT_COMMITTER_NAME": "mo", "GIT_COMMITTER_EMAIL": "mo@example.org"}
 
 
-def run_hook(message, extra_env=None):
-    env = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-        "GIT_AUTHOR_NAME": "mo",
-        "GIT_AUTHOR_EMAIL": "itsmoalawi@gmail.com",
-        "GIT_COMMITTER_NAME": "mo",
-        "GIT_COMMITTER_EMAIL": "itsmoalawi@gmail.com",
-    }
-    if extra_env:
-        env.update(extra_env)
-    with tempfile.NamedTemporaryFile("w", delete=False) as tf:
-        tf.write(message)
-        path = tf.name
-    try:
-        return subprocess.run([HOOK, path], env=env, capture_output=True, text=True)
-    finally:
-        os.unlink(path)
+def refused(message, extra_env=None):
+    """What the hook says to a message, empty when it takes it."""
+    said = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(said):
+        path = os.path.join(folder, "message")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(message)
+        code = main(["commit_msg.py", path], {**MO, **(extra_env or {})})
+    assert (code != 0) == (said.getvalue() != "")
+    return said.getvalue()
 
 
 class CommitMsgHookTest(unittest.TestCase):
     def test_accepts_valid_conventional_subject(self):
-        res = run_hook("feat(decomp): match eight prop routines across all versions\n")
-        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(refused("feat(decomp): match eight prop routines across all versions\n"), "")
 
     def test_accepts_comments_and_scissors(self):
-        msg = (
+        self.assertEqual(refused(
             "fix(gs): correct local memory layouts\n"
             "# Please enter the commit message\n"
             "# ------------------------ >8 ------------------------\n"
             "Co-Authored-By: Claude <noreply@anthropic.com>\n"
-        )
-        res = run_hook(msg)
-        self.assertEqual(res.returncode, 0, res.stderr)
+        ), "")
 
-    def test_blocks_claude_coauthor(self):
-        msg = (
-            "feat(decomp): match prop routine\n\n"
-            "Co-Authored-By: Claude Opus <noreply@anthropic.com>\n"
-        )
-        res = run_hook(msg)
-        self.assertNotEqual(res.returncode, 0)
+    def test_accepts_a_subject_of_100_characters(self):
+        self.assertEqual(refused("feat(decomp): " + "a" * 86 + "\n"), "")
 
-    def test_blocks_generated_with_credit(self):
-        msg = "feat(decomp): match prop routine\n\nGenerated with Claude Code\n"
-        res = run_hook(msg)
-        self.assertNotEqual(res.returncode, 0)
+    def test_refuses_each_fault_by_its_name(self):
+        good = "feat(decomp): match prop routine\n\n"
+        for message, said in {
+            "": "empty commit message",
+            "# a comment\n": "empty commit message",
+            "feat: match prop routine\n": "subject must match 'x(y): short sentence'",
+            "Match prop routine\n": "subject must match 'x(y): short sentence'",
+            "feat(decomp): match prop. Also update docs\n": "subject must be a single short sentence",
+            "feat(decomp): " + "a" * 87 + "\n": "subject exceeds 100 characters (101)",
+            good + "Co-Authored-By: Claude Opus <noreply@anthropic.com>\n": "co-author and attribution trailers are blocked",
+            good + "Co-Authored-By: Alice <alice@example.com>\n": "co-author and attribution trailers are blocked",
+            good + "Generated with Claude Code\n": "AI credits and attribution are blocked",
+        }.items():
+            with self.subTest(message=message):
+                self.assertIn(said, refused(message))
 
-    def test_blocks_second_human_coauthor(self):
-        msg = "feat(decomp): match prop routine\n\nCo-Authored-By: Alice <alice@example.com>\n"
-        res = run_hook(msg)
-        self.assertNotEqual(res.returncode, 0)
+    def test_refuses_more_than_one_author(self):
+        for name in MO:
+            with self.subTest(name=name):
+                self.assertIn("single human author only (mo, bob)", refused("feat(decomp): match\n", {name: "mo, bob"}))
 
-    def test_blocks_missing_scope(self):
-        res = run_hook("feat: match prop routine\n")
-        self.assertNotEqual(res.returncode, 0)
+    def test_refuses_no_message_file(self):
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(main(["commit_msg.py"], MO), 1)
+        self.assertIn("missing commit message file", said.getvalue())
 
-    def test_blocks_non_conventional_subject(self):
-        res = run_hook("Match prop routine\n")
-        self.assertNotEqual(res.returncode, 0)
-
-    def test_blocks_two_sentences_in_subject(self):
-        res = run_hook("feat(decomp): match prop. Also update docs\n")
-        self.assertNotEqual(res.returncode, 0)
-
-    def test_blocks_overlong_subject(self):
-        res = run_hook("feat(decomp): " + ("a" * 95) + "\n")
-        self.assertNotEqual(res.returncode, 0)
-
-    def test_blocks_multiple_authors_in_env(self):
-        res = run_hook(
-            "feat(decomp): match prop routine\n",
-            {"GIT_AUTHOR_NAME": "mo, bob"},
-        )
-        self.assertNotEqual(res.returncode, 0)
+    def test_the_hook_runs_this_check(self):
+        with open(HOOK, encoding="utf-8") as f:
+            self.assertEqual(f.read().splitlines()[-1], 'exec python3 -I "$(dirname "$0")/../tools/commit_msg.py" "$@"')
+        self.assertTrue(os.access(HOOK, os.X_OK))
 
 
 if __name__ == "__main__":

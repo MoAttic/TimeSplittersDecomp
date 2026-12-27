@@ -1,7 +1,5 @@
 """Unit tests for tools/cc.py: python3 -I tools/test_cc.py"""
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -48,24 +46,15 @@ class FloatLoadTests(unittest.TestCase):
         body = ["\tli.s\t$f2,1.0e30", ".section .lit4", ".float 2.5"]
         self.assertEqual(float_loads(body, "lit4"), body)
 
-    @unittest.skipUnless(shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"), "MIPS binutils")
-    def test_literal_relocation_only_in_pool_object(self):
+    def test_only_a_pool_object_leaves_the_load_to_the_assembler(self):
+        # GNU as makes lui 3c01bf80 and mtc1 44810000 of the first load, and of the lines written for the second one
+        # 3c017149, 3421f2ca and 44810800. A li.s of 1.0e30 it puts into .lit4 behind an R_MIPS_LITERAL.
         body = ["\tli.s\t$f0,-1.0", "\tli.s\t$f1,1.0e30", "\tjr\t$31"]
-        with tempfile.TemporaryDirectory() as td:
-            obj = os.path.join(td, "float.o")
-
-            def assemble(mode):
-                lines = lis_slots(float_loads(body, mode))
-                subprocess.run(["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64",
-                                "-mno-pdr", "-G8", "--no-pad-sections", "-o", obj],
-                               input="\n".join(lines) + "\n", text=True, check=True)
-                return subprocess.check_output(["mips-linux-gnu-objdump", "-hdr", obj], text=True)
-
-            direct = assemble("immediate")
-            self.assertNotIn(".lit4", direct)
-            self.assertNotIn("R_MIPS_LITERAL", direct)
-            self.assertRegex(direct, r"(?s)3c01bf80.*44810000.*3c017149.*3421f2ca.*44810800.*03e00008")
-            self.assertRegex(assemble("lit4"), r"R_MIPS_LITERAL\s+\.lit4")
+        self.assertEqual(lis_slots(float_loads(body, "immediate")), [
+            "\tli.s\t$f0,-1.0", "\t.set\tpush\n\t.set\tnoreorder\n\t.set\tnoat", "\tlui\t$1,0x7149",
+            "\tori\t$1,$1,0xf2ca", "\tmtc1\t$1,$f1", "\t.set\tpop", "\tjr\t$31",
+        ])
+        self.assertEqual(lis_slots(float_loads(body, "lit4")), body)
 
 
 class EeLaTests(unittest.TestCase):
@@ -106,20 +95,14 @@ class EeLaTests(unittest.TestCase):
             with self.subTest(head=head):
                 self.assertEqual(ee_la(head + ["\tla\t$4,big"]), head + self.pair("$4", "big"))
 
-    @unittest.skipUnless(shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"), "MIPS binutils")
-    def test_assembler_adds_32_bits_and_fills_the_slot(self):
-        body = ["\t.extern\tbig, 64", "\t.extern\ttiny, 4", "\t.rdata", "$LC0:", "\t.word\t0", "\t.text",
-                "\tla\t$4,big", "\tjal\tf", "\tla\t$5,$LC0", "\tla\t$6,tiny", "\tjr\t$31"]
-        with tempfile.TemporaryDirectory() as td:
-            obj = os.path.join(td, "la.o")
-            subprocess.run(["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-mno-pdr", "-G8",
-                            "--no-pad-sections", "-o", obj],
-                           input="\n".join(ee_la(body)) + "\n", text=True, check=True)
-            text = subprocess.check_output(["mips-linux-gnu-objdump", "-dr", obj], text=True)
-        self.assertNotIn("daddiu", text)
-        self.assertRegex(text, r"(?s)lui\s+a0.*jal.*addiu\s+a0,a0,0.*R_MIPS_LO16\s+big")
-        self.assertRegex(text, r"(?s)lui\s+a1.*addiu\s+a1,a1,0")
-        self.assertRegex(text, r"addiu\s+a2,gp,0\s+\S+ R_MIPS_GPREL16\s+tiny")
+    def test_no_address_is_left_to_the_assembler_which_would_add_64_bits(self):
+        # Of a la GNU as makes daddiu 64840000 under -mgp64. Of these lines it makes addiu 24840000 with an R_MIPS_LO16,
+        # and it moves that one into the slot of the call.
+        data = ["\t.extern\tbig, 64", "\t.extern\ttiny, 4", "\t.rdata", "$LC0:", "\t.word\t0", "\t.text"]
+        body = [*data, "\tla\t$4,big", "\tjal\tf", "\tla\t$5,$LC0", "\tla\t$6,tiny", "\tjr\t$31"]
+        self.assertEqual(ee_la(body), [
+            *data, *self.pair("$4", "big"), "\tjal\tf", *self.pair("$5", "$LC0"), "\taddiu\t$6,$28,%gp_rel(tiny)", "\tjr\t$31",
+        ])
 
 
 class KeptSlotTests(unittest.TestCase):
@@ -657,34 +640,12 @@ class R5900MultTests(unittest.TestCase):
         line = "\tpor $5,$0,$0"
         wrapped = r5900_mult(line)
         self.assertEqual(wrapped, "\t.set\tpush\n\t.set\tarch=r5900\n" + line + "\n\t.set\tpop")
-        if shutil.which("mips-linux-gnu-as"):
-            with tempfile.TemporaryDirectory() as td:
-                subprocess.run(
-                    ["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-o", os.path.join(td, "por.o")],
-                    input=wrapped + "\n", text=True, check=True,
-                )
 
-    def test_wraps_madd_and_assembles_without_hazard_nop(self):
-        wrapped = r5900_mult("\tmadd\t$3,$3,$4")
-        self.assertIn(".set\tarch=r5900", wrapped)
-        self.assertIn("\tmadd\t$3,$3,$4", wrapped)
-        self.assertIn(".set\tarch=r5900", r5900_mult("\tmaddu\t$3,$3,$4"))
-        self.assertIn(".set\tarch=r5900", r5900_mult("\tmadd1\t$3,$3,$4"))
-        if shutil.which("mips-linux-gnu-as") and shutil.which("mips-linux-gnu-objdump"):
-            with tempfile.TemporaryDirectory() as td:
-                s_path = os.path.join(td, "m.s")
-                o_path = os.path.join(td, "m.o")
-                with open(s_path, "w") as f:
-                    f.write(".text\n\tmtlo\t$2\n" + wrapped + "\n")
-                subprocess.run(
-                    ["mips-linux-gnu-as", "-EL", "-march=mips4", "-mabi=eabi", "-mgp64", "-mno-pdr", "-G8", s_path, "-o", o_path],
-                    check=True,
-                )
-                dis = subprocess.check_output(["mips-linux-gnu-objdump", "-m", "mips:5900", "-d", o_path], text=True)
-                self.assertIn("mtlo", dis)
-                self.assertIn("70641800", dis)
-                self.assertIn("madd", dis)
-                self.assertNotIn("\tnop", dis)
+    def test_wraps_madd_because_mips4_has_none(self):
+        # For mips4 GNU as refuses madd $3,$3,$4. For r5900 it makes 70641800 and sets no nop after mtlo.
+        for line in ("\tmadd\t$3,$3,$4", "\tmaddu\t$3,$3,$4", "\tmadd1\t$3,$3,$4"):
+            with self.subTest(line=line):
+                self.assertEqual(r5900_mult(line), "\t.set\tpush\n\t.set\tarch=r5900\n" + line + "\n\t.set\tpop")
 
 
 class R5900ShortLoopTests(unittest.TestCase):

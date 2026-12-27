@@ -6,6 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_tree import data_only_paths, refuse, refuse_data_stub  # noqa: E402
+from test_tree import blob_faults  # noqa: E402
 
 
 class CheckTreeHexArrays(unittest.TestCase):
@@ -79,6 +80,27 @@ class DataOnlyStubs(unittest.TestCase):
                 with open(os.path.join(tmp, "versions", ver, "units.tsv"), "w") as f:
                     f.write(head + rows)
             self.assertEqual(data_only_paths(tmp), {"d.c"})
+
+
+class MapBlobTests(unittest.TestCase):
+    def test_a_map_the_site_reads_has_no_fault(self):
+        self.assertEqual(blob_faults({"rom_size": 16, "blobs": [["a", 0, 8, "code"], ["b", 8, 8, "text"]]}), [])
+
+    def test_each_map_the_site_refuses_is_a_fault(self):
+        for said, m in {
+            "ROM size": {"blobs": []},
+            "ROM size is 0": {"rom_size": 0, "blobs": []},
+            "ROM size is 1.5": {"rom_size": 1.5, "blobs": []},
+            "no list of blobs": {"rom_size": 16},
+            "['a', 0, 8] is not": {"rom_size": 16, "blobs": [["a", 0, 8]]},
+            "['', 0, 8, 'x'] is not": {"rom_size": 16, "blobs": [["", 0, 8, "x"]]},
+            "None] is not": {"rom_size": 16, "blobs": [["a", 0, 8, None]]},
+            "blob a is outside": {"rom_size": 16, "blobs": [["a", 9, 8, "x"]]},
+            "blob b is outside": {"rom_size": 16, "blobs": [["b", -1, 8, "x"]]},
+        }.items():
+            with self.subTest(m=m):
+                (fault,) = blob_faults(m)
+                self.assertIn(said, fault)
 
 
 if __name__ == "__main__":

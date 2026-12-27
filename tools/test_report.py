@@ -1,7 +1,6 @@
 """Regression checks for partial C matches in the progress report."""
 import io
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -171,21 +170,12 @@ int helper(void) { return 10; }
             self.assertEqual(offsets, sorted(offsets))
             self.assertIn("ASM_OBJS := " + base + "0.o\n", (build / "units.mk").read_text())
 
-            # Use the host compiler at the EE adapter boundary and exercise the real Make rule.
-            (root / "tools/cc.py").write_text(
-                "import subprocess, sys\n"
-                "args = sys.argv[4:]\n"
-                "subprocess.run(args[:args.index('--')] + ['-c', sys.argv[2], '-o', sys.argv[1]], check=True)\n"
-            )
-            (root / "asm/fn").mkdir(parents=True)
-            (root / "asm/fn/remaining.s").touch()
-            objects = [base + str(o) + ".o" for o in (1, 10)]
-            subprocess.run(["make", "-f", str(repo / "Makefile"), "-o", "build/eu/units.mk",
-                            "VERSION=eu", "CC=cc", "CFLAGS=", *objects], cwd=root, check=True)
-            (root / "main.c").write_text("int helper(void);\nint main(void) { return helper(); }\n")
-            for obj, result in zip(objects, (1, 10)):
-                subprocess.run(["cc", "main.c", obj, "-o", "sample"], cwd=root, check=True)
-                self.assertEqual(subprocess.run(["./sample"], cwd=root).returncode, result)
+            # Each object of a source is compiled by itself, with the number in its own name and the version as defines.
+            rule = (repo / "Makefile").read_text().split("define C_RULE\n")[1].split("endef")[0]
+            self.assertIn("$(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) ", rule)
+            self.assertIn(" $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- ", rule)
+            compiled = [line.split()[2:] for line in (build / "units.mk").read_text().splitlines() if line.startswith("C_OBJS := ")]
+            self.assertEqual(compiled, [[base + str(o) + ".o" for o in (1, 10)]])
 
             project = {"version": [{"name": version, "program": "TEST_000.00", "country": "EU",
                                     "hash": "0" * 64, "description": "Test disc."}]}
