@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.3607,
+    "fuzzy_match_percent": 97.362,
     "total_code": "979820",
-    "matched_code": "754048",
-    "complete_code": "216996",
-    "matched_code_percent": 76.9578,
-    "complete_code_percent": 22.1465,
+    "matched_code": "755480",
+    "complete_code": "218236",
+    "matched_code_percent": 77.104,
+    "complete_code_percent": 22.2731,
     "total_data": "895924",
-    "matched_data": "565744",
-    "complete_data": "565744",
-    "matched_data_percent": 63.1464,
-    "complete_data_percent": 63.1464,
+    "matched_data": "566088",
+    "complete_data": "566088",
+    "matched_data_percent": 63.1848,
+    "complete_data_percent": 63.1848,
     "total_functions": 2669,
-    "matched_functions": 2389,
-    "matched_functions_percent": 89.5092,
+    "matched_functions": 2398,
+    "matched_functions_percent": 89.8464,
     "total_units": 297,
-    "complete_units": 215
+    "complete_units": 218
   },
   "units": [
     {
@@ -18840,35 +18840,35 @@
     {
       "name": "lib/sce/graphdev.c.6",
       "measures": {
-        "fuzzy_match_percent": 99.1803,
+        "fuzzy_match_percent": 100.0,
         "total_code": "488",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "488",
+        "complete_code": "488",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "344",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "344",
+        "complete_data": "344",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "sceGsSetDefLoadImage",
           "size": "484",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2943472"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -19106,35 +19106,35 @@
     {
       "name": "lib/sce/graphdev.c.13",
       "measures": {
-        "fuzzy_match_percent": 99.1803,
+        "fuzzy_match_percent": 100.0,
         "total_code": "488",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "488",
+        "complete_code": "488",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "0",
         "matched_data": "0",
         "complete_data": "0",
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "sceGsSetDefDrawEnv",
           "size": "484",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2945192"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -19144,35 +19144,35 @@
     {
       "name": "lib/sce/graphdev.c.14",
       "measures": {
-        "fuzzy_match_percent": 98.4848,
+        "fuzzy_match_percent": 100.0,
         "total_code": "264",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "264",
+        "complete_code": "264",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "0",
         "matched_data": "0",
         "complete_data": "0",
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "sceGsSetDefClear",
           "size": "260",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2945680"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -20980,9 +20980,9 @@
       "measures": {
         "fuzzy_match_percent": 97.0874,
         "total_code": "824",
-        "matched_code": "0",
+        "matched_code": "192",
         "complete_code": "0",
-        "matched_code_percent": 0.0,
+        "matched_code_percent": 23.301,
         "complete_code_percent": 0.0,
         "total_data": "0",
         "matched_data": "0",
@@ -20990,8 +20990,8 @@
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 12,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 6,
+        "matched_functions_percent": 50.0,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21047,7 +21047,7 @@
         {
           "name": "iEnableIntc",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953592"
           }
@@ -21055,7 +21055,7 @@
         {
           "name": "iDisableIntc",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953624"
           }
@@ -21063,7 +21063,7 @@
         {
           "name": "iEnableDmac",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953656"
           }
@@ -21071,7 +21071,7 @@
         {
           "name": "iDisableDmac",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953688"
           }
@@ -21079,7 +21079,7 @@
         {
           "name": "iSetAlarm",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953720"
           }
@@ -21087,7 +21087,7 @@
         {
           "name": "iReleaseAlarm",
           "size": "32",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953752"
           }
@@ -30255,22 +30255,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.546,
+        "fuzzy_match_percent": 99.5548,
         "total_code": "135668",
-        "matched_code": "93192",
-        "complete_code": "73284",
-        "matched_code_percent": 68.6912,
-        "complete_code_percent": 54.0172,
+        "matched_code": "94624",
+        "complete_code": "74524",
+        "matched_code_percent": 69.7467,
+        "complete_code_percent": 54.9312,
         "total_data": "12864",
-        "matched_data": "7780",
-        "complete_data": "7780",
-        "matched_data_percent": 60.4789,
-        "complete_data_percent": 60.4789,
+        "matched_data": "8124",
+        "complete_data": "8124",
+        "matched_data_percent": 63.153,
+        "complete_data_percent": 63.153,
         "total_functions": 680,
-        "matched_functions": 532,
-        "matched_functions_percent": 78.2353,
+        "matched_functions": 541,
+        "matched_functions_percent": 79.5588,
         "total_units": 159,
-        "complete_units": 120
+        "complete_units": 123
       }
     }
   ]
