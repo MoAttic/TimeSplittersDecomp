@@ -1,12 +1,15 @@
 name: Wiki Sync
 
+# Mirrors the tracked docs/ folder to the GitHub Wiki. Nested code docs keep
+# exact casing via collision-free flat wiki slugs while preserving the nested
+# folder hierarchy in Home.md and _Sidebar.md.
+
 on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "include/**"
       - "docs/**"
+      - "tools/wiki_mirror.py"
       - ".github/workflows/wiki-sync.yml"
   workflow_dispatch:
 
@@ -15,50 +18,36 @@ permissions:
 
 concurrency:
   group: wiki-sync
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  wiki:
+  mirror:
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the decomp repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Generate Markdown code specs
-        run: |
-          set -eu
-          bin/dev-setup
-          rm -rf "$RUNNER_TEMP/wiki-spec"
-          .venv/bin/python -m cakeunbake --project "$GITHUB_WORKSPACE" spec --out "$RUNNER_TEMP/wiki-spec"
-          test -s "$RUNNER_TEMP/wiki-spec/Home.md"
-          test -s "$RUNNER_TEMP/wiki-spec/_Sidebar.md"
-
-      - name: Mirror the generated folder one way to the GitHub Wiki
+      - name: Mirror docs/ to the GitHub Wiki
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           wiki_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
-          wiki_dir="$RUNNER_TEMP/wiki-mirror"
-          rm -rf "$wiki_dir"
-          if ! git clone --depth 1 "$wiki_url" "$wiki_dir" 2>/dev/null; then
-            echo "The GitHub Wiki is not initialized yet. Create the first page in the Wiki tab to activate mirroring."
+          wiki="${RUNNER_TEMP}/wiki"
+          rm -rf "$wiki"
+          if ! git clone --depth 1 "$wiki_url" "$wiki"; then
+            echo "::notice::The GitHub Wiki has no first page yet. Create one page in the Wiki tab of ${GITHUB_REPOSITORY}, then run this workflow again."
             exit 0
           fi
-          find "$wiki_dir" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-          cp -R "$RUNNER_TEMP/wiki-spec/." "$wiki_dir/"
-          cd "$wiki_dir"
+          find "$wiki" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          python3 -B "${GITHUB_WORKSPACE}/tools/wiki_mirror.py" "${GITHUB_WORKSPACE}/docs" "$wiki"
+          cd "$wiki"
           git config user.name "mo"
           git config user.email "me@itsmo.me"
           git add -A
           if git diff --cached --quiet; then
-            echo "The wiki already matches the generated specs."
+            echo "Wiki already matches docs/."
             exit 0
           fi
-          git commit -m "docs(wiki): sync code specs from main (${GITHUB_SHA::12})"
+          git commit -m "docs(wiki): mirror wiki from main (${GITHUB_SHA::12})"
           git push origin HEAD

@@ -1,6 +1,4 @@
-[Home](Home)
-
-**Top**
+- [Home](Home)
 - [Meta](Meta)
 - [GuardrailsBaseline](GuardrailsBaseline)
 
@@ -247,6 +245,7 @@
   - window
     - [window](src/window/window.md)
 - Findings
+  - [Index](Findings/Index.md)
   - [MenuText](Findings/MenuText.md)
   - [MenuWallpaper](Findings/MenuWallpaper.md)
 <!-- cakeunbake:modules:end -->

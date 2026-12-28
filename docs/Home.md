@@ -1,9 +1,9 @@
+# TimeSplitters Decomp
+
 [![Overview](Artifacts/overview-us-2.0.svg)](https://itsmo.me/attic/cake-unbake/slus-20090/)
 
-# TimeSplitters
-
-This wiki is the code sourced handbook of the TimeSplitters decompilation. The rules of these pages live in [Meta](Meta).
-The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsBaseline).
+- [Meta](Meta): the documentation rules. Also [GuardrailsBaseline](GuardrailsBaseline).
+- [Findings Index](Index): hand written findings on the menus.
 
 <!-- cakeunbake:modules:begin -->
 ## Anatomy
@@ -256,6 +256,7 @@ The baseline of the clean code guardrails is in [GuardrailsBaseline](GuardrailsB
 
 ### Findings
 
+- [Index](Findings/Index.md)
 - [MenuText](Findings/MenuText.md)
 - [MenuWallpaper](Findings/MenuWallpaper.md)
 <!-- cakeunbake:modules:end -->

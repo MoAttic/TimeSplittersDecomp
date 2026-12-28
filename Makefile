@@ -61,6 +61,7 @@ check:
 	$(Q)$(PYTHON) tools/test_blobs.py
 	$(Q)$(PYTHON) tools/test_cc.py
 	$(Q)$(PYTHON) tools/test_commit_msg.py
+	$(Q)$(PYTHON) tools/test_wiki_mirror.py
 else
 check: $(B)/$(PROGRAM)
 	$(Q)$(CAKEUNBAKE) verify --version $(VERSION)

@@ -1,5 +1,5 @@
 <!-- cakeunbake:nav:begin -->
-Prev | [Up](../Home.md) | [Next](MenuWallpaper.md)
+[Prev](Index.md) | [Up](../Home.md) | [Next](MenuWallpaper.md)
 <!-- cakeunbake:nav:end -->
 
 # Menu text and frames
@@ -130,6 +130,6 @@ Messages and questions use one frame, the zoom box.
 ## Related
 
 - Uses: [front](../src/front/front.md), [src/front/frontred](../src/front/frontred.md), [gui](../src/front/gui.md), [menus](../src/front/menus.md), [src/front/textbox](../src/front/textbox.md), [zoombox](../src/front/zoombox.md), [src/text/text](../src/text/text.md)
-- Used By: [MenuWallpaper](MenuWallpaper.md)
+- Used By: [Index](Index.md), [MenuWallpaper](MenuWallpaper.md)
 - Related Blobs: none
 <!-- cakeunbake:related:end -->

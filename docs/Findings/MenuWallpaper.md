@@ -122,6 +122,6 @@ The title screen draws the same layers larger, with a flare intro. `frontfxTick`
 ## Related
 
 - Uses: [frontfx](../src/front/frontfx.md)
-- Used By: [MenuText](MenuText.md)
+- Used By: [Index](Index.md), [MenuText](MenuText.md)
 - Related Blobs: none
 <!-- cakeunbake:related:end -->
