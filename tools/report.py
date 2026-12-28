@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from cakeunbake.binary.elf import Elf
+from cakeunbake.guard.lint import hardware_asm
 from cakeunbake.phase1.report import readme_block_from_carts, update_readme
 from cakeunbake.project import load as load_project
 
@@ -31,9 +32,8 @@ from symbols import read_symbols  # noqa: E402
 HAND = (".s", ".S", ".vsm", ".dsm")
 CODE = {".text"}
 DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
-# A function that uses one of these macros counts as C: the compiler cannot emit its instruction.
+# A function that uses a macro of this header counts as C. Each holds one instruction of `guard.hardware_asm`.
 HARDWARE_HEADER = os.path.join("include", "eesync.h")
-HARDWARE_MACROS = {"EE_SYNC": "sync"}
 HARDWARE_DEFINE = re.compile(r'#define (\w+)\(\) __asm__ volatile\("([^"]*)"\)')
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -500,14 +500,14 @@ def report_version(root, project, version):
     return cart
 
 
-def require_hardware_macros(root):
-    """The shared header may hold inline assembly only as a listed macro with its listed instruction."""
+def require_hardware_macros(root, hardware):
+    """The shared header may hold inline assembly only as a macro of one listed instruction."""
     with open(os.path.join(root, HARDWARE_HEADER)) as f:
         text = COMMENT.sub(" ", f.read())
     for line in text.splitlines():
         if re.search(r"\b(?:__asm__|asm)\b", line):
             define = HARDWARE_DEFINE.fullmatch(line.strip())
-            if not define or HARDWARE_MACROS.get(define[1]) != define[2]:
+            if not define or define[2] not in hardware:
                 raise SystemExit("report: %s holds inline assembly that is not a listed hardware macro: %s"
                                  % (HARDWARE_HEADER, line.strip()))
 
@@ -522,7 +522,7 @@ def write_progress(root, carts):
 
 def main():
     root = os.path.abspath(sys.argv[1])
-    require_hardware_macros(root)
+    require_hardware_macros(root, hardware_asm(load_project(Path(root))))
     project = load(root)
     known = versions(project)
     chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)

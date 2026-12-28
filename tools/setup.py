@@ -18,8 +18,8 @@ import sys
 from pathlib import Path
 
 from cakeunbake.plugin import PluginError
-from cakeunbake.plugins.ps2 import plugin as ps2
 from cakeunbake.project import Version
+from cakeunbake_ps2 import plugin as ps2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import dump, load, versions  # noqa: E402

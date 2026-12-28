@@ -4,7 +4,8 @@
 [project]
 name = "TimeSplitters"
 title = "TimeSplitters"
-plugin = "ps2"
+console = "ps2"
+languages = ["c", "asm"]
 src = "src"
 include = ["include"]
 build = "build"
@@ -13,12 +14,17 @@ build = "build"
 family = "ee-gcc"
 cc = ["wine", "toolchain/ee-gcc/bin/ee-gcc.exe"]
 cflags = ["-O2", "-G8"]
+as = ["mips-linux-gnu-as"]
 
 # The coding scheme cakeunbake proposal reads from the dig of every version.
 [scheme]
 functions = "camelCase"
 files = "snake_case"
 types = "any"
+
+# The instructions the compiler cannot emit. A macro of include/eesync.h that holds one of them is no cheat.
+[guard]
+hardware_asm = ["sync", "sync.l", "sync.p"]
 
 # Legacy budgets at the measured counts of docs/GuardrailsBaseline.md. A count above its budget fails the lint,
 # so each one only goes down. A cheat takes no budget.

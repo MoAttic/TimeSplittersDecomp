@@ -4,11 +4,10 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -d .venv/bin ]] && export PATH="$PWD/.venv/bin:$PATH"
-if [[ -z "${CAKEUNBAKE_SRC:-}" ]] && ! python3 -B -c 'import cakeunbake' 2>/dev/null; then
+if ! python3 -B -c 'import cakeunbake_ps2, cakeunbake_c, cakeunbake_asm' 2>/dev/null; then
     bin/dev-setup
     export PATH="$PWD/.venv/bin:$PATH"
 fi
-[[ -n "${CAKEUNBAKE_SRC:-}" ]] && export PYTHONPATH="$CAKEUNBAKE_SRC${PYTHONPATH:+:$PYTHONPATH}"
 bin/test
 python3 -B -m cakeunbake --project . spec --check
 ratchet=$(python3 -B -m cakeunbake --project . lint --diff HEAD~1 || true)

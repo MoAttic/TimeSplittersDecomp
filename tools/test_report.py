@@ -43,18 +43,20 @@ def write_hardware_header(root, text=None):
     path.write_text(real.read_text() if text is None else text)
 
 
+HARDWARE = frozenset({"sync"})
+
+
 class HardwareMacros(unittest.TestCase):
     def test_shared_header_takes_only_the_listed_instruction(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
             write_hardware_header(scratch)
-            require_hardware_macros(scratch)
+            require_hardware_macros(scratch, HARDWARE)
             for text in ('#define EE_SYNC() __asm__ volatile("nop")\n',
-                         '#define EE_NOP() __asm__ volatile("sync")\n',
                          '#define EE_SYNC() __asm__ volatile("sync\\n\\tnop")\n',
                          '#define EE_SYNC() \\\n    __asm__ volatile("sync")\n'):
                 write_hardware_header(scratch, text)
                 with self.assertRaisesRegex(SystemExit, "not a listed hardware macro"):
-                    require_hardware_macros(scratch)
+                    require_hardware_macros(scratch, HARDWARE)
 
     def test_listed_macro_counts_as_c_and_other_inline_assembly_stays_fuzzy(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:

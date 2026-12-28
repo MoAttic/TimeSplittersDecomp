@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
-# Prepare a checkout. Installs the pinned framework into .venv and checks the tools the build needs.
-# Set CAKEUNBAKE_SRC to a framework source folder to use it instead of an install.
+# Prepare a checkout. Installs the pinned framework and its plugins into .venv and checks the tools the build needs.
+# Set CAKEUNBAKE_SRC to a framework checkout to install from it instead of the pin.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-pin=4f8f1852c109372e7b6803eb176f58032c4a0eb9
+pin=94ba9ded07b004c0eca0b58e56f581510573bb6e
 if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
     echo "dev-setup: Python 3.12 or newer is required" >&2
     exit 1
 fi
-if [[ -z "${CAKEUNBAKE_SRC:-}" ]]; then
-    python3 -m venv .venv
-    .venv/bin/pip install --quiet "cakeunbake @ git+https://github.com/MoAttic/CakeUnbake@${pin}"
-fi
+packages=()
+for part in cakeunbake: cakeunbake-ps2:plugins/consoles/ps2 cakeunbake-c:plugins/languages/c \
+    cakeunbake-asm:plugins/languages/asm; do
+    folder=${part#*:}
+    if [[ -n "${CAKEUNBAKE_SRC:-}" ]]; then
+        packages+=("$CAKEUNBAKE_SRC/$folder")
+    else
+        packages+=("${part%%:*} @ git+https://github.com/MoAttic/CakeUnbake@${pin}${folder:+#subdirectory=$folder}")
+    fi
+done
+python3 -m venv --clear .venv
+.venv/bin/pip install --quiet "${packages[@]}"
 for tool in make; do
     command -v "$tool" >/dev/null || { echo "dev-setup: $tool is required" >&2; exit 1; }
 done
