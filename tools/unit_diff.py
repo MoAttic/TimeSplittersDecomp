@@ -29,14 +29,6 @@ class CompileError(Exception):
     pass
 
 
-def environment(root):
-    env = dict(os.environ)
-    env.setdefault("WINEDEBUG", "-all")
-    if os.path.isdir(os.path.join(root, ".wine")):
-        env.setdefault("WINEPREFIX", os.path.join(root, ".wine"))
-    return env
-
-
 def built_objects(root, ref, version, source):
     """The paths, relative to a version's obj folder, of the objects the reference holds for a unit."""
     base = os.path.join(root, ref, version, "obj")
@@ -48,7 +40,7 @@ def compile_arguments(root, version, source, name):
     """The arguments the Makefile passes to tools/cc.py for one object, the output first."""
     target = "build/%s/obj/%s" % (version, name)
     run = subprocess.run(["make", "--no-print-directory", "-n", "VERSION=" + version, "PYTHON=python3 -I",
-                          "-W", source, target], cwd=root, env=environment(root), capture_output=True, text=True)
+                          "-W", source, target], cwd=root, capture_output=True, text=True)
     for line in run.stdout.splitlines():
         words = shlex.split(line) if "tools/cc.py" in line else []
         if "tools/cc.py" in words:
@@ -70,9 +62,9 @@ def mirror(root, source, candidate, folder):
         out.write(f.read())
 
 
-def compile_object(root, tree, arguments, out):
+def compile_object(tree, arguments, out):
     run = subprocess.run([sys.executable, "-I", "tools/cc.py", out] + arguments[1:], cwd=tree,
-                         env=environment(root), capture_output=True, text=True)
+                         capture_output=True, text=True)
     if run.returncode:
         raise CompileError((run.stdout + run.stderr)[-3000:])
 
@@ -140,7 +132,7 @@ def compare(root, source, candidate=None, wanted=None, ref="build", function=Non
             for name in built_objects(root, ref, version, source):
                 out = os.path.join(tmp, version, name)
                 os.makedirs(os.path.dirname(out), exist_ok=True)
-                compile_object(root, tree, compile_arguments(root, version, source, name), out)
+                compile_object(tree,compile_arguments(root, version, source, name), out)
                 old = contents(os.path.join(root, ref, version, "obj", name))
                 new = contents(out)
                 if function and function not in old[0]:

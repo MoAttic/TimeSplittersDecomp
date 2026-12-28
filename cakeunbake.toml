@@ -12,7 +12,7 @@ build = "build"
 
 [toolchain]
 family = "ee-gcc"
-cc = ["wine", "toolchain/ee-gcc/bin/ee-gcc.exe"]
+cc = ["toolchain/wibo","toolchain/ee-gcc/bin/ee-gcc.exe"]
 cflags = ["-O2", "-G8"]
 as = ["mips-linux-gnu-as"]
 

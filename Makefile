@@ -36,10 +36,9 @@ CAKEUNBAKE ?= cakeunbake
 # make's own defaults (as, ld, cc) name the host tools, so a default is replaced.
 AS := $(if $(filter default,$(origin AS)),mips-linux-gnu-as,$(AS))
 LD := $(if $(filter default,$(origin LD)),mips-linux-gnu-ld,$(LD))
-CC := $(if $(filter default,$(origin CC)),wine toolchain/ee-gcc/bin/ee-gcc.exe,$(CC))
+CC := $(if $(filter default,$(origin CC)),toolchain/wibo toolchain/ee-gcc/bin/ee-gcc.exe,$(CC))
 OBJDUMP ?= mips-linux-gnu-objdump
 export OBJDUMP AS
-export WINEDEBUG ?= -all
 ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
 CFLAGS := -O2 -G8
 CASFLAGS := -EL -march=mips4 -mabi=eabi -mgp64 -mno-pdr -G8 --no-pad-sections -Iasm/$(VERSION)
