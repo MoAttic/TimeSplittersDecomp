@@ -11,7 +11,7 @@ from unittest.mock import patch
 from cakeunbake.guard import readme as readme_guard
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from report import DATA, main, report_version  # noqa: E402
+from report import DATA, main, report_version, require_hardware_macros  # noqa: E402
 from split import Splitter, read_units  # noqa: E402
 from blobs import Span  # noqa: E402
 
@@ -33,6 +33,59 @@ def program(sections, size, **extra):
 
 def reader(elf):
     return SimpleNamespace(read=lambda _path: elf)
+
+
+def write_hardware_header(root, text=None):
+    """The fixture tree holds the real shared header unless a test gives its own."""
+    path = Path(root) / "include" / "eesync.h"
+    path.parent.mkdir(exist_ok=True)
+    real = Path(__file__).resolve().parents[1] / "include" / "eesync.h"
+    path.write_text(real.read_text() if text is None else text)
+
+
+class HardwareMacros(unittest.TestCase):
+    def test_shared_header_takes_only_the_listed_instruction(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
+            write_hardware_header(scratch)
+            require_hardware_macros(scratch)
+            for text in ('#define EE_SYNC() __asm__ volatile("nop")\n',
+                         '#define EE_NOP() __asm__ volatile("sync")\n',
+                         '#define EE_SYNC() __asm__ volatile("sync\\n\\tnop")\n',
+                         '#define EE_SYNC() \\\n    __asm__ volatile("sync")\n'):
+                write_hardware_header(scratch, text)
+                with self.assertRaisesRegex(SystemExit, "not a listed hardware macro"):
+                    require_hardware_macros(scratch)
+
+    def test_listed_macro_counts_as_c_and_other_inline_assembly_stays_fuzzy(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
+            root = Path(scratch)
+            version_dir = root / "versions" / "eu"
+            version_dir.mkdir(parents=True)
+            (version_dir / "units.tsv").write_text(
+                UNITS_HEAD +
+                "waits.c\t0\twaits\t.text\t100\t110\tcode\n"
+                "waits.c\t0\twaits\t.data\t200\t210\tdata\n"
+                "other.c\t0\tother\t.text\t110\t120\tcode\n"
+                "other.c\t0\tother\t.data\t210\t230\tdata\n")
+            (version_dir / "symbols.tsv").write_text(
+                SYMBOLS_HEAD +
+                "waits\t0x100\t16\tfunc\twaits.c\tglobal\n"
+                "other\t0x110\t16\tfunc\tother.c\tglobal\n")
+            (root / "src").mkdir()
+            (root / "src" / "waits.c").write_text("void waits(void) {\n    EE_SYNC();\n}\n")
+            (root / "src" / "other.c").write_text('void other(void) {\n    __asm__ volatile("nop");\n}\n')
+            rom = root / "program"
+            rom.touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x20)
+            sections[".data"] = SimpleNamespace(addr=0x200, offset=0xA0, size=0x30)
+            project = {"version": [{"name": "eu", "program": "TEST_000.00", "country": "US",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
+            with patch("report.dump", return_value=rom), patch("report.Elf", reader(program(sections, 0x100))):
+                cart = report_version(root, project, "eu")
+            self.assertEqual(cart["functions"], dict(matched=2, exact=1, fuzzy=1, asm=0, total=2))
+            self.assertEqual(cart["data"], dict(matched=16, exact=16, fuzzy=0, total=48,
+                                                packed=dict(exact=0, total=0)))
 
 
 class PartialCMatches(unittest.TestCase):
@@ -89,6 +142,7 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x80)
             sections[".data"] = SimpleNamespace(addr=0x200, offset=0x100, size=0x60)
             elf = program(sections, 0x200)
+            write_hardware_header(root)
             with (patch("report.dump", return_value=src / "clean.c"),
                   patch("report.Elf", reader(elf)), patch.object(sys, "argv", ["report", scratch, "eu"]),
                   patch("sys.stdout", new_callable=io.StringIO) as output):
@@ -313,6 +367,7 @@ class ObjdiffReport(unittest.TestCase):
             sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
             sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x80)
             sections[".data"] = SimpleNamespace(addr=0x200, offset=0x100, size=0x48)
+            write_hardware_header(root)
             with (patch("report.dump", return_value=root / "src/clean.c"),
                   patch("report.Elf", reader(program(sections, 0x200))),
                   patch.object(sys, "argv", ["report", scratch, "eu"]),

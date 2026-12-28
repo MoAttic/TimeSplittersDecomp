@@ -31,6 +31,11 @@ from symbols import read_symbols  # noqa: E402
 HAND = (".s", ".S", ".vsm", ".dsm")
 CODE = {".text"}
 DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
+# A function that uses one of these macros counts as C: the compiler cannot emit its instruction.
+HARDWARE_HEADER = os.path.join("include", "eesync.h")
+HARDWARE_MACROS = {"EE_SYNC": "sync"}
+HARDWARE_DEFINE = re.compile(r'#define (\w+)\(\) __asm__ volatile\("([^"]*)"\)')
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 
 def dump_data_paths(units_path):
@@ -495,6 +500,18 @@ def report_version(root, project, version):
     return cart
 
 
+def require_hardware_macros(root):
+    """The shared header may hold inline assembly only as a listed macro with its listed instruction."""
+    with open(os.path.join(root, HARDWARE_HEADER)) as f:
+        text = COMMENT.sub(" ", f.read())
+    for line in text.splitlines():
+        if re.search(r"\b(?:__asm__|asm)\b", line):
+            define = HARDWARE_DEFINE.fullmatch(line.strip())
+            if not define or HARDWARE_MACROS.get(define[1]) != define[2]:
+                raise SystemExit("report: %s holds inline assembly that is not a listed hardware macro: %s"
+                                 % (HARDWARE_HEADER, line.strip()))
+
+
 def write_progress(root, carts):
     """progress.json names the folder of the map files, so readers find docs/Artifacts/map-<v>.json."""
     # @PersistentWrite: progress.json is committed and read by the next report run and the readme
@@ -505,6 +522,7 @@ def write_progress(root, carts):
 
 def main():
     root = os.path.abspath(sys.argv[1])
+    require_hardware_macros(root)
     project = load(root)
     known = versions(project)
     chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)

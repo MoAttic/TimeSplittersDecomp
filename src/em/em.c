@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/eesync.h"
 #include "../../include/em_layout.h"
 #include "../../include/em.h"
 /* TimeSplitters (USA) v2.00, em/em.c. */
@@ -336,7 +337,7 @@ int sjeGsExecLoadImage(void *packet, void *data) {
     *D2_QWC = 6;
     *D2_MADR = (u32)packet & 0x0fffffff;
     *D2_CHCR = 0x101;
-    __asm__ volatile ("sync");
+    EE_SYNC();
     while (*D2_CHCR & 0x100) {
         if (i++ > 100000) {
             scePrintf(emDmaTimeoutMsg2);
@@ -346,7 +347,7 @@ int sjeGsExecLoadImage(void *packet, void *data) {
     *D2_QWC = (int)(((unsigned long long *)packet)[10] & 0x7fff);
     *D2_MADR = (u32)data & 0x0fffffff;
     *D2_CHCR = 0x101;
-    __asm__ volatile ("sync");
+    EE_SYNC();
     return 0;
 }
 

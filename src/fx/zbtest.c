@@ -1,4 +1,5 @@
 #include "../../include/ps2regs.h"
+#include "../../include/eesync.h"
 #include "../../include/zbtest_layout.h"
 #include "../../include/boss.h"
 #include "../../include/zbtest.h"
@@ -66,7 +67,6 @@ int WaitSema(int);
 int sceGsSyncPath(int,int);
 #define REG32(a) (*(volatile unsigned int *)(a))
 #define REG64(a) (*(volatile GSWord *)(a))
-#define SYNC() __asm__ volatile("sync")
 
 #ifdef VERSION_US_1_1
 #define IMAGE_STAGE(value) li4 = (value)
@@ -125,7 +125,7 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	qwc = (size >> 4) & 0xfffffff8U;
 	REG32(0x10009010) = (unsigned int)p & 0xfffffff;
 	REG32(0x10009000) = 257;
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(4);
 	WaitSema(gsdone_sid);
 	IMAGE_STAGE(5);
@@ -139,12 +139,12 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 		*bus = 1;
 	}
 #endif
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(7);
 	REG32(0x10009020) = qwc;
 	REG32(0x10009010) = dest & 0xfffffff;
 	REG32(0x10009000) = 256;
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(8);
 	while (REG32(0x10009000) & 256) {
 		if (spins++ > 1000000) {
@@ -156,13 +156,13 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 	}
 	IMAGE_STAGE(9);
 	REG32(0x10003c00) = 0;
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(10);
 	REG64(0x12001040) = 0;
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(11);
 	*(volatile ImageQuad *)EE_VIF1_FIFO = *(ImageQuad *)init_mp3;
-	SYNC();
+	EE_SYNC();
 	IMAGE_STAGE(12);
 	sceGsSyncPath(0,0);
 	IMAGE_STAGE(13);
@@ -170,7 +170,6 @@ void sjeStoreImage(void *buf, int base, int stride, int format, int u, int v, in
 #undef IMAGE_STAGE
 #undef REG32
 #undef REG64
-#undef SYNC
 #ifdef VERSION_US_1_1
 const char torchTextureName[] = "host0:textures/misc/torch.qpm";
 #endif
