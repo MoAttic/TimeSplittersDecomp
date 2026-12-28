@@ -3,6 +3,7 @@
 #include "../../../include/glue.h"
 #include "../../../include/intr.h"
 #include "../../../include/libc_stdio.h"
+#include "../../../include/eesync.h"
 
 struct gs_params *sceGsGetGParam(void);
 
@@ -642,7 +643,7 @@ int sceGsSetDefLoadImage(gs_word *env, short base, short stride, short format, s
 	packet->trxdir_address = 83;
 	packet->trxdir = 0;
 	packet->image.flg = 2;
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	return 6;
 }
 const char displayError[] = "sceGsDefDispEnv:Not support displaymode for %d!!\n";
@@ -993,7 +994,7 @@ int sceGsSetDefDrawEnv(gs_word *env, short format, short width, short height, sh
 		env[14] = ((gs_word)(test & 3) << 17) | 0x10000;
 	else
 		env[14] = 0x30000;
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	return 8;
 }
 
@@ -1044,7 +1045,7 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 		env[10] = ((gs_word)(test & 3) << 17) | 0x10000;
 	else
 		env[10] = 0x30000;
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	return 6;
 }
 
