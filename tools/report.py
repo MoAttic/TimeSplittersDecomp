@@ -6,6 +6,9 @@ Every figure is measured from each dump's program and unit table. A unit counts 
 stands as hand-written assembly in the original (.s, .S, .vsm, .dsm); a unit whose C has been written counts
 when the build gives its bytes back for that version. Nothing here is guessed.
 
+C that holds inline assembly counts as fuzzy, not exact: asm or __asm__, register pins included, or a macro
+or inline function that reaches either. The hardware macros of include/eesync.h are the one exception.
+
 It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
 reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
 
@@ -302,23 +305,57 @@ def active_source(text, version, ordinal):
 
 
 NON_CODE = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
-BODY_TOKEN = re.compile(r"[{}]|\b(?:__asm__|asm)\b")
 DATA_INCLUDE = re.compile(r'^\s*#\s*include\s*["<]asm/data/', re.M)
+INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*["<]([^">\n]+)[">]', re.M)
+DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:\\\n|[^\n])*)", re.M)
+INLINE = re.compile(r"\b(?:inline|__inline__|__inline)\b[^;{}()=]*?\b(\w+)\s*\([^;{}]*\)\s*{")
+WORD = re.compile(r"\w+")
+BRACE = re.compile(r"[{}]")
 
 
-def fuzzy_body(source, start):
-    """Scan from just after the opening brace in C stripped of comments and literals."""
+def body_words(source, start):
+    """The words of the body that opens just before start, in C stripped of comments and literals."""
     depth = 1
-    for token in BODY_TOKEN.finditer(source, start):
-        if token[0] == "{":
-            depth += 1
-        elif token[0] == "}":
-            depth -= 1
-            if not depth:
-                return False
-        else:
-            return True
+    for brace in BRACE.finditer(source, start):
+        depth += 1 if brace[0] == "{" else -1
+        if not depth:
+            return set(WORD.findall(source, start, brace.start()))
     raise ValueError("Unclosed C function body at offset %d" % start)
+
+
+def asm_names(root, path, text, version, ordinal):
+    """The words that put inline assembly into the source at path: asm, __asm__ and each macro or inline
+    function, of the source or of a header it includes, that reaches one of them. The hardware header's macros
+    count as C."""
+    hardware_header = os.path.normpath(os.path.join(root, HARDWARE_HEADER))
+    expansions = {}
+    seen = {hardware_header}
+    pending = [(os.path.join(root, "src", path), text)]
+    while pending:
+        here, text = pending.pop()
+        code = NON_CODE.sub(" ", text)
+        for name, body in DEFINE.findall(code):
+            expansions.setdefault(name, set()).update(WORD.findall(body))
+        for match in INLINE.finditer(DEFINE.sub(" ", code)):
+            expansions.setdefault(match[1], set()).update(body_words(match.string, match.end()))
+        for name in INCLUDE_LINE.findall(COMMENT.sub(" ", text)):
+            if name.startswith("asm/"):
+                continue  # split.py writes these from the dump
+            places = [os.path.normpath(os.path.join(folder, name))
+                      for folder in (os.path.dirname(here), os.path.join(root, "include"))]
+            header = next((place for place in places if os.path.isfile(place)), None)
+            if header is None:
+                raise SystemExit("report: %s includes %s, which is no file" % (here, name))
+            if header not in seen:
+                seen.add(header)
+                with open(header) as f:
+                    pending.append((header, active_source(f.read(), version, ordinal)))
+    names = {"asm", "__asm__"}
+    while True:
+        more = {name for name, words in expansions.items() if name not in names and words & names}
+        if not more:
+            return names
+        names |= more
 
 
 def progress(matched, total, fuzzy, **extra):
@@ -342,6 +379,13 @@ def report_version(root, project, version):
                 stub_cache[p, o] = active_source(f.read(), version, o)
         return stub_cache[p, o]
 
+    names_cache = {}
+
+    def names(p, o):
+        if (p, o) not in names_cache:
+            names_cache[p, o] = asm_names(root, p, stub(p, o), version, o)
+        return names_cache[p, o]
+
     def is_fb(p, o):
         return p in fallback or ("%s.%d" % (p, o)) in fallback
 
@@ -350,7 +394,7 @@ def report_version(root, project, version):
             return True
         if dump_data_unit(root, p, data_paths) or is_fb(p, o):
             return False
-        return "__asm__" not in stub(p, o)
+        return names(p, o).isdisjoint(WORD.findall(NON_CODE.sub(" ", stub(p, o))))
 
     done_objs = {(p, o) for p, o, *_ in units if whole(p, o)}
     part = {}
@@ -368,7 +412,7 @@ def report_version(root, project, version):
                 match = re.search(definition, source, re.MULTILINE)
                 if match:
                     fn_c.add(label)
-                    if fuzzy_body(source, match.end()):
+                    if not names(p, o).isdisjoint(body_words(source, match.end())):
                         fuzzy.add(label)
     hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for _, a, s, label in funcs if label in fn_c]

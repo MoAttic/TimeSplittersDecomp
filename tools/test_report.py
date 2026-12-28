@@ -90,6 +90,82 @@ class HardwareMacros(unittest.TestCase):
                                                 packed=dict(exact=0, total=0)))
 
 
+class InlineAssembly(unittest.TestCase):
+    def states(self, files):
+        """The state report_version gives each function. files maps a path under the root to its text; every .c
+        file of src is one object, and each name in it after "void " is one 16 byte function."""
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
+            root = Path(scratch)
+            write_hardware_header(root)
+            for path, text in files.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text)
+            units, symbols, address = UNITS_HEAD, SYMBOLS_HEAD, 0x100
+            for path, text in files.items():
+                if path.endswith(".c"):
+                    name = path.removeprefix("src/")
+                    functions = [line.split("(")[0].split()[1] for line in text.splitlines()
+                                 if line.startswith("void ")]
+                    end = address + 16 * len(functions)
+                    units += "%s\t0\t%s\t.text\t%x\t%x\tcode\n" % (name, name, address, end)
+                    for function in functions:
+                        symbols += "%s\t0x%x\t16\tfunc\t%s\tglobal\n" % (function, address, name)
+                        address += 16
+            (root / "versions/eu").mkdir(parents=True)
+            (root / "versions/eu/units.tsv").write_text(units)
+            (root / "versions/eu/symbols.tsv").write_text(symbols)
+            (root / "program").touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=address - 0x100)
+            project = {"version": [{"name": "eu", "program": "TEST_000.00", "country": "EU",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
+            with patch("report.dump", return_value=root / "program"), \
+                    patch("report.Elf", reader(program(sections, 0x400))), patch("sys.stdout", io.StringIO()):
+                report_version(root, project, "eu")
+            rows = (root / "build/eu/functions.tsv").read_text().splitlines()[1:]
+            return {row.split("\t")[0]: row.split("\t")[4] for row in rows}
+
+    def test_register_pin_spelled_asm_is_fuzzy_without_any_other_assembly(self):
+        states = self.states({"src/menu.c": 'void menuGfx(void) {\n    register int left asm("$22") = 1;\n}\n'
+                                            "void menuTick(void) {\n}\n"})
+        self.assertEqual(states, {"menuGfx": "fuzzy", "menuTick": "exact"})
+
+    def test_assembly_named_only_in_comments_and_strings_stays_exact(self):
+        states = self.states({"src/note.c": '// __asm__ and asm(\nvoid note(void) {\n    puts("asm");\n}\n'})
+        self.assertEqual(states, {"note": "exact"})
+
+    def test_assembly_hidden_in_macros_is_fuzzy_only_where_used(self):
+        states = self.states({
+            "include/pins.h": '#define PIN(reg) \\\n    register int pinned asm(reg)\n',
+            "src/lib/include/slots.h": '#include "pins.h"\n#define SLOT() { PIN("$3"); }\n'
+                                       "#define PLAIN() (1)\n",
+            "src/lib/used.c": '#include "include/slots.h"\nvoid nested(void) {\n    SLOT();\n}\n'
+                              "void clean(void) {\n    PLAIN();\n}\n",
+            "src/lib/unused.c": '#include "include/slots.h"\nvoid unused(void) {\n    PLAIN();\n}\n',
+            "src/local.c": '#define BARRIER __asm__("")\nvoid barrier(void) {\n    BARRIER;\n}\n',
+            "src/sync.c": '#include "eesync.h"\nvoid waits(void) {\n    EE_SYNC();\n}\n',
+            "src/version.c": '#ifdef VERSION_US_2_0\n#define ONLY __asm__("")\n#else\n#define ONLY\n#endif\n'
+                             "void elsewhere(void) {\n    ONLY;\n}\n",
+        })
+        self.assertEqual(states, {"nested": "fuzzy", "clean": "exact", "unused": "exact", "barrier": "fuzzy",
+                                  "waits": "exact", "elsewhere": "exact"})
+
+    def test_assembly_hidden_in_inline_functions_is_fuzzy_in_each_caller(self):
+        states = self.states({
+            "include/irq.h": 'static inline void off(void) {\n    if (1) { __asm__("di"); }\n}\n'
+                             "static __inline__ int twice(int a) {\n    return a * 2;\n}\n"
+                             "#define QUIET() off()\n",
+            "src/irq.c": '#include "irq.h"\nvoid direct(void) {\n    off();\n}\n'
+                         "void throughMacro(void) {\n    QUIET();\n}\n"
+                         "void plain(void) {\n    twice(1);\n}\n",
+        })
+        self.assertEqual(states, {"direct": "fuzzy", "throughMacro": "fuzzy", "plain": "exact"})
+
+    def test_include_that_names_no_file_stops_the_report(self):
+        with self.assertRaisesRegex(SystemExit, "which is no file"):
+            self.states({"src/gone.c": '#include "gone.h"\nvoid gone(void) {\n}\n'})
+
+
 class PartialCMatches(unittest.TestCase):
     def test_generated_progress_splits_only_matched_bytes(self):
         repo = Path(__file__).resolve().parents[1]
