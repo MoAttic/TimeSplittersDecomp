@@ -699,18 +699,16 @@ void joyClearAll(int player)
  */
 void joySetCentreZone(int player, float zone)
 {
-	register int idx;
-	register Controller *base __asm__("$2");
-	register int offset __asm__("$4");
+	Controller *base;
 	if (lvlevelnum != 102 && player >= ilinkGetNumLocalPlayers()) {
 		int n = ilinkGetNumLocalPlayers() - 4;
 		player -= n;
 	}
-	idx = playercontrollers[player];
 	base = controllers;
-	offset = idx * sizeof(Controller);
-	base = (Controller *)(offset + (char *)base);
+	base += playercontrollers[player];
 	base->centrezone = zone;
+	if (zone < 0)
+		zone = 0;
 }
 
 /**
