@@ -41,8 +41,11 @@ struct reent {
 	const char *locale;
 	/** The members from __sdidinit to _cvtbuf. */
 	struct __reent_state state;
-	/** The members from _new to _sig_func. The first word, _new._reent._unused_rand, starts as 1. */
-	struct __reent_tail tail;
+	/**
+	 * The members from _new to _sig_func. The first word, _new._reent._unused_rand, starts as 1. Packed, because the
+	 * 8 byte alignment of the tail would round impure_data up by 4 bytes.
+	 */
+	struct __reent_tail tail __attribute__((packed));
 	/** First link of the stream block chain. */
 	struct ImpureGlue sglue;
 	/** Storage for the three standard streams, 88 bytes each. */
