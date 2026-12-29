@@ -152,80 +152,55 @@ void obPrecalcDbufGfxData(RoomLightSet *inst);
 #define BUFFER_STATE(inst) ((RoomLightBufferState *)&(inst)->active)
 
 /**
+ * Counts the vertices that a list of draw chunks covers.
+ *
+ * @behavior Walks to the last chunk before the end mark and adds its first vertex and its vertex count.
+ * @param chunk First chunk of the list.
+ * @return Number of vertices from the start of the vertex arrays.
+ */
+static __inline__ int chunkVertexCount(ObVifChunk *chunk)
+{
+	if (chunk->format >= 0)
+		while (chunk[1].format >= 0)
+			chunk++;
+	return chunk->start + chunk->vertices;
+}
+
+/**
  * Applies a room light to an object instance.
  *
  * @behavior Flips the instance's colour buffer, building the double buffers first if needed, and retints both
  * geometry chains of every part into it.
- * @param object Object instance, read as a RoomLightSet.
+ * @param object Object instance, an ObInst.
  * @param light Light to apply.
  */
 void obInstLight(void *object, RoomLight *light)
 {
-    RoomLightSet *inst = object;
-    int size = 80;
-    ObModel *model = inst->model;
-    LightPart *parts = (LightPart *)((char *)model - model->numparts * size);
-    int i;
-    if (!inst->dma[0][0]) {
-        obPrecalcDbufGfxData(inst);
-        model = inst->model;
-    }
-    BUFFER_STATE(inst)->index = 1 - BUFFER_STATE(inst)->index;
-    i = 0;
-    if (model->numparts <= 0)
-        return;
-    do {
-        LightPart *part = &parts[i];
-        register int *start __asm__("$2") = (int *)part->word[2];
-        int *chunk;
-        chunk = start;
-        if (start) {
-            LightBuffer *output;
-            unsigned *dst;
-            int count;
-            register unsigned cur __asm__("$8");
-            register unsigned mask __asm__("$7");
-            int off;
-            unsigned ***table;
-            if (chunk[5] >= 0) {
-                while (chunk[11] >= 0)
-                    chunk += 6;
-            }
-            off = BUFFER_STATE(inst)->index * 8;
-            table = (unsigned ***)&inst->data[0][0];
-            cur = light->cur;
-            count = chunk[3] + chunk[4];
-            output = &((LightBuffer *)inst->overridePtrs)[i];
-            dst = (*(unsigned ***)((int)table + off))[i];
-            mask = light->mask;
-            output->word[3] = (int)dst;
-            vtxlistcolour((unsigned *)part->word[8], dst, count, mask, cur);
-        }
-        start = (int *)part->word[3];
-        chunk = start;
-        if (start) {
-            LightBuffer *output;
-            unsigned *dst;
-            int count;
-            register unsigned cur __asm__("$8");
-            register unsigned mask __asm__("$7");
-            int off;
-            unsigned ***table;
-            if (chunk[5] >= 0) {
-                while (chunk[11] >= 0)
-                    chunk += 6;
-            }
-            off = BUFFER_STATE(inst)->index * 8;
-            cur = light->cur;
-            count = chunk[3] + chunk[4];
-            output = &((LightBuffer *)inst->overridePtrs)[i];
-            table = (unsigned ***)&inst->data[0][1];
-            dst = (*(unsigned ***)((int)table + off))[i];
-            mask = light->mask;
-            output->word[9] = (int)dst;
-            vtxlistcolour((unsigned *)part->word[14], dst, count, mask, cur);
-        }
-    } while (++i < inst->model->numparts);
+	ObInst *inst = object;
+	ObModel *model = inst->model;
+	ObPart *parts = (ObPart *)model - model->numparts;
+	int i;
+	if (!inst->dma[0][0]) {
+		obPrecalcDbufGfxData(inst);
+		model = inst->model;
+	}
+	BUFFER_STATE(inst)->index = 1 - BUFFER_STATE(inst)->index;
+	i = 0;
+	if (model->numparts <= 0)
+		return;
+	do {
+		ObPart *part = &parts[i];
+		if (part->chunks[0]) {
+			int count = chunkVertexCount(part->chunks[0]);
+			((ObGeometry (*)[2])inst->overridePtrs)[i][0].rgba = inst->data[BUFFER_STATE(inst)->index][0][i];
+			vtxlistcolour((unsigned *)part->geometry[0].rgba, (unsigned *)((ObGeometry (*)[2])inst->overridePtrs)[i][0].rgba, count, light->mask, light->cur);
+		}
+		if (part->chunks[1]) {
+			int count = chunkVertexCount(part->chunks[1]);
+			((ObGeometry (*)[2])inst->overridePtrs)[i][1].rgba = inst->data[BUFFER_STATE(inst)->index][1][i];
+			vtxlistcolour((unsigned *)part->geometry[1].rgba, (unsigned *)((ObGeometry (*)[2])inst->overridePtrs)[i][1].rgba, count, light->mask, light->cur);
+		}
+	} while (++i < inst->model->numparts);
 }
 #undef BUFFER_STATE
 

@@ -12,21 +12,9 @@
 typedef Prop RoomProp;
 
 /**
- * 48-byte per part record of an instance's override table.
- * @behavior Allocated for all room parts by roomlightReset; obInstLight stores the colour buffer it filled there.
- */
-typedef struct {
-    /**
-     * Word 3 and word 9 receive the vertex colour pointers of the two geometry chains; they overlay col1 of the two
-     * Override halves.
-     */
-    int word[12];
-} LightBuffer;
-
-/**
  * The object instance of a room as the lighting code retints it.
  * @behavior obInstLight flips the colour buffer of the room's instance, building the double buffers on first use with
- * obPrecalcDbufGfxData. overridePtrs holds the LightBuffer table and data the destination colour arrays.
+ * obPrecalcDbufGfxData. overridePtrs holds two ObGeometry per part and data the destination colour arrays.
  */
 typedef ObInst RoomLightSet;
 
@@ -85,8 +73,8 @@ typedef struct {
 
 /**
  * One 24-byte half of a part's lighting override record.
- * @behavior roomlightRestart zeroes two of these per room part; obInstLight later writes colour pointers through the
- * LightBuffer view.
+ * @behavior roomlightRestart zeroes two of these per room part; obInstLight later writes colour pointers through
+ * ObGeometry, which has the same size.
  */
 typedef struct {
 	/** Zeroed at restart. */
@@ -102,15 +90,6 @@ typedef struct {
 	/** Zeroed at restart. */
 	int col3;
 } Override;
-
-/**
- * 80-byte model part record as room lighting reads it.
- * @behavior The records precede the model header; read only.
- */
-typedef struct {
-    /** Words 2 and 3 are the two geometry chains, words 8 and 14 their source vertex colours. */
-    int word[20];
-} LightPart;
 
 /**
  * The object instance of a room as level start attaches its override table.
