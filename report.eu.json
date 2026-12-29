@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8241,
     "total_code": "979820",
-    "matched_code": "816072",
+    "matched_code": "823020",
     "complete_code": "267876",
-    "matched_code_percent": 83.288,
+    "matched_code_percent": 83.9971,
     "complete_code_percent": 27.3393,
     "total_data": "895924",
     "matched_data": "567828",
@@ -13,8 +13,8 @@
     "matched_data_percent": 63.379,
     "complete_data_percent": 63.379,
     "total_functions": 2669,
-    "matched_functions": 2473,
-    "matched_functions_percent": 92.6564,
+    "matched_functions": 2476,
+    "matched_functions_percent": 92.7688,
     "total_units": 297,
     "complete_units": 228
   },
@@ -17556,9 +17556,9 @@
       "measures": {
         "fuzzy_match_percent": 99.749,
         "total_code": "81288",
-        "matched_code": "59008",
+        "matched_code": "65956",
         "complete_code": "0",
-        "matched_code_percent": 72.5913,
+        "matched_code_percent": 81.1387,
         "complete_code_percent": 0.0,
         "total_data": "9344",
         "matched_data": "0",
@@ -17566,8 +17566,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 104,
-        "matched_functions": 93,
-        "matched_functions_percent": 89.4231,
+        "matched_functions": 96,
+        "matched_functions_percent": 92.3077,
         "total_units": 1,
         "complete_units": 0
       },
@@ -17879,7 +17879,7 @@
         {
           "name": "selectTarget",
           "size": "2788",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2905832"
           }
@@ -18095,7 +18095,7 @@
         {
           "name": "enemyAmbushWallRight",
           "size": "2080",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2919824"
           }
@@ -18103,7 +18103,7 @@
         {
           "name": "enemyAmbushWallLeft",
           "size": "2080",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2921904"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 97.5445,
         "total_code": "844152",
-        "matched_code": "713248",
+        "matched_code": "720196",
         "complete_code": "190352",
-        "matched_code_percent": 84.4928,
+        "matched_code_percent": 85.3159,
         "complete_code_percent": 22.5495,
         "total_data": "883060",
         "matched_data": "559484",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 63.3574,
         "complete_data_percent": 63.3574,
         "total_functions": 1989,
-        "matched_functions": 1899,
-        "matched_functions_percent": 95.4751,
+        "matched_functions": 1902,
+        "matched_functions_percent": 95.6259,
         "total_units": 138,
         "complete_units": 101
       }

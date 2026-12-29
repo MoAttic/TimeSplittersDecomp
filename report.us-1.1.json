@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8247,
     "total_code": "956756",
-    "matched_code": "798904",
+    "matched_code": "805852",
     "complete_code": "258900",
-    "matched_code_percent": 83.5013,
+    "matched_code_percent": 84.2275,
     "complete_code_percent": 27.0602,
     "total_data": "764504",
     "matched_data": "424743",
@@ -13,8 +13,8 @@
     "matched_data_percent": 55.558,
     "complete_data_percent": 55.558,
     "total_functions": 2618,
-    "matched_functions": 2427,
-    "matched_functions_percent": 92.7044,
+    "matched_functions": 2430,
+    "matched_functions_percent": 92.8189,
     "total_units": 284,
     "complete_units": 217
   },
@@ -17422,9 +17422,9 @@
       "measures": {
         "fuzzy_match_percent": 99.7624,
         "total_code": "80792",
-        "matched_code": "58552",
+        "matched_code": "65500",
         "complete_code": "0",
-        "matched_code_percent": 72.4725,
+        "matched_code_percent": 81.0724,
         "complete_code_percent": 0.0,
         "total_data": "9348",
         "matched_data": "0",
@@ -17432,8 +17432,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 104,
-        "matched_functions": 93,
-        "matched_functions_percent": 89.4231,
+        "matched_functions": 96,
+        "matched_functions_percent": 92.3077,
         "total_units": 1,
         "complete_units": 0
       },
@@ -17745,7 +17745,7 @@
         {
           "name": "selectTarget",
           "size": "2788",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2890192"
           }
@@ -17961,7 +17961,7 @@
         {
           "name": "enemyAmbushWallRight",
           "size": "2080",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2904016"
           }
@@ -17969,7 +17969,7 @@
         {
           "name": "enemyAmbushWallLeft",
           "size": "2080",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2906096"
           }
@@ -29442,9 +29442,9 @@
       "measures": {
         "fuzzy_match_percent": 97.5582,
         "total_code": "828080",
-        "matched_code": "703072",
+        "matched_code": "710020",
         "complete_code": "188368",
-        "matched_code_percent": 84.9039,
+        "matched_code_percent": 85.7429,
         "complete_code_percent": 22.7476,
         "total_data": "753247",
         "matched_data": "417186",
@@ -29452,8 +29452,8 @@
         "matched_data_percent": 55.385,
         "complete_data_percent": 55.385,
         "total_functions": 1976,
-        "matched_functions": 1891,
-        "matched_functions_percent": 95.6984,
+        "matched_functions": 1894,
+        "matched_functions_percent": 95.8502,
         "total_units": 132,
         "complete_units": 97
       }
