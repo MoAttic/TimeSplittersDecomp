@@ -222,7 +222,7 @@ Returns: Bits: 1 final height set by the floor, 2 blocked, 4 swept hit, 8 overla
 ### moveKeepHit
 
 ```c
-static inline void moveKeepHit(SlideChr *chr, int hit, int part);
+static inline void moveKeepHit(CnChr *chr, int hit, int part);
 ```
 
 Puts back the hit and part of a character when a later movement pass cleared them.
@@ -287,6 +287,6 @@ Parameters:
 
 ## Related
 
-- Uses: [move_layout](../../include/move_layout.md)
+- Uses: [chr_layout](../../include/chr_layout.md), [move_layout](../../include/move_layout.md)
 - Used By: none
 - Related Blobs: none

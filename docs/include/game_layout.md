@@ -56,18 +56,6 @@ Behavior:
 
 - Reached through a player's prop; gmLastStandTick writes only deadline. The leading members are those of CnChr.
 
-### struct LsPlayer
-
-```c
-struct LsPlayer
-```
-
-A 1820 byte player record as the game modes read it: the movement state and the player's prop.
-
-Behavior:
-
-- Element type of the players array, owned by the player module.
-
 ## Functions
 
 None.

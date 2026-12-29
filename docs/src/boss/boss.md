@@ -417,6 +417,6 @@ Parameters:
 
 ## Related
 
-- Uses: [boss_layout](../../include/boss_layout.md), [ps2regs](../../include/ps2regs.md)
+- Uses: [boss_layout](../../include/boss_layout.md), [player_layout](../../include/player_layout.md), [ps2regs](../../include/ps2regs.md)
 - Used By: none
 - Related Blobs: none

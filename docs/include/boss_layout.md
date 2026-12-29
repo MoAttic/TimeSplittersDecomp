@@ -20,30 +20,6 @@ Behavior:
 
 - dmaSpr and dmaVif1 are hardware channel pointers obtained from sceDmaGetChan; nothing is allocated. bossDmaFromSpr writes the scratchpad address before starting a transfer.
 
-### struct BossProp
-
-```c
-struct BossProp
-```
-
-The leading words of a player's prop, up to its state bits, for per-viewport visibility.
-
-Behavior:
-
-- bossMainLoop reaches it through BossPlayer.prop and sets or clears the bit of that player before ticking the player.
-
-### struct BossPlayer
-
-```c
-struct BossPlayer
-```
-
-View of a player record with the viewport, body prop and matrix the frame loop needs.
-
-Behavior:
-
-- players is an array with 1820 bytes per player, allocated by the player module; currentplayer points at the one being ticked or drawn. bossMainLoop walks it once to tick and once to draw.
-
 ### struct BossDbInfo
 
 ```c

@@ -56,8 +56,6 @@ Page: [blastring_layout](../include/blastring_layout.md)
 Page: [boss_layout](../include/boss_layout.md)
 
 - [boss_layout struct DmaChan](../include/boss_layout.md#struct-dmachan): Register block of one Emotion Engine DMA channel up to the scratchpad address register, each register on its own 16-byte boundary.
-- [boss_layout struct BossProp](../include/boss_layout.md#struct-bossprop): The leading words of a player's prop, up to its state bits, for per-viewport visibility.
-- [boss_layout struct BossPlayer](../include/boss_layout.md#struct-bossplayer): View of a player record with the viewport, body prop and matrix the frame loop needs.
 - [boss_layout struct BossDbInfo](../include/boss_layout.md#struct-bossdbinfo): Hand-over state of one of the two display list buffers between the CPU and GS threads.
 - [boss_layout struct BossParms](../include/boss_layout.md#struct-bossparms): Settings of the next game as built from the command line at boot.
 
@@ -329,7 +327,6 @@ Page: [game_layout](../include/game_layout.md)
 - [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): The play area of one Last Stand level.
 - [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record giving its reference and position.
 - [game_layout struct LsData](../include/game_layout.md#struct-lsdata): The start of a character record as Last Stand reads it, up to the out of area deadline.
-- [game_layout struct LsPlayer](../include/game_layout.md#struct-lsplayer): A 1820 byte player record as the game modes read it: the movement state and the player's prop.
 
 ## include/game_libc.h
 
@@ -378,7 +375,6 @@ Page: [include/hud](../include/hud.md)
 Page: [hud_layout](../include/hud_layout.md)
 
 - [hud_layout struct HudParms](../include/hud_layout.md#struct-hudparms): Per-player HUD state: pickup message, health meter memory, flash timers, score popup and banner message.
-- [hud_layout struct HudPlayer](../include/hud_layout.md#struct-hudplayer): View of the player record with the number, position, heading, death state and prop the HUD reads.
 - [hud_layout struct HudWindow](../include/hud_layout.md#struct-hudwindow): Screen window record the HUD uses to lay itself out for full or split screen.
 - [hud_layout struct HudCombo](../include/hud_layout.md#struct-hudcombo): One weapon combination; the words are 32-bit in US 1.1 and 16-bit in the other builds.
 - [hud_layout struct HudAmmo](../include/hud_layout.md#struct-hudammo): Ammunition type table entry giving its HUD icon.
@@ -654,7 +650,6 @@ Page: [mmfile_layout](../include/mmfile_layout.md)
 
 Page: [move_layout](../include/move_layout.md)
 
-- [move_layout struct SlideChr](../include/move_layout.md#struct-slidechr): Movement code's view of a character record, holding the cached floor and collision results of its last move.
 - [move_layout struct FloorVert](../include/move_layout.md#struct-floorvert): One corner of a floor polygon in world space.
 - [move_layout struct Floor](../include/move_layout.md#struct-floor): A walkable floor polygon with a layer mask and a variable number of corners. Hazard: verts is declared with one element but holds nverts; sizeof(Floor) MUST NOT be used to size or step over one.
 

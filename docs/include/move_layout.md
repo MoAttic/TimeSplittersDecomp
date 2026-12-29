@@ -8,20 +8,6 @@ Source: `include/move_layout.h`
 
 ## Data
 
-### struct SlideChr
-
-```c
-struct SlideChr
-```
-
-Movement code's view of a character record, holding the cached floor and collision results of its last move.
-
-Behavior:
-
-- The chrinfo array is indexed by character number with this 4624 byte stride. moveTest and moveTestDoSlide read and update these members; the array is owned by the character code.
-
-Note: The member room does not hold a room number: moveTest stores the value returned by the floor search, which is the pointer to the floor polygon found.
-
 ### struct FloorVert
 
 ```c

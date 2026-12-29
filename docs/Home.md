@@ -16,7 +16,7 @@
 - [anim_layout](include/anim_layout.md): 3 types, 0 functions
 - [bg_layout](include/bg_layout.md): 26 types, 0 functions
 - [blastring_layout](include/blastring_layout.md): 1 type, 0 functions
-- [boss_layout](include/boss_layout.md): 5 types, 0 functions
+- [boss_layout](include/boss_layout.md): 3 types, 0 functions
 - [bullet_layout](include/bullet_layout.md): 1 type, 0 functions
 - [cam_layout](include/cam_layout.md): 2 types, 0 functions
 - [car_layout](include/car_layout.md): 4 types, 0 functions
@@ -43,14 +43,14 @@
 - [fvwrite_layout](include/fvwrite_layout.md): 1 type, 0 functions
 - [fwalk_layout](include/fwalk_layout.md): 3 types, 0 functions
 - [game](include/game.md): 2 types, 0 functions
-- [game_layout](include/game_layout.md): 5 types, 0 functions
+- [game_layout](include/game_layout.md): 4 types, 0 functions
 - [game_libc](include/game_libc.md): 1 type, 0 functions
 - [glue_layout](include/glue_layout.md): 1 type, 0 functions
 - [graphdev](include/graphdev.md): 1 type, 0 functions
 - [gui_layout](include/gui_layout.md): 3 types, 0 functions
 - [gun_layout](include/gun_layout.md): 5 types, 0 functions
 - [hud](include/hud.md): 1 type, 0 functions
-- [hud_layout](include/hud_layout.md): 6 types, 0 functions
+- [hud_layout](include/hud_layout.md): 5 types, 0 functions
 - [image_layout](include/image_layout.md): 2 types, 0 functions
 - [impure_layout](include/impure_layout.md): 2 types, 0 functions
 - [ingame](include/ingame.md): 2 types, 0 functions
@@ -79,7 +79,7 @@
 - [mm_tiles_layout](include/mm_tiles_layout.md): 2 types, 0 functions
 - [mm_types](include/mm_types.md): 4 types, 0 functions
 - [mmfile_layout](include/mmfile_layout.md): 9 types, 0 functions
-- [move_layout](include/move_layout.md): 3 types, 0 functions
+- [move_layout](include/move_layout.md): 2 types, 0 functions
 - [mprec](include/mprec.md): 1 type, 0 functions
 - [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
 - [music_layout](include/music_layout.md): 1 type, 0 functions

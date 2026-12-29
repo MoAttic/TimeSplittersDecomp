@@ -20,18 +20,6 @@ Behavior:
 
 - hudparms holds one 352-byte record for each of 4 players. hudRestart zeroes all of them; hudTick and hudGfx advance and draw them. propDamage raises painTimer in proportion to damage, capped at 600 (500 in the EU build). The player code writes the same array through its own view.
 
-### struct HudPlayer
-
-```c
-struct HudPlayer
-```
-
-View of the player record with the number, position, heading, death state and prop the HUD reads.
-
-Behavior:
-
-- Reached through currentplayer while each local player's HUD is ticked and drawn; read only.
-
 ### struct HudWindow
 
 ```c
