@@ -36,7 +36,6 @@ units = [
     "lib/sce/libmc.c",
     "lib/sce/libmtap.c",
     "lib/sce/libpad.c",
-    "lib/sce/libvu0.c",
     "lib/sce/sdr_main.c",
     "lib/sce/sifcmd.c",
     "lib/sce/sifrpc.c",

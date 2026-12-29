@@ -390,7 +390,6 @@ void sceVu0UnitMatrix(Matrix out)
 		: : "r"(out) : "memory");
 }
 
-
 /**
  * Private VU0 helper that returns the sine and cosine of an angle for the rotation routines.
  * @behavior Not callable from C. On entry VU0 vf6.x holds t = pi/2 - |angle| and EE register 7
@@ -598,15 +597,6 @@ void sceVu0LightColorMatrix(Matrix out, const Vector a, const Vector b, const Ve
 	sceVu0CopyVector(out[3], ambient);
 }
 
-/* Keep the Y offset copy in the first unit matrix call's delay slot.
-   The compiler schedules a division there before the EE hazard padding. */
-__asm__(".macro defer_offset\n.macro mov.s dst,src\n.purgem mov.s\n"
-	".ifc \\dst,$f25\n"
-	".macro jal target\n.purgem jal\n"
-	".macro sd link,slot\n.purgem sd\nsd \\link,\\slot\n"
-	"jal \\target\nmov.s \\dst,\\src\n.endm\n.endm\n"
-	".else\nmov.s \\dst,\\src\ndefer_offset\n.endif\n.endm\n.endm\ndefer_offset");
-
 /**
  * Builds the perspective projection from camera space to GS screen space.
  * @behavior After division by w, which equals camera z, a point lands at x = screen*ax*x/z +
@@ -647,177 +637,69 @@ void sceVu0ViewScreenMatrix(Matrix out, float screen, float ax, float ay, float 
 	sceVu0MulMatrix(out, viewport, out);
 }
 
-__asm__(".purgem defer_offset");
-
-/* The EE pairs each independent store with the following arithmetic operation. */
-__asm__(".macro shadow_neg\n.macro neg.s dst,src\n.purgem neg.s\n"
-	".ifc \\dst,$f8\n"
-	".macro s.s value,slot\n.purgem s.s\ns.s \\value,\\slot\nneg.s \\dst,\\src\n.endm\n"
-	".else\nneg.s \\dst,\\src\nshadow_neg\n.endif\n.endm\n.endm\nshadow_neg\n"
-	".macro sub.s dst,lhs,rhs\n.purgem sub.s\n"
-	".macro s.s value,slot\n.purgem s.s\ns.s \\value,\\slot\nsub.s \\dst,\\lhs,\\rhs\n.endm\n.endm");
-
 /**
- * Builds the matrix that flattens geometry onto the plane nx*x + ny*y + c*z = 1 as its shadow.
+ * Builds the matrix that flattens geometry onto the plane a*x + b*y + c*z = 1 as its shadow.
  * @behavior With point 0 it projects along the direction light, and w stays 1. Otherwise light
  * is a position and the projected point needs division by w. light.w is ignored. The
  * directional form divides by the dot product of the normal and light, so the two MUST NOT be
  * perpendicular.
  * @param out receives the result matrix; MUST be 16-byte aligned
  * @param light light direction or position
- * @param nx plane normal X over plane distance
- * @param ny plane normal Y over plane distance
+ * @param a plane normal X over plane distance
+ * @param b plane normal Y over plane distance
  * @param c plane normal Z over plane distance
  * @param point nonzero for a point light, 0 for a parallel light
- * @note The register pins and empty assembly barriers reproduce the retail floating point
- * allocation and order. They are not hardware requirements.
  */
-void sceVu0DropShadowMatrix(Matrix out, const Vector light, float nx, float ny, float c, int point)
+void sceVu0DropShadowMatrix(Matrix out, const Vector light, float a, float b, float c, int point)
 {
-	float a = nx;
-	register float b __asm__("$f15") = ny;
-	register float dot __asm__("$f0");
-	float scale;
-
-	/* The dot product adjusts the diagonal for a point light. */
 	if (point) {
-		float x;
-		float y;
-		register float z __asm__("$f3");
-		register float ax __asm__("$f9");
-		register float by __asm__("$f10");
-		float cz;
-		float unit;
-		register float mx __asm__("$f7");
-		float my;
-		float mz;
-		register float bx __asm__("$f7");
-		float ay;
-		float cx;
-		register float cy __asm__("$f2");
-		register float az __asm__("$f0");
-		register float bz __asm__("$f3");
+		float x = light[0];
+		float y = light[1];
+		float z = light[2];
+		float n = a * x + b * y + c * z;
+		float d = 1.0f - n;
 
-		x = light[0];
-		y = light[1];
-		z = light[2];
-		ax = a * x;
-		by = b * y;
-		cz = c * z;
-		unit = 1.0f;
+		out[0][0] = a * x + d;
+		out[1][0] = b * x;
+		out[2][0] = c * x;
+		out[3][0] = -x;
+		out[0][1] = a * y;
+		out[1][1] = b * y + d;
+		out[2][1] = c * y;
+		out[3][1] = -y;
+		out[0][2] = a * z;
+		out[1][2] = b * z;
+		out[2][2] = c * z + d;
+		out[3][2] = -z;
 		out[0][3] = a;
-		mx = -x;
 		out[1][3] = b;
-		dot = ax + by;
 		out[2][3] = c;
-		my = -y;
-		out[3][0] = mx;
-		mz = -z;
-		dot += cz;
-		out[3][1] = my;
-		__asm__ volatile("" : "+f"(b) : : "memory");
-		bx = b * x;
-		ay = a * y;
-		__asm__ volatile("" : : "f"(ay) : "memory");
-		out[3][2] = mz;
-		dot = unit - dot;
-		cx = c * x;
-		out[1][0] = bx;
-		cy = c * y;
-		out[0][1] = ay;
-		unit = dot - unit;
-		ax += dot;
-		out[2][0] = cx;
-		__asm__ volatile("" : "+f"(dot) : : "memory");
-		by += dot;
-		out[2][1] = cy;
-		__asm__ volatile("" : "+f"(dot) : : "memory");
-		cz += dot;
-		out[3][3] = unit;
-		az = a * z;
-		out[0][0] = ax;
-		bz = b * z;
-		out[1][1] = by;
-		out[2][2] = cz;
-		out[0][2] = az;
-		out[1][2] = bz;
+		out[3][3] = d - 1.0f;
 	} else {
-		float x;
-		float y;
-		float z;
-		register float ax __asm__("$f5");
-		register float by __asm__("$f6");
-		register float cz __asm__("$f8");
-		register float mx __asm__("$f9");
-		register float my __asm__("$f11");
-		float mz;
-		register float bx __asm__("$f3");
-		register float ay __asm__("$f4");
-		register float cx __asm__("$f2");
-		register float cy __asm__("$f10");
-		register float az __asm__("$f12");
-		register float bz __asm__("$f13");
+		float x = light[0];
+		float y = light[1];
+		float z = light[2];
+		float n = a * x + b * y + c * z;
+		float d = -1.0f / n;
 
-		x = light[0];
-		y = light[1];
-		z = light[2];
-		ax = a * x;
-		by = b * y;
-		cz = c * z;
-		/* Normalize the directional projection by the negative reciprocal. */
-		scale = -1.0f;
+		out[0][0] = d * (a * x - n);
+		out[1][0] = d * (b * x);
+		out[2][0] = d * (c * x);
+		out[3][0] = d * (-x);
+		out[0][1] = d * (a * y);
+		out[1][1] = d * (b * y - n);
+		out[2][1] = d * (c * y);
+		out[3][1] = d * (-y);
+		out[0][2] = d * (a * z);
+		out[1][2] = d * (b * z);
+		out[2][2] = d * (c * z - n);
+		out[3][2] = d * (-z);
 		out[0][3] = 0.0f;
-		mx = -x;
 		out[1][3] = 0.0f;
-		dot = ax + by;
 		out[2][3] = 0.0f;
-		cy = c * y;
-		my = -y;
-		dot += cz;
-		bx = b * x;
-		az = a * z;
-		scale /= dot;
-		ax -= dot;
-		by -= dot;
-		cz -= dot;
-		__asm__ volatile("" : "+f"(b) : "f"(cz) : "memory");
-		bz = b * z;
-		dot = -dot;
-		__asm__ volatile("" : "+f"(c) : "f"(dot) : "memory");
-		cx = c * x;
-		ay = a * y;
-		mz = -z;
-		dot = scale * dot;
-		ax = scale * ax;
-		bx = scale * bx;
-		cx = scale * cx;
-		out[3][3] = dot;
-		mx = scale * mx;
-		out[0][0] = ax;
-		ay = scale * ay;
-		out[1][0] = bx;
-		by = scale * by;
-		out[2][0] = cx;
-		cy = scale * cy;
-		out[3][0] = mx;
-		my = scale * my;
-		out[0][1] = ay;
-		az = scale * az;
-		out[1][1] = by;
-		bz = scale * bz;
-		out[2][1] = cy;
-		cz = scale * cz;
-		out[3][1] = my;
-		scale = scale * mz;
-		out[0][2] = az;
-		out[1][2] = bz;
-		out[2][2] = cz;
-		out[3][2] = scale;
+		out[3][3] = d * -n;
 	}
 }
-
-__asm__(".purgem shadow_neg");
-
 
 /* In the nonzero mode only the screen coordinates keep fractional bits. */
 #define PROJECT(mode) \
@@ -986,7 +868,6 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
 		: "r"(low), "r"(high), "r"(matrix) : "memory");
 	return outside;
 }
-
 
 /**
  * Resets VIF0 and VU0 to a known idle state.
