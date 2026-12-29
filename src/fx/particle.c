@@ -3098,9 +3098,9 @@ void particleManualGfx(ManualGroup *g, float *matrix)
                         *header++ = 0;
                         { register unsigned int word __asm__("$3") = 0x6cd08000; *header++ = word; }
                         { register unsigned int word __asm__("$5") = 0x8017; *header++ = word; }
-                        { register unsigned int word __asm__("$4") = 0x90ae4000; *header++ = word; }
-                        { register unsigned int word __asm__("$2") = 0xeeeeeeee; *header++ = word; }
-                        { register unsigned int word __asm__("$3") = 14; *header++ = word; }
+                        *header++ = 0x90ae4000;
+                        *header++ = 0xeeeeeeee;
+                        *header++ = 14;
                         gfxtag->id = 48;
                         gfxtag->next = vif_entry_pass;
                         gfxtag->qwc = 1;
