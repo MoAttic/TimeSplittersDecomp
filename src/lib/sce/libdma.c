@@ -115,9 +115,7 @@ int sceDmaReset(int enable)
 	sceDmaPutEnv(&env);
 	one = 1;
 	if (enable == one) {
-		register volatile unsigned int *dma __asm__("$3") = control;
-		__asm__("" : "+r"(dma));
-		*dma |= 1;
+		*(volatile unsigned int *)EE_D_CTRL |= 1;
 	}
 	return previous;
 }

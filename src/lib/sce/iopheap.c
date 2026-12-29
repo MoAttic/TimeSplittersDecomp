@@ -28,8 +28,6 @@ struct load_packet _lih_data __attribute__((section(".bss"))) = {0};
  *
  * @behavior MUST retry service 0x80000003 after a delay until the server exists.
  * @return 0 when bound, -1 when the bind request fails
- * @note A compiler barrier remains. Without it the result register is set
- *   before the store of the flag, which changes the instruction order.
  */
 int sceSifInitIopHeap(void)
 {
@@ -38,15 +36,14 @@ int sceSifInitIopHeap(void)
 
 		if (sceSifBindRpc(cd, 0x80000003, 0) < 0)
 			return -1;
-		if (*(int *)(cd + 36))
+		if (*(int *)(cd + 36)) {
+			_bind = 0;
 			break;
+		}
 		delay = 0x100000;
 		while (delay--)
 			;
 	}
-	_bind = 0;
-	/* Compiler barrier: the flag is stored before the result register is set. */
-	__asm__ volatile("" ::: "memory");
 	return 0;
 }
 
