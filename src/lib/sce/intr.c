@@ -1,6 +1,5 @@
 #include "../../../include/intr.h"
 #include "include/syscall.h"
-#include "../../../include/eesync.h"
 
 /**
  * Disables one interrupt controller channel.
@@ -15,7 +14,7 @@ int DisableIntc(int channel)
 	int enabled = suspendInterrupts();
 	int result = _DisableIntc(channel);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }
@@ -33,7 +32,7 @@ int EnableIntc(int channel)
 	int enabled = suspendInterrupts();
 	int result = _EnableIntc(channel);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }
@@ -51,7 +50,7 @@ int DisableDmac(int channel)
 	int enabled = suspendInterrupts();
 	int result = _DisableDmac(channel);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }
@@ -69,7 +68,7 @@ int EnableDmac(int channel)
 	int enabled = suspendInterrupts();
 	int result = _EnableDmac(channel);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }
@@ -89,7 +88,7 @@ int SetAlarm(unsigned short ticks, void (*handler)(int, unsigned short, void *),
 	int enabled = suspendInterrupts();
 	int result = _SetAlarm(ticks, handler, arg);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }
@@ -107,7 +106,7 @@ int ReleaseAlarm(int id)
 	int enabled = suspendInterrupts();
 	int result = _ReleaseAlarm(id);
 
-	__asm__ volatile("sync" ::: "memory");
+	EE_SYNC();
 	restoreInterrupts(enabled);
 	return result;
 }

@@ -43,7 +43,7 @@ def write_hardware_header(root, text=None):
     path.write_text(real.read_text() if text is None else text)
 
 
-HARDWARE = frozenset({"sync"})
+HARDWARE = frozenset({"cache", "di", "ei", "mfc0", "sync", "sync.p"})
 
 
 class HardwareMacros(unittest.TestCase):
@@ -53,7 +53,10 @@ class HardwareMacros(unittest.TestCase):
             require_hardware_macros(scratch, HARDWARE)
             for text in ('#define EE_SYNC() __asm__ volatile("nop")\n',
                          '#define EE_SYNC() __asm__ volatile("sync\\n\\tnop")\n',
-                         '#define EE_SYNC() \\\n    __asm__ volatile("sync")\n'):
+                         '#define EE_SYNC() \\\n    __asm__ volatile("sync")\n',
+                         '#define EE_READ(a) __asm__ volatile("mfc0 %0,$12" : "=r"(a) : : "memory")\n',
+                         '#define EE_READ(a) __asm__ volatile("mfc0 %0,$12" : "+r"(a))\n',
+                         '#define EE_WRITE(a) __asm__ volatile("mtc0 %0,$12" : : "r"(a))\n'):
                 write_hardware_header(scratch, text)
                 with self.assertRaisesRegex(SystemExit, "not a listed hardware macro"):
                     require_hardware_macros(scratch, HARDWARE)

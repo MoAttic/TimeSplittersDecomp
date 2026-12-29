@@ -1,6 +1,8 @@
 #ifndef SCE_SYSCALL_H
 #define SCE_SYSCALL_H
 
+#include "../../../../include/eesync.h"
+
 #define STATUS_EIE 0x10000
 
 /* Fill the interrupt loop delay slot with the first packet operation. */
@@ -18,9 +20,9 @@ static inline void disableInterrupts(void)
 	int status;
 
 	do {
-		__asm__ volatile(".set push\n.set arch=r5900\ndi\n.set pop" ::: "memory");
-		__asm__ volatile(".set push\n.set arch=r5900\nsync.p\n.set pop" ::: "memory");
-		__asm__ volatile("mfc0 %0,$12" : "=r"(status));
+		EE_DI();
+		EE_SYNC_P();
+		EE_READ_STATUS(status);
 	} while (status & STATUS_EIE);
 }
 
@@ -28,7 +30,7 @@ static inline int suspendInterrupts(void)
 {
 	int enabled;
 
-	__asm__ volatile("mfc0 %0,$12" : "=r"(enabled));
+	EE_READ_STATUS(enabled);
 	enabled &= STATUS_EIE;
 	if (enabled)
 		disableInterrupts();
@@ -38,7 +40,7 @@ static inline int suspendInterrupts(void)
 static inline void restoreInterrupts(int enabled)
 {
 	if (enabled)
-		__asm__ volatile(".set push\n.set arch=r5900\nei\n.set pop" ::: "memory");
+		EE_EI();
 }
 
 /* Pad a short R5900 loop and leave the next assignment for the branch delay slot. */

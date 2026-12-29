@@ -660,6 +660,14 @@ class R5900MultTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(r5900_mult(line), "\t.set\tpush\n\t.set\tarch=r5900\n" + line + "\n\t.set\tpop")
 
+    def test_wraps_the_hardware_instructions_that_mips4_lacks(self):
+        for line in ("\tdi", "\tei", "\tsync.p", "\tcache 16,0($6)"):
+            with self.subTest(line=line):
+                self.assertEqual(r5900_mult(line), "\t.set\tpush\n\t.set\tarch=r5900\n" + line + "\n\t.set\tpop")
+        for line in ("\tsync", "\tmfc0 $2,$12", "\tdiv\t$0,$2,$3"):
+            with self.subTest(line=line):
+                self.assertEqual(r5900_mult(line), line)
+
 
 class R5900ShortLoopTests(unittest.TestCase):
     def test_pads_reorder_short_loop_to_five_insns_before_branch(self):

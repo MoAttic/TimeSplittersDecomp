@@ -1,21 +1,31 @@
 #include "../../../include/cache.h"
 #include "include/syscall.h"
 
-/* Both ways of each index must be checked against the physical range. */
-#define CHECK_WAY(op, way, index, start, end, address) \
-	__asm__ volatile("sync\n\tcache 0x10," way "(%1)\n\tsync\n\tmfc0 %0,$28" \
-		: "=r"(address) : "r"(index) : "memory"); \
-	address = (address & 0xfffff000) + index; \
-	if (start <= address && address <= end) \
-		__asm__ volatile("sync\n\tcache " op "," way "(%0)\n\tsync" : : "r"(index) : "memory")
+/* Operations of the cache instruction on one way of a line index. */
+#define LOAD_TAG 0x10
+#define WRITE_BACK_INVALIDATE 0x14
+#define INVALIDATE 0x16
 
-#define SCAN_CACHE(op, start, end) { \
+/* Both ways of each index must be checked against the physical range. */
+#define CHECK_WAY(operation, way, index, start, end, address) \
+	EE_SYNC(); \
+	EE_CACHE(LOAD_TAG, way, index); \
+	EE_SYNC(); \
+	EE_READ_CACHE_TAG(address); \
+	address = (address & 0xfffff000) + index; \
+	if (start <= address && address <= end) { \
+		EE_SYNC(); \
+		EE_CACHE(operation, way, index); \
+		EE_SYNC(); \
+	}
+
+#define SCAN_CACHE(operation, start, end) { \
 	int index; \
 	unsigned int address; \
 	for (index = 0; index < 4096; index += 64) { \
-		CHECK_WAY(op, "0", index, start, end, address); \
-		CHECK_WAY(op, "1", index, start, end, address); \
-		__asm__ volatile("sync" ::: "memory"); \
+		CHECK_WAY(operation, 0, index, start, end, address) \
+		CHECK_WAY(operation, 1, index, start, end, address) \
+		EE_SYNC(); \
 	} \
 }
 
@@ -30,7 +40,7 @@
  */
 void _sceSDC(unsigned int start, unsigned int end)
 {
-	SCAN_CACHE("0x14", start, end);
+	SCAN_CACHE(WRITE_BACK_INVALIDATE, start, end);
 }
 
 /**
@@ -74,7 +84,7 @@ void iSyncDCache(void *start, void *end)
  */
 void _sceIDC(unsigned int start, unsigned int end)
 {
-	SCAN_CACHE("0x16", start, end);
+	SCAN_CACHE(INVALIDATE, start, end);
 }
 
 /**

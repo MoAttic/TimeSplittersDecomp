@@ -81,10 +81,6 @@ struct bind_request;
 struct call;
 struct data_request;
 
-#define DISABLE_AND_LOAD_HIGH(high, table) \
-	DISABLE_AND_SET(high, "lui %0,%%hi(%1)", "i"(&(table)))
-#define TABLE_BASE(base, high, table) \
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(base) : "r"(high), "i"(&(table)))
 int _sceSifInitCheck __attribute__((section(".data"))) = 0;
 char _packet_buffer[2048] __attribute__((section(".bss"))) = {0};
 char _free_buffer[2048] __attribute__((section(".bss"))) = {0};
@@ -104,66 +100,32 @@ struct packet_pool _data_table __attribute__((section(".bss"))) = {0};
  */
 void sceSifInitRpc(int mode)
 {
-	volatile struct packet_pool *pool;
-	char *packets;
-	register int active __asm__("$17");
 	struct packet *init;
-	register unsigned int mask __asm__("$2");
-	unsigned int high;
-	register unsigned int table __asm__("$8");
-	register char *free __asm__("$3");
-	register char *extra __asm__("$6");
-	int count;
-	register unsigned int cmd __asm__("$4");
 
 	if (_sceSifInitCheck)
 		return;
 	_sceSifInitCheck = 1;
 	sceSifInitCmd();
-	__asm__("lui %0,%%hi(%1)" : "=r"(table) : "i"(&_data_table));
-	DISABLE_AND_LOAD_HIGH(high, _packet_buffer);
-	__asm__("lui %0,%%hi(_free_buffer)" : "=r"(free) : "r"(high));
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(packets) : "r"(high), "i"(&_packet_buffer), "r"(free));
-	__asm__("lui %0,%%hi(_free_buffer2)" : "=r"(extra) : "r"(packets));
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(pool) : "r"(table), "i"(&_data_table), "r"(extra));
-	__asm__("li %0,32" : "=r"(count) : "r"(pool));
-	__asm__("lui %0,0x2000" : "=r"(mask) : "r"(count));
-	__asm__("addiu %0,%0,%%lo(_free_buffer)" : "+r"(free) : "r"(mask));
-	__asm__("addiu %0,%0,%%lo(_free_buffer2)" : "+r"(extra) : "r"(mask), "r"(free));
-	free = (char *)((unsigned int)free | mask);
-	extra = (char *)((unsigned int)extra | mask);
-	__asm__ volatile("" : "+r"(free), "+r"(extra) : : "memory");
-	pool->extra_count = count;
-	__asm__ volatile("" : "+r"(mask) : : "memory");
-	active = 1;
-	__asm__("" : "+r"(active), "+r"(mask));
-	mask = (unsigned int)packets | mask;
-	__asm__ volatile("sw %0,%%lo(%1)(%2)" :: "r"(active), "i"(&_data_table), "r"(table) : "memory");
-	cmd = 0x80000000;
-	__asm__ volatile("" : "+r"(cmd) : : "memory");
-	pool->extra = extra;
-	pool->packets = (char *)mask;
-	pool->free = free;
-	pool->count = count;
-	pool->pending_head = 0;
-	pool->pending_tail = 0;
-	pool->free_count = count;
-	pool->next = 0;
-	sceSifAddCmdHandler(cmd | 8, (void (*)(void *, void *))_request_end, (void *)pool);
-	cmd = 0x80000000;
-	__asm__("" : "+r"(cmd));
-	sceSifAddCmdHandler(cmd | 0x9, (void (*)(void *, void *))_request_bind, (void *)pool);
-	cmd = 0x80000000;
-	__asm__("" : "+r"(cmd));
-	sceSifAddCmdHandler(cmd | 0xa, (void (*)(void *, void *))_request_call, (void *)pool);
-	cmd = 0x80000000;
-	__asm__("" : "+r"(cmd));
-	sceSifAddCmdHandler(cmd | 0xc, (void (*)(void *, void *))_request_rdata, (void *)pool);
+	disableInterrupts();
+	_data_table.packets = (char *)((unsigned int)_packet_buffer | 0x20000000);
+	_data_table.count = 32;
+	_data_table.pending_head = 0;
+	_data_table.pending_tail = 0;
+	_data_table.free = (char *)((unsigned int)_free_buffer | 0x20000000);
+	_data_table.free_count = 32;
+	_data_table.extra = (char *)((unsigned int)_free_buffer2 | 0x20000000);
+	_data_table.extra_count = 32;
+	_data_table.next = 0;
+	_data_table.serial = 1;
+	sceSifAddCmdHandler(0x80000008, (void (*)(void *, void *))_request_end, (void *)&_data_table);
+	sceSifAddCmdHandler(0x80000009, (void (*)(void *, void *))_request_bind, (void *)&_data_table);
+	sceSifAddCmdHandler(0x8000000a, (void (*)(void *, void *))_request_call, (void *)&_data_table);
+	sceSifAddCmdHandler(0x8000000c, (void (*)(void *, void *))_request_rdata, (void *)&_data_table);
 	restoreInterrupts(1);
 	if (sceSifGetReg(0x80000002))
 		return;
-	init = (struct packet *)(packets + 64);
-	init->header[3] = active;
+	init = (struct packet *)(_packet_buffer + 64);
+	init->header[3] = 1;
 	sceSifSendCmd(0x80000002, init, 16, 0, 0, 0);
 	while (!sceSifGetSreg(0))
 		;
@@ -694,12 +656,6 @@ int sceSifCheckStatRpc(struct rpc_client *client)
 	return 1;
 }
 
-/* Reload the link only on the taken branch and pad the short R5900 loop. */
-#define FIND_TAIL(node, offset) \
-	__asm__ volatile(".set noreorder\n\t.align 3\n\t1:\n\tlw $2," #offset "(%0)\n\t" \
-		"nop\n\tnop\n\tnop\n\tnop\n\tbnezl $2,1b\n\tlw %0," #offset "(%0)\n\t.set reorder" \
-		: "+r"(node) : : "$2", "memory")
-
 /**
  * Initialises a server queue and registers it.
  * @behavior With interrupts disabled, empties the queue and appends it to the
@@ -711,23 +667,21 @@ int sceSifCheckStatRpc(struct rpc_client *client)
 void sceSifSetRpcQueue(struct queue *queue, int thread)
 {
 	struct queue *last;
-	int high;
-	struct packet_pool *pool;
 
-	DISABLE_AND_LOAD_HIGH(high, _data_table);
+	disableInterrupts();
 	queue->thread = thread;
-	__asm__ volatile("" ::: "memory");
-	TABLE_BASE(pool, high, _data_table);
 	queue->active = 0;
-	last = pool->queues;
+	last = _data_table.queues;
 	queue->servers = 0;
 	queue->head = 0;
 	queue->tail = 0;
 	queue->next = 0;
+
 	if (!last)
-		pool->queues = queue;
+		_data_table.queues = queue;
 	else {
-		FIND_TAIL(last, 20);
+		while (last->next)
+			last = last->next;
 		last->next = queue;
 	}
 	restoreInterrupts(1);
@@ -750,26 +704,22 @@ void sceSifRegisterRpc(struct request *server, int id, void *func, void *buffer,
 		       void *callback, void *cb_buffer, struct queue *queue)
 {
 	struct request *last;
-	struct request *head;
 
 	disableInterrupts();
 	server->next = 0;
 	server->link = 0;
 	server->id = id;
-	head = queue->servers;
 	server->func = func;
 	server->buffer = buffer;
 	server->callback = callback;
 	server->cb_buffer = cb_buffer;
 	server->queue = queue;
-	if (!head)
+	if (!queue->servers)
 		queue->servers = server;
 	else {
-		last = head;
-		if (last->link) {
-			last = *(struct request *volatile *)&last->link;
-			FIND_TAIL(last, 56);
-		}
+		last = queue->servers;
+		while (last->link)
+			last = last->link;
 		last->link = server;
 	}
 	restoreInterrupts(1);
@@ -816,14 +766,11 @@ struct request *sceSifRemoveRpc(struct request *server, struct queue *queue)
 struct queue *sceSifRemoveRpcQueue(struct queue *queue)
 {
 	struct queue *entry;
-	int high;
-	struct packet_pool *pool;
 
-	DISABLE_AND_LOAD_HIGH(high, _data_table);
-	TABLE_BASE(pool, high, _data_table);
-	entry = pool->queues;
+	disableInterrupts();
+	entry = _data_table.queues;
 	if (entry == queue)
-		pool->queues = entry->next;
+		_data_table.queues = entry->next;
 	else {
 		while (entry) {
 			if (entry->next == queue) {
@@ -885,84 +832,55 @@ struct dma_transfer {
 void sceSifExecRequest(struct request *request)
 {
 	struct end_packet *reply;
-	struct request *server = request;
 	int count;
-	register void *result __asm__("$19");
-	register int length __asm__("$20") = 0;
+	void *result;
+	int length = 0;
 	volatile struct dma_transfer dma[2];
-	unsigned int flags;
 	int id;
-	unsigned int table;
-	struct packet_pool *pool;
-	int indexed;
+	int delay;
 
-	result = ((void *(*)(int, void *, int))server->func)(server->number, server->buffer, server->size);
+	result = ((void *(*)(int, void *, int))request->func)(request->number, request->buffer, request->size);
 	if (result)
-		length = server->recv_size;
-	if (server->size > 0)
-		sceSifWriteBackDCache(server->buffer, server->size);
+		length = request->recv_size;
+	if (request->size > 0)
+		sceSifWriteBackDCache(request->buffer, request->size);
 	if (length > 0)
 		sceSifWriteBackDCache(result, length);
-	flags = server->flags;
-	__asm__ volatile("lui %0,%%hi(%1)" : "=r"(table) : "i"(&_data_table), "r"(flags));
-	DISABLE_AND_SET(indexed, "andi %0,%1,4", "r"(flags));
-	if (indexed) {
-		TABLE_BASE(pool, table, _data_table);
-		reply = _sceRpcGetFPacket2(pool, flags >> 16);
-	} else {
-		TABLE_BASE(pool, table, _data_table);
-		reply = _sceRpcGetFPacket(pool);
-	}
+	disableInterrupts();
+	if (request->flags & 4)
+		reply = _sceRpcGetFPacket2(&_data_table, (unsigned int)request->flags >> 16);
+	else
+		reply = _sceRpcGetFPacket(&_data_table);
 	restoreInterrupts(1);
-	{
-		int client;
-		unsigned int command = 0x80000000;
+	reply->client = (struct rpc_client *)request->client;
+	reply->command = 0x8000000a;
 
-		client = server->client;
-
-		reply->command = command | 10;
-		reply->client = (struct rpc_client *)client;
-	}
-	if (server->mode) {
-		while (!sceSifSendCmd(0x80000008, reply, 64, result, (void *)server->recv, length))
+	if (request->mode) {
+		while (!sceSifSendCmd(0x80000008, reply, 64, result, (void *)request->recv, length))
 			;
 		return;
 	}
 	reply->packet.id = 0;
-	count = 0;
 	reply->packet.flags = 0;
+	count = 0;
 	if (length > 0) {
-		dma[0].source = result;
-		dma[0].destination = server->recv;
-		dma[0].size = length;
-		dma[0].flags = 0;
-		count = 1;
+		dma[count].source = result;
+		dma[count].destination = request->recv;
+		dma[count].size = length;
+		dma[count].flags = 0;
+		count++;
 	}
 	dma[count].source = reply;
-	dma[count].destination = server->packet;
+	dma[count].destination = request->packet;
 	dma[count].size = 64;
 	dma[count].flags = 0;
 	count++;
 	do {
 		id = sceSifSetDma((struct dma_transfer *)dma, count);
 		if (!id) {
-			int delay;
-			int stop;
-
-			/* Only taken retries update the counter and the DMA argument. */
-			__asm__ volatile("lui %0,0x10\n"
-				".macro bne n,limit,loop\n.purgem bne\nbnel \\n,\\limit,\\loop\n.endm\n"
-				".macro beq result,z,retry\n.purgem beq\nbeql \\result,\\z,\\retry\n.endm"
-				: "=r"(delay) : "r"(id));
-			stop = -1;
-			__asm__("" : "+r"(delay), "+r"(stop));
-			delay--;
-			__asm__("" : "+r"(delay));
-			do {
-				if (delay == stop)
-					break;
-				delay--;
-			} while (1);
+			delay = 0x100000;
+			while (delay--)
+				;
 		}
 	} while (!id);
 }

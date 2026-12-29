@@ -2,15 +2,6 @@
 #include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 
-/* Start forming the shared table address in the interrupt loop delay slot. */
-#define LOCK_TABLE(high, table) \
-	__asm__ volatile(".set push\n.set arch=r5900\n.set noreorder\n" \
-		"li $3,0x10000\n.align 3\n1:\n\tdi\n\tsync.p\n\tmfc0 $2,$12\n\t" \
-		"and $2,$2,$3\n\tnop\n\tbnez $2,1b\n\tlui %0,%%hi(%1)\n.set pop" \
-		: "=r"(high) : "i"(&(table)) : "$3", "memory")
-#define TABLE_BASE(base, high, table) \
-	__asm__("addiu %0,%1,%%lo(%2)" : "=r"(base) : "r"(high), "i"(&(table)))
-
 /**
  * One slot of the EE table of open IOP files.
  * @behavior A slot is free when flags is 0. The table has 16 slots and a file
@@ -39,18 +30,13 @@ int _fs_init __attribute__((section(".data"))) = 0;
  *   marks it used with 0x10000000. Interrupts are enabled on return, even if the
  *   caller had them disabled.
  * @return the claimed slot, or null when all 16 are used
- * @note The interrupt disable loop is assembly: di, sync.p and mfc0 have no C
- *   form, and the table address is split across the loop branch delay slot.
  */
 struct iob *new_iob(void)
 {
 	struct iob *file;
-	register int high;
-	struct iob *base;
 
-	LOCK_TABLE(high, _iob);
-	TABLE_BASE(base, high, _iob);
-	for (file = base; file < base + 16; file++) {
+	disableInterrupts();
+	for (file = _iob; file < _iob + 16; file++) {
 		if (!file->flags) {
 			file->flags = 0x10000000;
 			restoreInterrupts(1);

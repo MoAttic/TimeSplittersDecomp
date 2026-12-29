@@ -50,7 +50,7 @@ types = "any"
 
 # The instructions the compiler cannot emit. A macro of include/eesync.h that holds one of them is no cheat.
 [guard]
-hardware_asm = ["sync", "sync.l", "sync.p"]
+hardware_asm = ["cache", "di", "ei", "mfc0", "sync", "sync.l", "sync.p"]
 
 # Legacy budgets at the measured counts of docs/GuardrailsBaseline.md. A count above its budget fails the lint,
 # so each one only goes down. A cheat takes no budget.

@@ -12,4 +12,52 @@
  */
 #define EE_SYNC() __asm__ volatile("sync")
 
+/**
+ * Waits until the earlier instructions have left the pipeline.
+ *
+ * @behavior Emits one sync.p instruction and nothing else.
+ */
+#define EE_SYNC_P() __asm__ volatile("sync.p")
+
+/**
+ * Turns interrupts off.
+ *
+ * @behavior Emits one di instruction and nothing else.
+ * @note The instruction can fail while an interrupt is taken, so the caller MUST read the status and try again.
+ */
+#define EE_DI() __asm__ volatile("di")
+
+/**
+ * Turns interrupts on.
+ *
+ * @behavior Emits one ei instruction and nothing else.
+ */
+#define EE_EI() __asm__ volatile("ei")
+
+/**
+ * Reads the processor status register.
+ *
+ * @behavior Emits one mfc0 instruction and nothing else.
+ * @param status variable that takes the value
+ */
+#define EE_READ_STATUS(status) __asm__ volatile("mfc0 %0,$12" : "=r"(status))
+
+/**
+ * Reads the tag that the last cache instruction loaded.
+ *
+ * @behavior Emits one mfc0 instruction and nothing else.
+ * @param tag variable that takes the value
+ */
+#define EE_READ_CACHE_TAG(tag) __asm__ volatile("mfc0 %0,$28" : "=r"(tag))
+
+/**
+ * Runs one cache operation.
+ *
+ * @behavior Emits one cache instruction and nothing else.
+ * @param operation constant number of the operation
+ * @param offset constant added to the address, which also picks the way of an indexed operation
+ * @param address address or index of the line
+ */
+#define EE_CACHE(operation, offset, address) __asm__ volatile("cache %0,%1(%2)" : : "i"(operation), "i"(offset), "r"(address))
+
 #endif

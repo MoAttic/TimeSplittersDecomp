@@ -184,18 +184,10 @@ int lseek(int fd, int offset, int whence)
  */
 char *sbrk(int incr)
 {
-	int enabled;
+	int enabled = suspendInterrupts();
 	char *old;
-	char *next;
+	char *next = heap_ptr + incr;
 
-	__asm__ volatile("mfc0 %0,$12" : "=r"(enabled));
-	enabled &= STATUS_EIE;
-	if (enabled)
-		__asm__ volatile(".set push\n.set arch=r5900\n.set noreorder\n"
-			"li $3,0x10000\n.align 3\n1:\n\tdi\n\tsync.p\n\tmfc0 $2,$12\n\t"
-			"and $2,$2,$3\n\tnop\n\tbnez $2,1b\n\tnop\n.set pop"
-			: : "m"(heap_ptr) : "$2", "$3", "memory");
-	next = heap_ptr + incr;
 	if (next > EndOfHeap()) {
 		*__errno() = 12;
 		restoreInterrupts(1);
