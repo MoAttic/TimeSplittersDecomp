@@ -4170,11 +4170,10 @@ int enemyCheckHealth(Enemy *e) {
             float dy = e->pos[1] - ((Enemy *)healthspawn[i].prop)->pos[1];
             float dz = e->pos[2] - ((Enemy *)healthspawn[i].prop)->pos[2];
             float score = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-            register float hp __asm__("$f1") = e->scale;
-            register int kind __asm__("$2") = CHR(((Enemy *)healthspawn[i].prop))->chrnum;
+            int kind = CHR(((Enemy *)healthspawn[i].prop))->chrnum;
             if (kind == 4) {
-                if (hp <= 0.6f) score *= 2.0f;
-            } else if (hp >= 0.6f)
+                if (e->scale <= 0.6f) score *= 2.0f;
+            } else if (e->scale >= 0.6f)
                 score *= 2.0f;
             if (score > best) {
                 best = score;
@@ -7493,8 +7492,6 @@ void aiEndTick(void) {
  */
 void enemyPreCalcEnemyRoutes(void) {
     int i, j, k, m, g, bestIndex;
-    register int n __asm__("$5");
-    int slot;
     int *combo = lvGetGunComboNums();
     int pads[5];
     NavRoute route;
@@ -7543,17 +7540,17 @@ void enemyPreCalcEnemyRoutes(void) {
                 if (findNextPad(&route.from) != -2) cost = lastroutecost + lasthallroutecost;
                 else cost = routeMax[0];
             } else cost = 0;
-            n = -1;
+            m = -1;
             for (k = 0; k < 5; k++) {
                 if (data->quantity == choices[k] && cost < distance[k]) {
-                    n = k;
+                    m = k;
                     break;
                 }
             }
-            if (n != -1 && cost < distance[n]) {
-                distance[n] = cost;
-                pads[n] = weaponspawn[i].navPad;
-                props[n] = weaponspawn[i].prop;
+            if (m != -1 && cost < distance[m]) {
+                distance[m] = cost;
+                pads[m] = weaponspawn[i].navPad;
+                props[m] = weaponspawn[i].prop;
             }
         }
         for (k = 0; k < 5; k++) {
