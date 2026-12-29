@@ -3980,15 +3980,7 @@ void spawn(Enemy *e) {
     from[1] = e->pos[1];
     from[2] = e->pos[2];
     moveTest(index, e->pos, from, 1.8f, currentplayer->radius, to, 0, 1);
-    {
-        float height = 1.8f;
-        float radius = currentplayer->radius;
-        register int n __asm__("$4") = index;
-        register float *a __asm__("$5") = from;
-        register float *b __asm__("$6") = to;
-        __asm__("" : "+f"(height), "+f"(radius) : "r"(n), "r"(a), "r"(b));
-        moveTest(n, a, b, height, radius, 0, 0, 1);
-    }
+    moveTest(index, from, to, 1.8f, currentplayer->radius, 0, 0, 1);
     e->previousPos[0] = e->pos[0] = to[0];
     e->previousPos[1] = e->pos[1] = to[1];
     e->previousPos[2] = e->pos[2] = to[2];
