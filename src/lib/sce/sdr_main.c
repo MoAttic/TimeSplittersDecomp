@@ -93,12 +93,6 @@ void sceSdCallBack(sdrMainCallback func)
 }
 
 
-/* Interleave buffer address setup with the variable argument saves. */
-__asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\n"
-	"lui \\p,\\hi\nsubu \\stack,\\src,\\size\n.endm\n.endm\n.macro sd reg,slot\n"
-	".purgem sd\n.macro addiu d,p,lo\n.purgem addiu\naddiu \\d,\\p,\\lo\n"
-	"sd \\reg,\\slot\n.endm\n.endm");
-
 /**
  * Sends one sound driver command to the IOP over RPC.
  * @behavior Reads the command and six following words from the varargs into
@@ -121,152 +115,54 @@ __asm__(".macro subu stack,src,size\n.purgem subu\n.macro lui p,hi\n.purgem lui\
  */
 int sceSdRemote(int wait, ...)
 {
+	char *ap;
+	/* Never used. The frame of the program has room for one more local than the code needs. */
+	int spare[2];
 	int command;
 	sdrMainCallback end = 0;
-	register int mode __asm__("$9") = wait;
-	register int result __asm__("$17");
-	register int *out __asm__("$6");
 	int i;
-	register char *args __asm__("$5") = sceArgs(__builtin_next_arg(wait));
+	int result;
+	int *out;
 
-	int *base;
-	unsigned int page;
-	unsigned int saved;
-	unsigned int client;
-	unsigned int frame[4];
-
-	__asm__("lui %0,%%hi(sbuff)" : "=r"(page));
-	__asm__("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(page));
-	args += 8;
-	__asm__("daddu %0,%1,$0" : "=r"(saved) : "r"(page));
-	out = base + 1;
-	__asm__("lui %0,%%hi(gCd)" : "=r"(client) : "r"(mode));
-
-	i = 5;
-
-	__asm__ volatile("sw %0,%%lo(sbuff)(%1)" : : "r"(base), "r"(page) : "memory");
-
-	command = *(int *)(args - 8);
-	/* Advance the destination in the loop branch delay slot. */
-	__asm__(".macro sw reg,slot\n.purgem sw\nsw \\reg,\\slot\n.macro addu d,p,n\n"
-		".purgem addu\nnop\n.macro nop \n.purgem nop\naddu \\d,\\p,\\n\n.endm\n.endm\n"
-		".endm");
-	for (; i >= 0; i--) {
-		args += 8;
-		*out++ = *(int *)(args - 8);
-	}
-	if (!mode) {
-		mode = 1;
+	ap = (char *)__builtin_next_arg(wait) - 56;
+	command = *(int *)((ap += 8) - 8);
+	sbuff[0] = (int)sbuff;
+	out = sbuff + 1;
+	for (i = 0; i < 6; i++)
+		*out++ = *(int *)((ap += 8) - 8);
+	if (!wait) {
+		wait = 1;
 		end = gEnd_func;
 	} else {
-		mode = 0;
+		wait = 0;
 	}
 	if (command == 0x8110) {
-		int channel;
-		register int fn __asm__("$3");
-		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(saved));
-		channel = base[1];
-		fn = base[2];
-
-		if (!channel)
-			_sce_sdr_gDMA0CB = (void (*)(void))fn;
+		if (sbuff[1] == 0)
+			_sce_sdr_gDMA0CB = (void (*)(void))sbuff[2];
 		else
-			_sce_sdr_gDMA1CB = (void (*)(void))fn;
+			_sce_sdr_gDMA1CB = (void (*)(void))sbuff[2];
 	} else if (command == 0x8120) {
-		int *irq;
-		unsigned int irqPage;
-		int fn;
-		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(irq) : "r"(saved));
-		__asm__ volatile("lui %0,%%hi(_sce_sdr_gIRQCB)" : "=r"(irqPage) : : "memory");
-		fn = irq[1];
-		__asm__(".macro sw r,slot\n.purgem sw\nsw \\r,%lo(_sce_sdr_gIRQCB)($4)\n.endm");
-		*(int *)irqPage = fn;
+		_sce_sdr_gIRQCB = (void (*)(void))sbuff[1];
 	} else if (command == 0x8160) {
-		void *arg;
-		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(base) : "r"(saved));
-		arg = (void *)base[3];
-		if (!base[1]) {
-			int fn;
-			register unsigned int hdr __asm__("$5"), param;
-			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr0Hdr)" : "=r"(hdr) : : "memory");
-			fn = base[2];
-			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr0Arg)" : "=r"(param) : : "memory");
-			__asm__ volatile("sw %0,%%lo(_sce_sdr_transIntr0Arg)(%1)" : : "r"(arg), "r"(param) : "memory");
-			__asm__(".macro sw r,slot\n.purgem sw\nsw \\r,%lo(_sce_sdr_transIntr0Hdr)($5)\n.endm");
-			*(int *)hdr = fn;
+		if (sbuff[1] == 0) {
+			_sce_sdr_transIntr0Hdr = (void (*)(int, void *))sbuff[2];
+			_sce_sdr_transIntr0Arg = (void *)sbuff[3];
 		} else {
-			int fn;
-			register unsigned int hdr __asm__("$5"), param;
-			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr1Hdr)" : "=r"(hdr) : : "memory");
-			fn = base[2];
-			__asm__ volatile("lui %0,%%hi(_sce_sdr_transIntr1Arg)" : "=r"(param) : : "memory");
-			__asm__ volatile("sw %0,%%lo(_sce_sdr_transIntr1Arg)(%1)" : : "r"(arg), "r"(param) : "memory");
-			__asm__(".macro sw r,slot\n.purgem sw\nsw \\r,%lo(_sce_sdr_transIntr1Hdr)($5)\n.endm");
-			*(int *)hdr = fn;
+			_sce_sdr_transIntr1Hdr = (void (*)(int, void *))sbuff[2];
+			_sce_sdr_transIntr1Arg = (void *)sbuff[3];
 		}
 	} else if (command == 0x8170) {
-		unsigned int hdr, param;
-		register int fn __asm__("$3"), argument;
-		int *spu;
-		__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(spu) : "r"(saved));
-		__asm__ volatile("lui %0,%%hi(_sce_sdr_spu2IntrHdr)" : "=r"(hdr) : : "memory");
-		argument = spu[2];
-		__asm__ volatile("lui %0,%%hi(_sce_sdr_spu2IntrArg)" : "=r"(param) : : "memory");
-		fn = spu[1];
-		__asm__ volatile("sw %0,%%lo(_sce_sdr_spu2IntrArg)(%1)" : : "r"(argument), "r"(param) : "memory");
-		__asm__ volatile("sw %0,%%lo(_sce_sdr_spu2IntrHdr)(%1)" : : "r"(fn), "r"(hdr) : "memory");
+		_sce_sdr_spu2IntrHdr = (void (*)(int, void *))sbuff[1];
+		_sce_sdr_spu2IntrArg = (void *)sbuff[2];
 	}
-	{
-		register int *data __asm__("$2");
-		void *arg;
-		char *rpc;
-		int number;
-		int flags;
-		void *send;
-		int size;
-		void *recv;
-		int length;
-
-		if (command == 0x8130) {
-			__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(data) : "r"(saved));
-			__asm__ volatile("lw %0,%%lo(sbuff)(%1)" : "=r"(arg) : "r"(saved) : "memory");
-			number = data[1];
-			__asm__ volatile("addiu %0,%1,%%lo(gCd)" : "=r"(rpc) : "r"(client) : "memory");
-			send = (void *)data[2];
-			flags = mode;
-			__asm__ volatile("sw %0,0($sp)" : : "r"(arg), "r"(flags) : "memory");
-			__asm__(".macro addu d,page,lo\n.purgem addu\naddiu \\d,\\page,%lo(sbuff)\n.endm");
-			number |= 0x8130;
-			size = 64;
-			recv = 0;
-			length = 0;
-		} else if (command == 0x8140) {
-			__asm__ volatile("addiu %0,%1,%%lo(sbuff)" : "=r"(send) : "r"(saved));
-			__asm__ volatile("addiu %0,%1,%%lo(gCd)" : "=r"(rpc) : "r"(client));
-			data = (int *)((int *)send)[2];
-			number = ((int *)send)[1];
-			sceSifCallRpc(rpc, number | 0x8140, mode, send, 64, data, 64, end, data);
-			/* This command returns the incoming saved register. */
-;
-			return result;
-		} else {
-			/* The one-shot addu above relocates this immediate to %lo(sbuff). */
-			data = (int *)(saved + 1);
-			__asm__ volatile("addiu %0,%1,%%lo(gCd)" : "=r"(rpc) : "r"(client));
-			send = data;
-			__asm__ volatile("" : "+r"(send));
-			number = command;
-			flags = mode;
-			__asm__ volatile("sw %0,0($sp)" : : "r"(data), "r"(flags), "r"(number), "r"(send) : "memory");
-			size = 64;
-			__asm__ volatile("" : "+r"(size));
-			recv = send;
-			length = 16;
-		}
-		/* Both paths have already stored the ninth RPC argument. */
-		__asm__ volatile(".macro sw arg,slot\n.purgem sw\nnop\n.endm" : : "r"(length));
-		sceSifCallRpc(rpc, number, flags, send, size, recv, length, end, 0);
+	if (command == 0x8130) {
+		sceSifCallRpc((void *)gCd, sbuff[1] | command, wait, (void *)sbuff[2], 64, 0, 0, end, (void *)sbuff[0]);
+		result = sbuff[0];
+	} else if (command == 0x8140) {
+		sceSifCallRpc((void *)gCd, sbuff[1] | command, wait, sbuff, 64, (void *)sbuff[2], 64, end, (void *)sbuff[2]);
+	} else {
+		sceSifCallRpc((void *)gCd, command, wait, sbuff, 64, sbuff, 16, end, sbuff);
+		result = sbuff[0];
 	}
-	__asm__("lw %0,%%lo(sbuff)(%1)" : "=r"(result) : "r"(saved) : "memory");
 	return result;
 }

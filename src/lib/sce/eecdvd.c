@@ -724,9 +724,12 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 		printf(chainData);
 	for (i = 1; i < end; i += 3) {
 		if (!(_rdc_data.words[i + 1] & 1)) {
+			unsigned int address;
+
 			if (CD_debug > 0)
 				printf(chainBlock, _rdc_data.words[i + 1], _rdc_data.words[i] * bytes);
-			sceSifWriteBackDCache((void *)_rdc_data.words[i + 1], _rdc_data.words[i] * bytes);
+			address = _rdc_data.words[i + 1];
+			sceSifWriteBackDCache((void *)address, _rdc_data.words[i] * bytes);
 		}
 	}
 	sceSifWriteBackDCache(&_rdc_data, 24);
