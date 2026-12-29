@@ -24,8 +24,8 @@ int _sceSifCmdIntrHdlr(void);
 void sceSifWriteBackDCache(void *address, int size);
 
 extern int RemoveDmacHandler(int channel, int id);
-extern void sceSifSetDChain(void);
-extern void isceSifSetDChain(void);
+extern int sceSifSetDChain(void);
+extern int isceSifSetDChain(void);
 
 struct transfer;
 extern int isceSifSetDma(struct transfer *list, int count);

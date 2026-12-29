@@ -469,59 +469,48 @@ int _sceSifCmdIntrHdlr(void)
 	quadword copy[7];
 	struct command_data *table = &_data_table;
 	unsigned char *packet;
-	register quadword *src __asm__("$6");
-	quadword *out;
-	int words;
-	register int count __asm__("$4");
-	register int command __asm__("$3");
-	register void (*func)(void *, void *) __asm__("$6");
 	struct handler *handler;
-	int id;
-	int byte;
+	void *next; /* the quadword to copy, then the callback */
+	quadword *out;
+	int number; /* the size of the packet, then the slot of its command */
+	int left;
 
-	restoreInterrupts(1);
+	EE_EI();
 	packet = table->receive;
-	byte = *(volatile unsigned char *)packet;
-	__asm__("" : "+r"(byte));
-	words = byte & 255;
-	if (!words)
+	number = *(volatile unsigned char *)packet;
+	if (!number)
 		return 0;
-	words = (words + 15) / 16;
-	src = (quadword *)packet;
-	__asm__("" : "+r"(src), "+r"(words) : : "memory");
+	number = (number + 15) / 16;
 	*packet = 0;
-	count = words;
-	if (words > 0) {
+	next = packet;
+	left = number;
+	if (number > 0) {
 		out = copy;
 		do {
-			quadword data = *src;
-			count--;
-			src++;
-			*out = data;
-			out++;
-		} while (count);
+			*out++ = *(quadword *)next;
+			next = (quadword *)next + 1;
+		} while (--left);
 	}
 	isceSifSetDChain();
-	command = ((volatile int *)copy)[2];
-	if (command < 0) {
-		id = ((volatile int *)copy)[2] & 0x7fffffff;
-		if (id < table->system_count) {
-			handler = (struct handler *)(id * sizeof(struct handler) + (unsigned int)table->system);
-			func = handler->func;
-			if (func)
-				func(copy, handler->arg);
+	if (((volatile int *)copy)[2] < 0) {
+		number = ((volatile int *)copy)[2] & 0x7fffffff;
+		if (number < table->system_count) {
+			handler = (struct handler *)(number * sizeof(struct handler) + (unsigned int)table->system);
+			next = (void *)handler->func;
+			if (next)
+				((void (*)(void *, void *))next)(copy, handler->arg);
 		}
 	} else {
-		id = ((volatile int *)copy)[2];
-		if (id < table->user_count) {
-			handler = (struct handler *)(id * sizeof(struct handler) + (unsigned int)table->user);
-			func = handler->func;
-			if (func)
-				func(copy, handler->arg);
+		number = ((volatile int *)copy)[2];
+		if (number < table->user_count) {
+			handler = (struct handler *)(number * sizeof(struct handler) + (unsigned int)table->user);
+			next = (void *)handler->func;
+			if (next)
+				((void (*)(void *, void *))next)(copy, handler->arg);
 		}
 	}
-	__asm__ volatile("sync" ::: "memory");
-	restoreInterrupts(1);
+	EE_SYNC();
+	EE_EI();
 	return 0;
 }
 
