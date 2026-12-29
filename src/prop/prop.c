@@ -6869,11 +6869,44 @@ int dlSetBlend(int mode);
 int dlSetDitherMatrix(int mode);
 
 /**
+ * Adds a DMA reference tag to the display list.
+ *
+ * @behavior Writes id 48, the address and the length at gfxtag, then steps gfxtag.
+ * @param next Address of the referenced data.
+ * @param qwc Length in quadwords.
+ */
+static __inline__ void pickupposRef(u32 next, int qwc) {
+    DmaTag *tag;
+
+    gfxtag->id = 48;
+    tag = gfxtag;
+    tag->next = next;
+    tag->qwc = qwc;
+    gfxtag = tag + 1;
+}
+
+/**
+ * Starts a one quadword VIF packet and adds its DMA reference tag.
+ *
+ * @behavior Writes the first word of the packet, then a tag of length 1 at gfxtag, then steps gfxtag.
+ * @param packet Packet to start.
+ * @param word First word of the packet.
+ */
+static __inline__ void pickupposHead(u32 *packet, u32 word) {
+    DmaTag *tag;
+
+    gfxtag->id = 48;
+    *packet = word;
+    tag = gfxtag;
+    tag->next = (u32)packet;
+    tag->qwc = 1;
+    gfxtag = tag + 1;
+}
+
+/**
  * Draws the pickup ground markers.
  *
  * @behavior Builds one DMA and VIF packet chain for every 16 markers, with depth and blend modes set and then restored.
- * @note The stride local holds 48, both the DMA ref tag id and the bytes per marker, so GCC multiplies by it
- *     with mult as the original does. One DMA tag pointer is pinned to $2 to keep the original registers.
  */
 void pickupposGfx(void) {
     int first = 0;
@@ -6888,139 +6921,51 @@ void pickupposGfx(void) {
     while (first < num_pickuppos) {
         int count = num_pickuppos - first;
         u32 *packet;
-        int i;
-        int texture;
+        int i, texture;
         void *kick;
-        int stride;
 
-        if (count > 16) {
+        if (count > 16)
             count = 16;
-        }
         packet = (u32 *)memdbAlloc((count + 5) * 16);
         texture = pickuppos_texnum;
-        if (texture < 0) {
+        if (texture < 0)
             texture = 0;
-        }
         kick = thistexbuf->entries[texture].kick;
-        {
-            DmaTag *tag;
-            gfxtag->id = 48;
-            tag = gfxtag;
-            tag->next = (u32)(kick);
-            tag->qwc = 8;
-            gfxtag = tag + 1;
-        }
-        {
-            DmaTag *tag;
-            gfxtag->id = 48;
-            tag = gfxtag;
-            *packet = 0;
-            tag->next = (u32)(packet);
-            tag->qwc = 1;
-            gfxtag = tag + 1;
-        }
+        pickupposRef((u32)kick, 8);
+        pickupposHead(packet, 0);
         packet++;
         *packet++ = 0;
         *packet++ = 0;
         *packet++ = 0x6c008000 | (count << 16);
-        {
-            register DmaTag *tag __asm__("$2");
-            gfxtag->id = 48;
-            tag = gfxtag;
-            tag->next = (u32)(packet);
-            tag->qwc = count;
-            gfxtag = tag + 1;
-        }
+        pickupposRef((u32)packet, count);
         for (i = 0; i < count; i++) {
             *packet++ = i == count - 1 ? 0x8004 : 4;
             *packet++ = 0x302e4000;
             *packet++ = 1042;
             *packet++ = 0;
         }
-        {
-            DmaTag *tag;
-            gfxtag->id = 48;
-            stride = 48;
-            tag = gfxtag;
-            *packet = 0;
-            tag->next = (u32)(packet);
-            tag->qwc = 1;
-            gfxtag = tag + 1;
-        }
+        pickupposHead(packet, 0);
         packet++;
         *packet++ = 0;
         *packet++ = 0;
         *packet++ = 0x68008018 | (count << 18);
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            {
-                u32 addr;
-                u32 base = (u32)pickuppos_xyz;
-                addr = first * stride;
-                addr += base;
-                tag->next = addr;
-            }
-            tag->qwc = count * 3;
-            gfxtag = tag + 1;
-        }
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            *packet = 0;
-            tag->next = (u32)(packet);
-            tag->qwc = 1;
-            gfxtag = tag + 1;
-        }
+        pickupposRef((u32)pickuppos_xyz + first * 48, count * 3);
+        pickupposHead(packet, 0);
         packet++;
         *packet++ = 0;
         *packet++ = 0;
         *packet++ = 0x68008098 | (count << 18);
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            {
-                u32 addr;
-                u32 base = (u32)pickuppos_st;
-                addr = first * stride;
-                addr += base;
-                tag->next = addr;
-            }
-            tag->qwc = count * 3;
-            gfxtag = tag + 1;
-        }
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            gfxtag = tag + 1;
-            tag->qwc = 1;
-            tag->next = (u32)(packet);
-        }
+        pickupposRef((u32)pickuppos_st + first * 48, count * 3);
+        gfxtag->id = 48;
+        gfxtag->next = (u32)packet;
+        gfxtag->qwc = 1;
+        gfxtag++;
         *packet++ = 0;
         *packet++ = 0;
         *packet++ = 0;
         *packet++ = 0x6e008058 | (count << 18);
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            tag->next = (u32)pickuppos_rgba + first * 16;
-            tag->qwc = count;
-            gfxtag = tag + 1;
-        }
-        {
-            DmaTag *tag;
-            gfxtag->id = stride;
-            tag = gfxtag;
-            *packet = 0x14000000;
-            tag->next = (u32)(packet);
-            tag->qwc = 1;
-            gfxtag = tag + 1;
-        }
+        pickupposRef((u32)pickuppos_rgba + first * 16, count);
+        pickupposHead(packet, 0x14000000);
         packet++;
         *packet++ = 0;
         *packet++ = 0;
