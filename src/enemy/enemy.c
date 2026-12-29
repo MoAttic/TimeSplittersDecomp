@@ -2596,9 +2596,7 @@ int suggestTarget(Enemy *e, int target, int mode);
 int enemyReselectTarget(Enemy *e) {
     EnemyChr *c = CHR(e);
     int i;
-    register int nplayers __asm__("$4");
     int base;
-    Prop *target;
     switch (curgameparms[18]) {
     case 6: {
         int count = numBases;
@@ -2618,25 +2616,20 @@ int enemyReselectTarget(Enemy *e) {
     }
     case 2:
     case 5:
-        if (!c->bagprop && (target = (Prop *)c->target)->type == 64 && (((NewPickupData *)target->door)->state & 4)) {
+        if (!c->bagprop && ((Prop *)c->target)->type == 64 && (((NewPickupData *)((Prop *)c->target)->door)->state & 4)) {
             c->prevBehavior = c->behavior;
             c->behavior = 128;
             c->stateSeconds = 0;
             return 1;
         }
-        if (!c->bagprop) goto haveTarget;
-        if (c->stateFlags & 64) {
+        if (c->bagprop && (c->stateFlags & 64)) {
             c->nextpad = selectDrop(e);
             c->padStepsLeft = 0;
             c->padRetries = 0;
             return 1;
         }
         if (c->bagprop) return 0;
-        target = (Prop *)c->target;
-    haveTarget: {
-        register int type __asm__("$3") = target->type;
-        if (type == 64) return 0;
-    }
+        if (((Prop *)c->target)->type == 64) return 0;
     case 7:
         if (curgameparms[18] == 7 && c->target && CHR(((Enemy *)c->target))->animFlags == 32) {
             c->target = suggestTarget(e, (int)players->prop, 0);
@@ -2646,13 +2639,16 @@ int enemyReselectTarget(Enemy *e) {
     case 3:
         i = c->watchedPlayer;
         if (i >= 0 && c->target != (int)chrinfo[i].prop && chrinfo[i].team != c->team && chrinfo[i].animFlags != 32 &&
-            players[i].hands[1].model &&
-            (((Prop *)c->target)->type != 8 || CHR(((Enemy *)c->target))->chrnum >= (nplayers = lvnumplayers)) &&
-            *(volatile float *)&players[i].campTimer < 4.0f) {
-            c->target = suggestTarget(e, (int)chrinfo[i].prop, 1);
-            c->padStepsLeft = 0;
-            c->padRetries = 0;
-            return 1;
+            players[i].hands[1].model) {
+            Prop *target = (Prop *)c->target;
+            int nplayers = lvnumplayers;
+
+            if ((target->type != 8 || CHR(target)->chrnum >= nplayers) && players[i].campTimer < 4.0f) {
+                c->target = suggestTarget(e, (int)chrinfo[i].prop, 1);
+                c->padStepsLeft = 0;
+                c->padRetries = 0;
+                return 1;
+            }
         }
         if (c->hitMarker && c->team != chrinfo[c->attacker].team) {
             c->target = suggestTarget(e, (int)chrinfo[c->attacker].prop, 2);
@@ -2664,12 +2660,9 @@ int enemyReselectTarget(Enemy *e) {
         int change = 0;
         if (c->bagprop) return 0;
         {
-            register Prop *t __asm__("$13");
-            target = (Prop *)c->target;
-            t = target;
-            if (target->type == 64 && ((NewPickupData *)target->door)->state != 1) {
+            if (((Prop *)c->target)->type == 64 && ((NewPickupData *)((Prop *)c->target)->door)->state != 1) {
                 change = 1;
-            } else if (t->type == 8) {
+            } else if (((Prop *)c->target)->type == 8) {
                 if (curgameparms[20] & 1) {
                     Enemy *carrier = 0;
                     int attacked = 0;
@@ -2689,10 +2682,10 @@ int enemyReselectTarget(Enemy *e) {
                             }
                         }
                     }
-                    if ((t == (Prop *)carrier && friendly && attacked) || (CHR(t)->animFlags & 32) || !carrier ||
-                        (target != (Prop *)carrier && !friendly))
+                    if ((((Prop *)c->target) == (Prop *)carrier && friendly && attacked) || (CHR(((Prop *)c->target))->animFlags & 32) || !carrier ||
+                        (((Prop *)c->target) != (Prop *)carrier && !friendly))
                         change = 1;
-                } else if (!CHR(target)->bagprop) {
+                } else if (!CHR(((Prop *)c->target))->bagprop) {
                     change = 1;
                 }
             }

@@ -681,10 +681,6 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
     ExplosionGroup *g;
     float radius;
     int i;
-    register int more __asm__("$2");
-    register int limit __asm__("$7");
-    int count;
-    register int divisor __asm__("$3");
     g = getgroup(12);
     g->time = 0.0f;
     g->owner = owner;
@@ -711,32 +707,18 @@ ExplosionGroup *particleNewExplosion(int owner, int kind, float *pos, int source
         g->target = target;
     radius = explosiondefs[kind].radius / 500.0f;
 
-    count = g->count;
-    limit = count / 3;
-    __asm__ volatile ("" : : "r"(limit));
-    i = 0;
-    if (limit > 0) do {
+    for (i = 0; i < g->count / 3; i++) {
         g->scale[i] = newrnd() * 2.3283064e-10f * 0.5f;
         g->pos[i][0] = pos[0] + (newrnd() * 2.3283064e-10f - 0.5f) * 0.6f * radius;
         g->pos[i][1] = pos[1] + (newrnd() * 2.3283064e-10f - 0.5f) * 0.6f * radius;
-        g->pos[i][2] = pos[2] + (newrnd() * 2.3283064e-10f - 0.5f) * 0.6f * radius;
-        ++i;
-        /* Reload the count between the EE division guard and the divide. */
-        divisor = 3;
-        __asm__(".set push\n\t.set noreorder\n\t"
-                "beql %2,$0,1f\n\tbreak 0,7\n"
-                "1:\tlw %1,%3\n\tdiv $0,%1,%2\n\tmflo %0\n\t.set pop"
-                : "=r"(limit), "=&r"(count)
-                : "r"(divisor), "m"(g->count) : "hi", "lo", "memory");
-        more = i < limit;
-    } while (more);
-    if (i < count) do {
+        ((ParticleArrays *)g->pos)->point[i][2] = pos[2] + (newrnd() * 2.3283064e-10f - 0.5f) * 0.6f * radius;
+    }
+    for (; i < g->count; i++) {
         g->scale[i] = newrnd() * 2.3283064e-10f;
         g->pos[i][0] = pos[0] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
         g->pos[i][1] = pos[1] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
         ((ParticleArrays *)g->pos)->point[i][2] = pos[2] + (newrnd() * 2.3283064e-10f - 0.5f) * radius;
-        ++i;
-    } while (i < g->count);
+    }
     bgCalcRoomArray(g->rooms, pos[0] + -0.5f - 3.0f, pos[0] + 0.5f + 3.0f,
                     pos[1] + -0.5f - 3.0f, pos[1] + 0.5f + 3.0f,
                     pos[2] + -0.5f - 3.0f, pos[2] + 0.5f + 3.0f);
