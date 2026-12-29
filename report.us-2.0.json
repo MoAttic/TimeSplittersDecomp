@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8572,
+    "fuzzy_match_percent": 97.8564,
     "total_code": "978924",
-    "matched_code": "855092",
-    "complete_code": "315772",
-    "matched_code_percent": 87.3502,
-    "complete_code_percent": 32.257,
+    "matched_code": "855148",
+    "complete_code": "314916",
+    "matched_code_percent": 87.3559,
+    "complete_code_percent": 32.1696,
     "total_data": "789700",
-    "matched_data": "469384",
-    "complete_data": "469384",
-    "matched_data_percent": 59.4383,
-    "complete_data_percent": 59.4383,
+    "matched_data": "469320",
+    "complete_data": "469320",
+    "matched_data_percent": 59.4302,
+    "complete_data_percent": 59.4302,
     "total_functions": 2669,
-    "matched_functions": 2518,
-    "matched_functions_percent": 94.3425,
+    "matched_functions": 2519,
+    "matched_functions_percent": 94.3799,
     "total_units": 297,
-    "complete_units": 240
+    "complete_units": 239
   },
   "units": [
     {
@@ -21192,9 +21192,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6923,
         "total_code": "2600",
-        "matched_code": "632",
+        "matched_code": "1224",
         "complete_code": "0",
-        "matched_code_percent": 24.3077,
+        "matched_code_percent": 47.0769,
         "complete_code_percent": 0.0,
         "total_data": "360",
         "matched_data": "0",
@@ -21202,8 +21202,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 9,
-        "matched_functions": 6,
-        "matched_functions_percent": 66.6667,
+        "matched_functions": 8,
+        "matched_functions_percent": 88.8889,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21219,7 +21219,7 @@
         {
           "name": "deci2Putchar",
           "size": "176",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2954240"
           }
@@ -21251,7 +21251,7 @@
         {
           "name": "printfloat",
           "size": "416",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2954816"
           }
@@ -24596,22 +24596,22 @@
     {
       "name": "lib/sce/sdr_main.c.0",
       "measures": {
-        "fuzzy_match_percent": 100.0,
+        "fuzzy_match_percent": 99.0654,
         "total_code": "856",
-        "matched_code": "856",
-        "complete_code": "856",
-        "matched_code_percent": 100.0,
-        "complete_code_percent": 100.0,
+        "matched_code": "320",
+        "complete_code": "0",
+        "matched_code_percent": 37.3832,
+        "complete_code_percent": 0.0,
         "total_data": "64",
-        "matched_data": "64",
-        "complete_data": "64",
-        "matched_data_percent": 100.0,
-        "complete_data_percent": 100.0,
+        "matched_data": "0",
+        "complete_data": "0",
+        "matched_data_percent": 0.0,
+        "complete_data_percent": 0.0,
         "total_functions": 4,
-        "matched_functions": 4,
-        "matched_functions_percent": 100.0,
+        "matched_functions": 3,
+        "matched_functions_percent": 75.0,
         "total_units": 1,
-        "complete_units": 1
+        "complete_units": 0
       },
       "functions": [
         {
@@ -24641,14 +24641,14 @@
         {
           "name": "sceSdRemote",
           "size": "528",
-          "fuzzy_match_percent": 100.0,
+          "fuzzy_match_percent": 99.99,
           "metadata": {
             "virtual_address": "3004944"
           }
         }
       ],
       "metadata": {
-        "complete": true,
+        "complete": false,
         "progress_categories": [
           "sdk"
         ],
@@ -30255,22 +30255,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.6373,
+        "fuzzy_match_percent": 99.6314,
         "total_code": "135644",
-        "matched_code": "110880",
-        "complete_code": "87172",
-        "matched_code_percent": 81.7434,
-        "complete_code_percent": 64.2653,
+        "matched_code": "110936",
+        "complete_code": "86316",
+        "matched_code_percent": 81.7847,
+        "complete_code_percent": 63.6342,
         "total_data": "12864",
-        "matched_data": "8856",
-        "complete_data": "8856",
-        "matched_data_percent": 68.8433,
-        "complete_data_percent": 68.8433,
+        "matched_data": "8792",
+        "complete_data": "8792",
+        "matched_data_percent": 68.3458,
+        "complete_data_percent": 68.3458,
         "total_functions": 680,
-        "matched_functions": 598,
-        "matched_functions_percent": 87.9412,
+        "matched_functions": 599,
+        "matched_functions_percent": 88.0882,
         "total_units": 159,
-        "complete_units": 135
+        "complete_units": 134
       }
     }
   ]
