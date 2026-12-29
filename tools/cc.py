@@ -792,7 +792,8 @@ def is_one_word(i):
         return False
     if op == "li":
         try:
-            return -32768 <= int(ops[1], 0) <= 65535
+            value = int(ops[1], 0)
+            return -32768 <= value <= 65535 or value & 0xFFFF == 0  # one addiu, ori or lui
         except (ValueError, IndexError):
             return False
     return True

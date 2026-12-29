@@ -117,6 +117,13 @@ class KeptSlotTests(unittest.TestCase):
         labels = ["\t.p2align 2", "$L197:"]
         self.assertEqual(kept_slots(self.FILLED + labels + [self.LOAD, self.CALL]), self.FILLED + labels + kept)
 
+    def test_constant_of_one_lui_stays_ahead_of_the_call(self):
+        for value, kept in (("-2147483648", True), ("65536", True), ("-2147483646", False), ("65537", False)):
+            load = f"\tli\t$4,{value}"
+            wanted = ["\t.set\tnoreorder", self.CALL, "\tnop", "\t.set\treorder"] if kept else [self.CALL]
+            with self.subTest(value=value):
+                self.assertEqual(kept_slots(self.FILLED + [load, self.CALL]), self.FILLED + [load] + wanted)
+
     def test_assembler_still_fills_every_other_slot(self):
         page = "\tlui\t$16,%hi(sema)"
         padded = ["\t.set\tnoreorder", "\tjal\tinit", "\tnop", "\t.set\treorder"]

@@ -13,7 +13,7 @@ struct request;
 struct rpc_client;
 
 void sceSifInitRpc(int mode);
-void sceSifExitRpc(void);
+int sceSifExitRpc(void);
 struct packet *_sceRpcGetPacket(struct packet_pool *pool);
 void _sceRpcFreePacket(struct packet *packet);
 void *_sceRpcGetFPacket(struct packet_pool *pool);

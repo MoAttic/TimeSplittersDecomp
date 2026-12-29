@@ -174,8 +174,9 @@ void sceSifInitRpc(int mode)
  * Stops the RPC layer.
  * @behavior Calls sceSifExitCmd and clears the initialised flag so
  * sceSifInitRpc runs again.
+ * @return no defined value. Callers MUST ignore it.
  */
-void sceSifExitRpc(void)
+int sceSifExitRpc(void)
 {
 	sceSifExitCmd();
 	_sceSifInitCheck = 0;
