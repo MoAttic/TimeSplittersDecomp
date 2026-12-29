@@ -1679,9 +1679,9 @@ void weaponsPageDraw(PageInfo *page) {
         u32 highlight;
         int row = gunzlistrow - gunzlistrowtop;
         dlFillRectangle(64, TOP, 263, BOTTOM, 8256);
-        y = FIRST + STEP * row;
+        y = STEP;
+        y = FIRST + y * row;
         highlight = 0x8000 | flashalpha;
-        __asm__("" : "+r"(highlight));
         dlFillRectangle(64, y, 263, y + STEP - 1, highlight);
     }
     fg = page->cur == 1 ? 0x6e6e6e80 : gv_weaponset.value ? 0x20202040 : 0x40404080;
