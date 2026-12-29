@@ -146,7 +146,7 @@ int *settingsGet(void);
 void mcseqUnvalidateCards(void);
 void signonLoadRetry(void *p);
 void drawBotSet(int x, int y);
-void guiDrawImage(int img, u32 col, float x, float y);
+void guiDrawImage(int img, float x, float y, u32 col);
 void splitpageDraw(PageInfo *page, FrontMpgPageDef *def);
 static FrontMpgPageDef message_page __attribute__((section(".data")));
 static GameVarUnits gv_tileset __attribute__((section(".data")));
@@ -1705,8 +1705,8 @@ void weaponsPageDraw(PageInfo *page) {
     }
     if (!gv_weaponset.value) {
         fg = ((u32)(flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 0x80;
-        if (gunzlistnum - gunzlistrowtop > 10) guiDrawImage(5, fg, 40.0f, DOWN);
-        if (gunzlistrowtop > 0) guiDrawImage(6, fg, 40.0f, FIRST + 2);
+        if (gunzlistnum - gunzlistrowtop > 10) guiDrawImage(5, 40.0f, DOWN, fg);
+        if (gunzlistrowtop > 0) guiDrawImage(6, 40.0f, FIRST + 2, fg);
     }
     textSelect(old);
 }
@@ -1917,7 +1917,7 @@ void chrsetsPageDraw(PageInfo *page) {
         if (gv_teamplay.value) {
             guiTriGradient(COL + 1, y + 1, COL + WIDTH - 1, y + STEP - 1, (teamdata + chrsel[i].team)->colour, 128, 64);
             if (!mpg.allowedteams[chrsel[i].team])
-                guiDrawImage(36, (flashalpha << 24) | (flashalpha << 16) | 128, TEAM, y + 2);
+                guiDrawImage(36, TEAM, y + 2, (flashalpha << 24) | (flashalpha << 16) | 128);
         }
         switch (chrsel[i].skill) {
         case 0:
@@ -1947,7 +1947,8 @@ void chrsetsPageDraw(PageInfo *page) {
             break;
         }
         x = ACTIVE;
-        guiDrawImage(chrsel[i].active ? 18 : 19, chrsel[i].active ? 0x800080 : 0x80000080, x + SHIFT * 2, y + 2 + SHIFT);
+        guiDrawImage(chrsel[i].active ? 18 : 19, x + SHIFT * 2,
+                     y + 2 + SHIFT, chrsel[i].active ? 0x800080 : 0x80000080);
     }
     for (i = !gv_teamplay.value; i < 3; i++) {
         x = COL + i * WIDTH;
@@ -2026,11 +2027,11 @@ void chrsetsPageDraw(PageInfo *page) {
         }
         zoomboxDraw(x, y + 1, x + w - 1, y + h - 1, 0, ((64 + (flashalpha >> 1)) << 16) | 128);
         y = FIRST + 2 + chrgridrow * STEP;
-        guiDrawImage(3, ((64 + (flashalpha >> 1)) << 16) | 128, 264, y);
+        guiDrawImage(3, 264, y, ((64 + (flashalpha >> 1)) << 16) | 128);
     } else if (gv_chrset.value >= 8) {
         fg = ((u32)(flashalpha >> 1) << 24) | (flashalpha << 16) | (flashalpha << 8) | 128;
-        if (chrlistnum - chrlistrowtop > 10) guiDrawImage(5, fg, 32, DOWN);
-        if (chrlistrowtop > 0) guiDrawImage(6, fg, 32, FIRST + 2);
+        if (chrlistnum - chrlistrowtop > 10) guiDrawImage(5, 32, DOWN, fg);
+        if (chrlistrowtop > 0) guiDrawImage(6, 32, FIRST + 2, fg);
     }
     textSelect(old);
 }
@@ -2587,8 +2588,8 @@ void drawTeamPlayers(int team, int *x, int y) {
         if ((!gv_teamplay.value || playerteams[i] + 1 == team) && state[i] >= 4) {
             if (y >= 0) {
                 int image = chrs[signonarray[signonGet(i)].prefs[21]].gender == 1 ? 23 : 22;
-                guiDrawImage(image, 64, *x + 3, y + 1);
-                guiDrawImage(image, 0x80800080, *x, y);
+                guiDrawImage(image, *x + 3, y + 1, 64);
+                guiDrawImage(image, *x, y, 0x80800080);
                 *x += 16;
             } else {
                 (*x)++;
@@ -2619,8 +2620,8 @@ void drawTeamBots(int team, int *x, int y, int flag) {
                 else
                     color = 0x80808080;
                 image = chrs[chrsel[i].chr].gender == 1 ? 23 : 22;
-                guiDrawImage(image, 64, *x + 3, y + 1);
-                guiDrawImage(image, color, *x, y);
+                guiDrawImage(image, *x + 3, y + 1, 64);
+                guiDrawImage(image, *x, y, color);
                 *x += 16;
             } else {
                 (*x)++;
@@ -2767,7 +2768,7 @@ void drawLittleGuys(void)
 void drawWarning(int x, int y, char *msg) {
     u32 col = ((u32)flashalpha << 24) | ((u32)flashalpha << 16) | 0x80;
     int old = textSelect(1);
-    guiDrawImage(36, col, (float)x, (float)(y + 2));
+    guiDrawImage(36, (float)x, (float)(y + 2), col);
     textOutline(x + 16, y, msg, col, 128);
     textSelect(old);
 }
@@ -3029,8 +3030,8 @@ void drawSelectCharArrows(int y, char *text) {
         width = textWidth(text);
     }
     arrowY = y + 3;
-    guiDrawImage(20, 0x00800080, (float)(window.xc - width / 2 - 18), arrowY);
-    guiDrawImage(21, 0x00800080, (float)(window.xc + width / 2), arrowY);
+    guiDrawImage(20, (float)(window.xc - width / 2 - 18), arrowY, 0x00800080);
+    guiDrawImage(21, (float)(window.xc + width / 2), arrowY, 0x00800080);
 }
 
 /**
@@ -3131,10 +3132,8 @@ void chrplayerPageDraw(PageInfo *page) {
             int x, y;
             char *s;
 #ifdef VERSION_US_1_1
-            register int phase __asm__("$5");
             s = (teamdata + playerteams[front->activePlayer])->name;
-            phase = tickframenum;
-            selected = (phase & 32) ? 0x7f7f7f80 : 0x40787880;
+            selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
 #else
             s = languages[cur_language][teamdata[playerteams[front->activePlayer]].name];
             selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
@@ -3152,12 +3151,9 @@ void chrplayerPageDraw(PageInfo *page) {
             textSelect(old);
             if (page->cur == 1) {
                 x = window.xc - (200 >> window.xwide) - 18;
-                {
-                    register float ay __asm__("$f13") = y + 3;
-                    guiDrawImage(20, 0x800080, x, ay);
-                }
+                guiDrawImage(20, x, y + 3, 0x800080);
                 x = window.xc + (200 >> window.xwide);
-                guiDrawImage(21, 0x800080, x, y + 3);
+                guiDrawImage(21, x, y + 3, 0x800080);
             }
         }
         break;
@@ -4033,11 +4029,11 @@ void cheatsPageDraw(PageInfo *page) {
         x = cheats_list.x - 32;
         if (cheats_list.scroll[0]) {
             y = cheats_list.y + 2;
-            guiDrawImage(6, col, x, y);
+            guiDrawImage(6, x, y, col);
         }
         if (cheats_list.scroll[0] < cheats_list.count - cheats_list.rows) {
             y = cheats_list.y + (cheats_list.rows - 1) * 11 + 2;
-            guiDrawImage(5, col, x, y);
+            guiDrawImage(5, x, y, col);
         }
     }
 }
@@ -4145,9 +4141,9 @@ void arcadeMmloadPageDraw(PageInfo *page) {
         }
         menuitemHighlight(page);
     }
-    if (firstmap > 0) guiDrawImage(6, colour, window.xc, (s16)mapfile_menu.y + 16);
+    if (firstmap > 0) guiDrawImage(6, window.xc, (s16)mapfile_menu.y + 16, colour);
     if (mapdir1->count - (firstmap + numdispfiles) > 0)
-        guiDrawImage(5, colour, window.xc, (s16)mapfile_menu.y + HEIGHT - 33);
+        guiDrawImage(5, window.xc, (s16)mapfile_menu.y + HEIGHT - 33, colour);
     if (numdispfiles > 0 && !(mpg.stateFlags & 16)) {
         box = frontGetBox(page, 1);
         if (box) {
@@ -4483,8 +4479,8 @@ void arcadePageDraw(PageInfo *page) {
     x = box->x;
     y = box->y;
     if (front->numpages < 2) {
-        if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
-        if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, right - 64, y + 5);
+        if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, x - 32, y + 5, 0x800080);
+        if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, right - 64, y + 5, 0x800080);
     }
     if (mpg.arcadeIdx != 18) {
         name = lvGetNameFromNum(mpg.arcadeLevel);
@@ -4879,8 +4875,8 @@ void storyPageDraw(PageInfo *page) {
     x = frontGetBox(page, 1)->x;
     y = frontGetBox(page, 1)->y;
     colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
-    if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
-    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.x1 - 64, y + 5);
+    if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, x - 32, y + 5, 0x800080);
+    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, window.x1 - 64, y + 5, 0x800080);
 #ifdef VERSION_US_1_1
     textOutline(x, y, (char *)storydata[mpg.story_lvl].id, colour, 20608);
 #else
@@ -5153,8 +5149,8 @@ void challengePageDraw(PageInfo *page) {
     x = frontGetBox(page, 1)->x;
     y = frontGetBox(page, 1)->y;
     colour = (tickframenum & 0x20) ? 0x7f7f7f80 : 0x40787880;
-    if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, 0x800080, x - 32, y + 5);
-    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, 0x800080, window.x1 - 64, y + 5);
+    if (mpg.playerFlags[0] & 0x10) guiDrawImage(20, x - 32, y + 5, 0x800080);
+    if (mpg.playerFlags[0] & 0x20) guiDrawImage(21, window.x1 - 64, y + 5, 0x800080);
     setup = challengeGetSetupNum(mpg.challenge);
 #ifdef VERSION_US_1_1
     textOutline(x, y, setup->title, colour, 20608);
@@ -5876,7 +5872,7 @@ void signonplrPageDraw(PageInfo *input) {
                 top = window.y0 + b->y;
                 high = flashalpha >> 1;
                 low = flashalpha << 8;
-                guiDrawImage(21, (high << 16) | low | 0x80, left - 24, top + 2);
+                guiDrawImage(21, left - 24, top + 2, (high << 16) | low | 0x80);
             }
         }
     }
