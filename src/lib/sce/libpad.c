@@ -59,6 +59,12 @@ struct pad_frame {
 	unsigned char stat70bit_last[6];
 };
 
+/** The two frames of a pad, which the IOP fills in turn. */
+struct pad_area {
+	/** The frames. */
+	struct pad_frame frame[2];
+};
+
 
 
 /**
@@ -254,7 +260,7 @@ int scePadPortOpen(int port, int slot, struct pad_frame *frames)
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	pad->header[0] = 1;
-	pad->frames = frames;
+	pad->area = (struct pad_area *)frames;
 	pad->destination = (void *)buffer[5];
 	*(quad *)PadData[port][slot].command = 0;
 	return buffer[3];
@@ -296,7 +302,7 @@ struct pad_frame *scePadGetDmaStr(int port, int slot)
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
-	frames = pad->frames;
+	frames = pad->area->frame;
 
 	SyncDCache(frames, frames + 2);
 	index = 0;
@@ -330,24 +336,18 @@ int scePadGetFrameCount(int port, int slot)
  */
 int scePadRead(int port, int slot, void *data)
 {
-	register struct pad_frame *frames;
-	int *length;
+	struct pad_area *area;
 	struct pad_data *pad;
 	int index;
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
-	frames = pad->frames;
+	area = pad->area;
 
-	sceSifWriteBackDCache(frames, 256);
-	__asm__("" : "+r"(frames));
-	index = 0;
-	if (frames[0].frame < frames[1].frame)
-		index = 1;
-	length = &frames->length;
-	length = (int *)((char *)length + index * sizeof(*frames));
-	memcpy(data, frames[index].data, *length);
-	return *length;
+	sceSifWriteBackDCache(area, sizeof(*area));
+	index = area->frame[0].frame < area->frame[1].frame ? 1 : 0;
+	memcpy(data, area->frame[index].data, area->frame[index].length);
+	return area->frame[index].length;
 }
 
 
@@ -368,7 +368,7 @@ int scePadGetState(int port, int slot)
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
-	frames = pad->frames;
+	frames = pad->area->frame;
 	sceSifWriteBackDCache(frames, 256);
 	index = 0;
 	if (frames[0].frame < frames[1].frame)
@@ -412,7 +412,7 @@ int scePadSetReqState(int port, int slot, int state)
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
-	frames = pad->frames;
+	frames = pad->area->frame;
 
 	sceSifWriteBackDCache(frames, 256);
 	index = 0;
@@ -439,7 +439,7 @@ int scePadGetReqState(int port, int slot)
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
-	frames = pad->frames;
+	frames = pad->area->frame;
 
 	sceSifWriteBackDCache(frames, 256);
 	index = 0;

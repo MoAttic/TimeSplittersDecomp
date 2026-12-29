@@ -56,8 +56,8 @@ extern const char *PadStateStr[], *ReqStateStr[];
 struct pad_data {
 	/** Status words. scePadInit2 zeroes all three; scePadPortOpen sets the first to 1. */
 	int header[3];
-	/** Caller's pair of pad_frame buffers; readers pick the one with the higher frame counter. */
-	struct pad_frame *frames;
+	/** Caller's pair of pad_frame buffers. Readers pick the one with the higher frame counter. */
+	struct pad_area *area;
 	/** IOP address returned by the open call; _send_to_iop copies the command block there. */
 	void *destination;
 	/**
