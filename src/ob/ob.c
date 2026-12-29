@@ -1815,7 +1815,7 @@ void obPrecalcGfxData(ObModel *ob) {
 }
 
 #define BUILD_DMA(frame, side, field) { \
-    register int *savedDma __asm__("$21") = ((int **)inst->model->dmaData[side])[i]; \
+    savedDma = ((int **)inst->model->dmaData[side])[i]; \
     ((int **)inst->model->dmaData[side])[i] = 0; \
     part->field = memAlloc(bytes, 1); \
     partPrecalcDmaData(inst->model, i, side); \
@@ -1828,17 +1828,15 @@ void obPrecalcGfxData(ObModel *ob) {
 #define BUILD_SIDE(side, field) { \
     if (part->chunks[side]) { \
         ObVifChunk *entry = part->chunks[side]; \
-        register int *savedData __asm__("$22"); \
+        int *savedDma; \
         int bytes; \
-        int *old; \
         if (entry->format >= 0) { \
-            while (entry[1].format >= 0) \
+            while (entry[1].format >= 0) { \
+                savedDma = ((int **)inst->model->dmaData[side])[i]; \
                 entry++; \
-        } else if (side == 0) { \
-            __asm__ volatile ("" : : "r"(i * 4)); \
+            } \
         } \
-        old = part->field; \
-        __asm__("daddu %0,%1,$0" : "=r"(savedData) : "r"(old)); \
+        savedData = part->field; \
         bytes = ((entry->start + entry->vertices) * 4 + 15) & 0xfffffff0U; \
         BUILD_DMA(0, side, field); \
         BUILD_DMA(1, side, field); \
@@ -1877,6 +1875,7 @@ void obPrecalcDbufGfxData(ObInst *input)
     inst->active = 1;
     for (i = 0; i < inst->model->numparts; i++) {
         ObPart *part = &parts[i];
+        int *savedData;
         BUILD_SIDE(0, geometry[0].rgba);
         BUILD_SIDE(1, geometry[1].rgba);
     }
