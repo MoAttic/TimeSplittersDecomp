@@ -390,6 +390,7 @@ void textPrint(int *px, int *py, const char *str, int col)
 #endif
 #ifndef VERSION_US_1_1
 	int raw, code;
+	unsigned char first;
 #endif
 
 	if (!s)
@@ -406,10 +407,8 @@ void textPrint(int *px, int *py, const char *str, int col)
 #else
 #define PRINT_BYTE ((unsigned char)code)
 #define PRINT_GLYPH ch
-	/* Keep the first byte in its own for accent lookup. */
-	raw = *s;
-	__asm__("" : : "r"(raw));
-	code = raw;
+	first = *s;
+	code = raw = first;
 	if (code) do {
 #endif
 		int ch, advance;
