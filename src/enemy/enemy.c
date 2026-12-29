@@ -4201,8 +4201,6 @@ void selectTarget(Enemy *e) {
 #define TARGET (*(Enemy **)&c->target)
     Enemy *old = TARGET;
     int previous, i, count, pad, defenders;
-    /* The final switch keeps its pad or character test in v1 through the branch slot. */
-    register int kind __asm__("$3");
     float best, score, dx, dy, dz, dist, distance;
     float root;
     TARGET = 0;
@@ -4370,23 +4368,27 @@ void selectTarget(Enemy *e) {
         Enemy *t = (Enemy *)TARGET;
         c->padStepsLeft = 0;
         c->padRetries = 0;
-        kind = t->type;
-        switch (kind) {
+        switch (t->type) {
         case 8:
             c->nextpad = CHR(t)->curpad;
-            kind = (unsigned)(c->mode - 1) < 2;
+            /* Both ways save the behavior. The game keeps the unused test. */
+            if (c->mode == 1 || c->mode == 2) {
+                previous = c->behavior;
+                goto set;
+            }
             break;
-        case 64: c->nextpad = kind = ((NewPickupData *)t->door)->lastPadnum; break;
-        case 256: c->nextpad = kind = ((CarData *)t->door)->curpad; break;
+        case 64:
+            c->nextpad = ((NewPickupData *)t->door)->lastPadnum;
+            break;
+        case 256:
+            c->nextpad = ((CarData *)t->door)->curpad;
+            break;
         case 1:
-            kind = (int)bases;
-            c->nextpad = ((EnemyBase *)kind)[currentbase].navPad;
+            c->nextpad = ((EnemyBase *)bases)[currentbase].navPad;
             break;
-        default: goto assign;
         }
-        __asm__("" : : "r"(kind));
-    assign:
         previous = c->behavior;
+    set:
         c->behavior = 8;
         goto changed;
     defend:
