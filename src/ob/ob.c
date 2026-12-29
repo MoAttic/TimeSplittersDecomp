@@ -2023,44 +2023,35 @@ void obTransform(void *a, void *b) {
 void partColour(void *a, int idx, int alt, void *colour)
 {
     ObModel *ob = a;
-    register unsigned int col __asm__("$16") = (unsigned int)colour;
-    do {
-        register int stride __asm__("$3") = 80;
-        ObPart *p = (ObPart *)((char *)ob - ob->numparts * stride + idx * stride);
-        int *chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
-        int *info;
-        int i;
-        __asm__("" : "+r"(col));
-        if (alt) {
-            for (i = 0; i < p->numlights; i++) {
+    unsigned int col = (unsigned int)colour;
+    ObPart *p = (ObPart *)ob - ob->numparts + idx;
+    ObVifChunk *chunk = alt ? p->chunks[1] : p->chunks[0];
+    ObGeometry *geometry;
+    int i;
+    if (alt) {
+        for (i = 0; i < p->numlights; i++) {
+        }
+        geometry = &p->geometry[1];
+    } else {
+        geometry = &p->geometry[0];
+    }
+    if (chunk) {
+        for (; chunk->format >= 0; chunk++) {
+            unsigned int *rgba = (unsigned int *)geometry->rgba + chunk->start;
+            for (i = 0; i < chunk->vertices; i++) {
+                unsigned int v = rgba[i];
+                unsigned int a = (v & 255) * (col >> 24) >> 8;
+                unsigned int b = (v >> 8 & 255) * (col >> 16 & 255) >> 8;
+                unsigned int g = (v >> 16 & 255) * (col >> 8 & 255) >> 8;
+                unsigned int r = (v >> 24) * (col & 255) >> 8;
+                rgba[i] = a | (b << 8) | (g << 16) | (r << 24);
             }
-            info = (int *)p + 11;
-        } else {
-            info = (int *)p + 5;
         }
-        if (chunk && chunk[5] >= 0) {
-            unsigned int *colours = (unsigned int *)info[3];
-            do {
-                unsigned int *base = colours + chunk[3];
-                for (i = 0; i < chunk[4]; i++) {
-                    unsigned int v = base[i];
-                    unsigned int alpha = ((v & 255) * (col >> 24)) >> 8;
-                    unsigned int b = (((v >> 8) & 255) * ((col >> 16) & 255)) >> 8;
-                    unsigned int g = (((v >> 16) & 255) * ((col >> 8) & 255)) >> 8;
-                    unsigned int r = ((v >> 24) * (col & 255)) >> 8;
-                    r <<= 24;
-                    g <<= 16;
-                    g |= b << 8;
-                    alpha |= r;
-                    base[i] = alpha | g;
-                }
-                chunk += 6;
-            } while (chunk[5] >= 0);
-        }
-        if (p->child >= 0 && p->kind != 3)
-            partColour(a, p->child, alt, (void *)col);
-        idx = p->next;
-    } while (idx >= 0);
+    }
+    if (p->child >= 0 && p->kind != 3)
+        partColour(ob, p->child, alt, colour);
+    if (p->next >= 0)
+        partColour(ob, p->next, alt, colour);
 }
 
 /**
