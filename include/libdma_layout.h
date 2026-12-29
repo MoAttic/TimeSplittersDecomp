@@ -36,8 +36,10 @@ struct environment {
 	unsigned char stall_source, stall_dest, fifo, release;
 	/** priority and enabled form the high and low halves of D_PCR; skip and transfer the low and high halves of D_SQWC. */
 	unsigned short priority, enabled, skip, transfer;
-	/** Ring buffer base address and size written to D_RBOR and D_RBSR. */
-	unsigned int ring_base, ring_size;
+	/** Ring buffer base address, written to D_RBOR. */
+	void *ring_base;
+	/** Ring buffer size, written to D_RBSR. */
+	unsigned int ring_size;
 };
 
 /**

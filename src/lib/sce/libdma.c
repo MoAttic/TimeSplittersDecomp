@@ -135,28 +135,6 @@ int sceDmaDebug(int mode)
 	return old;
 }
 
-
-/* On EE the ring base load precedes the skip store. Keep the snapshot
-   address in the DMA address register until the unaligned copy starts. */
-__asm__(".macro dma_offset\n.macro ori dst,base,offset\n.purgem ori\n"
-	"ori \\dst,\\base,\\offset\n.ifc \\dst\\offset,$20xe030\n"
-	".macro li reg,addr\n.purgem li\n"
-	".macro sw value,port\n.purgem sw\nlw $6,12($9)\nsw \\value,\\port\nli \\reg,\\addr\n.endm\n.endm\n"
-	".macro lui high,symbol\n.purgem lui\n"
-	".macro lw ring,field\n.purgem lw\n"
-	".macro ori ptr,start,low\n.purgem ori\n"
-	".macro sw data,where\n.purgem sw\nsw \\data,\\where\nori \\ptr,\\start,\\low\n"
-	".macro sw size,mask\n.purgem sw\nsw \\size,\\mask\nlui $3,\\symbol\n"
-	".macro addiu out,tmp,lo\n.purgem addiu\naddiu \\out,$3,\\lo\n.endm\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n"
-	".else\ndma_offset\n.endif\n.endm\n.endm\ndma_offset");
-
-#define COPY_PAIR(op) \
-	".macro " #op " first,pos\n.purgem " #op "\n" #op " \\first,\\pos\n" \
-	".macro " #op " second,next\n.purgem " #op "\n" #op " $4,\\next\n.endm\n.endm\n"
-__asm__(COPY_PAIR(ldl) COPY_PAIR(ldr) COPY_PAIR(sdl) COPY_PAIR(sdr));
-#undef COPY_PAIR
-
 /**
  * Programs the common DMA controller settings.
  *
@@ -171,7 +149,7 @@ int sceDmaPutEnv(struct environment *env)
 	unsigned int control = *(volatile unsigned int *)EE_D_CTRL;
 	unsigned int priority = *(volatile unsigned int *)EE_D_PCR;
 	unsigned int skip = *(volatile unsigned int *)EE_D_SQWC;
-	register unsigned int base __asm__("$6") = *(volatile unsigned int *)EE_D_RBOR;
+	void *base = *(void *volatile *)EE_D_RBOR;
 	unsigned int size = *(volatile unsigned int *)EE_D_RBSR;
 
 	if (env->stall_source >= 10)
@@ -194,14 +172,13 @@ int sceDmaPutEnv(struct environment *env)
 	priority = ((unsigned int)env->priority << 16) | env->enabled;
 	skip = ((unsigned int)env->transfer << 16) | env->skip;
 	size = env->ring_size;
+	base = env->ring_base;
 	*(volatile unsigned int *)EE_D_CTRL = control;
 	*(volatile unsigned int *)EE_D_PCR = priority;
 	*(volatile unsigned int *)EE_D_SQWC = skip;
-	base = env->ring_base;
-	*(volatile unsigned int *)EE_D_RBOR = base;
+	*(void *volatile *)EE_D_RBOR = base;
 	*(volatile unsigned int *)EE_D_RBSR = size;
 	sceDmaCurrentEnv = *env;
-	__asm__ volatile("" ::: "memory");
 	return 0;
 }
 
