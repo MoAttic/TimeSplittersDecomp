@@ -215,34 +215,12 @@ int obInstLineTest(void *, float *, float *, int, int, int);
             "decalSlots sw\ndecalSlots lw")
 #define END_DECAL_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem decalSlots")
 
-#ifdef VERSION_US_1_1
-DECAL_SLOTS(DECAL_SLOT(372, 356) DECAL_SLOT(348, 372) DECAL_SLOT(352, 376)
-            DECAL_SLOT(368, 352) DECAL_SLOT(340, 364) DECAL_SLOT(376, 360)
-            DECAL_SLOT(344, 368) DECAL_SLOT(364, 340) DECAL_SLOT(356, 344)
-            DECAL_SLOT(360, 348));
-#else
-/* Keep the edge origin in f11 and f13 across normalization. */
-__asm__(".macro decalOrigin\n"
-        ".macro l.s dst,addr\n.purgem l.s\n"
-        ".ifc \\dst,$f13\nl.s $f11,\\addr\n"
-        ".else\n.ifc \\dst,$f11\nl.s $f13,\\addr\n"
-        ".else\nl.s \\dst,\\addr\n.endif\n.endif\ndecalOrigin\n.endm\n.endm\n"
-        ".macro decalAxis op\n.macro \\op dst,x,y\n.purgem \\op\n"
-        ".ifc \\y,$f13\n\\op \\dst,\\x,$f11\n"
-        ".else\n.ifc \\y,$f11\n\\op \\dst,\\x,$f13\n"
-        ".else\n\\op \\dst,\\x,\\y\n.endif\n.endif\ndecalAxis \\op\n.endm\n.endm\n"
-        "decalOrigin\ndecalAxis sub.s\ndecalAxis mul.s");
-#endif
-
 /* On entering the polygon, calculate the next output offset while the
    intersection's Z component is in flight. */
 #define DECAL_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
 __asm__(".macro div.s scale:vararg\n.purgem div.s; div.s \\scale\n"
         ".macro div.s leave:vararg\n.purgem div.s; div.s \\leave\n"
         ".macro div.s enter:vararg\n.purgem div.s; div.s \\enter\n"
-#ifndef VERSION_US_1_1
-        ".purgem l.s\n.purgem sub.s\n.purgem mul.s\n"
-#endif
         DECAL_PIN(add.s, x:vararg) "add.s \\x\n"
         DECAL_PIN(add.s, y:vararg) "add.s \\y\n"
         DECAL_PIN(add.s, z:vararg)
@@ -376,7 +354,6 @@ int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *
     return 1;
 }
 #ifdef VERSION_US_1_1
-END_DECAL_SLOTS;
 #else
 __asm__(".purgem decalOrigin\n.purgem decalAxis");
 #endif
@@ -947,7 +924,11 @@ void decalSetAlphaScale(int idx, float alpha) {
     }
 
 /* Pair the loop temporaries with their original frame slots. */
+#ifdef VERSION_US_1_1
 DECAL_SLOTS(DECAL_SLOT(728, 732) DECAL_SLOT(732, 728));
+#else
+DECAL_SLOTS(DECAL_SLOT(732, 736) DECAL_SLOT(736, 732));
+#endif
 
 /**
  * Builds the marks of the oldest queued request.

@@ -821,35 +821,12 @@ void getCreditTunnelSection(TunnelPoint *out, int dist)
     }
 }
 
-/* The EE compiler assigns the same temporary pointers to different stack
-   slots. Keep each load paired with its store in the original frame. */
-#define SLOT(from, to) \
-    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
-    "quadSlots \\op\n.exitm\n.endif\n"
-#define QUAD_SLOTS(map) \
-    __asm__(".macro quadSlots op\n" \
-            ".macro \\op reg,addr\n.purgem \\op\n" map \
-            "\\op \\reg,\\addr\nquadSlots \\op\n.endm\n.endm\n" \
-            "quadSlots sw\nquadSlots lw")
-#define END_QUAD_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem quadSlots")
-
-QUAD_SLOTS(SLOT(172, 268) SLOT(176, 272) SLOT(180, 280) SLOT(184, 284)
-           SLOT(188, 288) SLOT(192, 292) SLOT(196, 296) SLOT(200, 300)
-           SLOT(204, 172) SLOT(208, 176) SLOT(212, 180) SLOT(220, 184)
-           SLOT(228, 188) SLOT(232, 236) SLOT(236, 192) SLOT(240, 196)
-           SLOT(244, 200) SLOT(248, 204) SLOT(252, 208) SLOT(256, 212)
-           SLOT(260, 220) SLOT(264, 228) SLOT(268, 232) SLOT(272, 240)
-           SLOT(276, 260) SLOT(280, 264) SLOT(284, 244) SLOT(288, 276)
-           SLOT(292, 248) SLOT(296, 252) SLOT(300, 256));
-
 /* The EE loads red before the colour index multiply and overlaps the
    remaining colour operations with the vertex address calculations.
-   Save the compiler's operands until their independent load is issued.
-   Reinstall the stack mapping before replaying a delayed load. */
+   Save the compiler's operands until their independent load is issued. */
 __asm__(".macro quadHold op,name,next\n"
         ".ifc \\op,lw\n.purgem lw\n.endif\n"
         ".macro \\op args:vararg\n.purgem \\op\n"
-        ".ifc \\op,lw\nquadSlots lw\n.endif\n"
         ".ifb \\name\n\\op \\args\n.else\n"
         ".macro \\name\n\\op \\args\n.purgem \\name\n.endm\n"
         ".endif\n\\next\n.endm\n.endm\n"
@@ -949,10 +926,6 @@ __asm__(".purgem quadHold\n.purgem quadIndex\n.purgem quadDepth\n"
         ".purgem quadPack\n.purgem quadOutput\n.purgem quadRadius\n"
         ".purgem quadPosition\n.purgem quadNext\n.purgem quadEnd\n"
         ".purgem quadTail\n.purgem quadFinish\n");
-END_QUAD_SLOTS;
-#undef SLOT
-#undef QUAD_SLOTS
-#undef END_QUAD_SLOTS
 
 /**
  * Scrolls the texture coordinates and fades a tunnel slice.
