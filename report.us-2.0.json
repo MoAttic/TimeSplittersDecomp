@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8176,
     "total_code": "978924",
-    "matched_code": "802924",
+    "matched_code": "806688",
     "complete_code": "264100",
-    "matched_code_percent": 82.0211,
+    "matched_code_percent": 82.4056,
     "complete_code_percent": 26.9786,
     "total_data": "789700",
     "matched_data": "461460",
@@ -13,8 +13,8 @@
     "matched_data_percent": 58.4348,
     "complete_data_percent": 58.4348,
     "total_functions": 2669,
-    "matched_functions": 2458,
-    "matched_functions_percent": 92.0944,
+    "matched_functions": 2462,
+    "matched_functions_percent": 92.2443,
     "total_units": 297,
     "complete_units": 227
   },
@@ -6388,9 +6388,9 @@
       "measures": {
         "fuzzy_match_percent": 99.5667,
         "total_code": "78464",
-        "matched_code": "71876",
+        "matched_code": "73168",
         "complete_code": "0",
-        "matched_code_percent": 91.6038,
+        "matched_code_percent": 93.2504,
         "complete_code_percent": 0.0,
         "total_data": "15304",
         "matched_data": "0",
@@ -6398,8 +6398,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 149,
-        "matched_functions": 142,
-        "matched_functions_percent": 95.302,
+        "matched_functions": 143,
+        "matched_functions_percent": 95.9732,
         "total_units": 1,
         "complete_units": 0
       },
@@ -6719,7 +6719,7 @@
         {
           "name": "weaponsPageDraw",
           "size": "1292",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2305752"
           }
@@ -10000,9 +10000,9 @@
       "measures": {
         "fuzzy_match_percent": 67.9264,
         "total_code": "39584",
-        "matched_code": "15676",
+        "matched_code": "16376",
         "complete_code": "0",
-        "matched_code_percent": 39.6019,
+        "matched_code_percent": 41.3703,
         "complete_code_percent": 0.0,
         "total_data": "860",
         "matched_data": "0",
@@ -10010,8 +10010,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 55,
-        "matched_functions": 44,
-        "matched_functions_percent": 80.0,
+        "matched_functions": 45,
+        "matched_functions_percent": 81.8182,
         "total_units": 1,
         "complete_units": 0
       },
@@ -10355,7 +10355,7 @@
         {
           "name": "relocateParts",
           "size": "700",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2501824"
           }
@@ -17556,9 +17556,9 @@
       "measures": {
         "fuzzy_match_percent": 99.749,
         "total_code": "81288",
-        "matched_code": "54624",
+        "matched_code": "56396",
         "complete_code": "0",
-        "matched_code_percent": 67.1981,
+        "matched_code_percent": 69.378,
         "complete_code_percent": 0.0,
         "total_data": "9344",
         "matched_data": "0",
@@ -17566,8 +17566,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 104,
-        "matched_functions": 90,
-        "matched_functions_percent": 86.5385,
+        "matched_functions": 92,
+        "matched_functions_percent": 88.4615,
         "total_units": 1,
         "complete_units": 0
       },
@@ -17871,7 +17871,7 @@
         {
           "name": "enemyCheckHealth",
           "size": "572",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2904384"
           }
@@ -18327,7 +18327,7 @@
         {
           "name": "enemyPreCalcEnemyRoutes",
           "size": "1200",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2937424"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 97.5368,
         "total_code": "843280",
-        "matched_code": "700124",
+        "matched_code": "703888",
         "complete_code": "186600",
-        "matched_code_percent": 83.0239,
+        "matched_code_percent": 83.4703,
         "complete_code_percent": 22.1279,
         "total_data": "776836",
         "matched_data": "453076",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 58.3232,
         "complete_data_percent": 58.3232,
         "total_functions": 1989,
-        "matched_functions": 1884,
-        "matched_functions_percent": 94.721,
+        "matched_functions": 1888,
+        "matched_functions_percent": 94.9221,
         "total_units": 138,
         "complete_units": 100
       }
