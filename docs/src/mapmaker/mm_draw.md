@@ -12,6 +12,27 @@ None.
 
 ## Functions
 
+### floatMul
+
+```c
+inline int floatMul(int a, int b);
+```
+
+Multiplies two 16.16 fixed point values through the 64 bit product.
+
+Behavior:
+
+- Pure.
+
+Parameters:
+
+- `a`: first factor
+- `b`: second factor
+
+Returns: the product shifted right by 16, cut to 32 bits
+
+Note: Despite the name no floating point is involved. It is inline so that this unit expands it; the compiler still emits the callable copy at the end of the unit.
+
 ### floatDiv
 
 ```c
@@ -72,8 +93,6 @@ Parameters:
 - `x2`: end X in map units
 - `y2`: end Y in map units
 - `col`: packed line colour
-
-Note: The window X origin is pinned to register $11 to keep the original code.
 
 ### mmFindBoundaries
 
@@ -203,8 +222,6 @@ Draws the cell grid behind the tiles and dims the ground outside the buildable a
 Behavior:
 
 - Draws a line every cell (0x200000) across the view, fainter as more cells are visible, and shades everything beyond 0x2800000 from the origin on each axis. The line alpha is the low byte of gv_gridintensity.value.
-
-Note: The window X origin of the vertical lines is pinned to register $6 to keep the original code.
 
 ### mmDrawRooms
 
@@ -338,27 +355,6 @@ Behavior:
 - Draws the 2D view and, with no menu page open, the level box, highlight popup and zoomed tile, mode title, budget bar and button pad. Stops after the 2D view while editflags has 0x4000 or 0x8 set.
 
 Note: The zoomed tile box sits at different rows in the EU build.
-
-### floatMul
-
-```c
-int floatMul(int a, int b);
-```
-
-Multiplies two 16.16 fixed point values through the 64 bit product.
-
-Behavior:
-
-- Pure apart from using the hi and lo registers.
-
-Parameters:
-
-- `a`: first factor
-- `b`: second factor
-
-Returns: the product shifted right by 16, cut to 32 bits
-
-Note: Despite the name no floating point is involved.
 
 ---
 

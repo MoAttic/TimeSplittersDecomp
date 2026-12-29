@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.3595,
+    "fuzzy_match_percent": 97.3734,
     "total_code": "978924",
-    "matched_code": "764804",
-    "complete_code": "219300",
-    "matched_code_percent": 78.127,
-    "complete_code_percent": 22.4021,
+    "matched_code": "786748",
+    "complete_code": "264100",
+    "matched_code_percent": 80.3686,
+    "complete_code_percent": 26.9786,
     "total_data": "789700",
-    "matched_data": "460124",
-    "complete_data": "460124",
-    "matched_data_percent": 58.2657,
-    "complete_data_percent": 58.2657,
+    "matched_data": "461460",
+    "complete_data": "461460",
+    "matched_data_percent": 58.4348,
+    "complete_data_percent": 58.4348,
     "total_functions": 2669,
-    "matched_functions": 2428,
-    "matched_functions_percent": 90.9704,
+    "matched_functions": 2448,
+    "matched_functions_percent": 91.7197,
     "total_units": 297,
-    "complete_units": 220
+    "complete_units": 227
   },
   "units": [
     {
@@ -1794,9 +1794,9 @@
       "measures": {
         "fuzzy_match_percent": 99.7793,
         "total_code": "12688",
-        "matched_code": "5904",
+        "matched_code": "9828",
         "complete_code": "0",
-        "matched_code_percent": 46.5322,
+        "matched_code_percent": 77.459,
         "complete_code_percent": 0.0,
         "total_data": "20",
         "matched_data": "0",
@@ -1804,8 +1804,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 15,
-        "matched_functions": 12,
-        "matched_functions_percent": 80.0,
+        "matched_functions": 13,
+        "matched_functions_percent": 86.6667,
         "total_units": 1,
         "complete_units": 0
       },
@@ -1925,7 +1925,7 @@
         {
           "name": "hitTestDistanceLineSegmentToLineSegmentSquared",
           "size": "3924",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2142632"
           }
@@ -5884,22 +5884,22 @@
     {
       "name": "front/menus.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.5138,
+        "fuzzy_match_percent": 100.0,
         "total_code": "4936",
-        "matched_code": "3784",
-        "complete_code": "0",
-        "matched_code_percent": 76.6613,
-        "complete_code_percent": 0.0,
+        "matched_code": "4936",
+        "complete_code": "4936",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "60",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "60",
+        "complete_data": "60",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 14,
-        "matched_functions": 13,
-        "matched_functions_percent": 92.8571,
+        "matched_functions": 14,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -5929,7 +5929,7 @@
         {
           "name": "drawMenuitem",
           "size": "1128",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2282032"
           }
@@ -6016,7 +6016,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -6388,9 +6388,9 @@
       "measures": {
         "fuzzy_match_percent": 99.5667,
         "total_code": "78464",
-        "matched_code": "68064",
+        "matched_code": "71876",
         "complete_code": "0",
-        "matched_code_percent": 86.7455,
+        "matched_code_percent": 91.6038,
         "complete_code_percent": 0.0,
         "total_data": "15304",
         "matched_data": "0",
@@ -6398,8 +6398,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 149,
-        "matched_functions": 141,
-        "matched_functions_percent": 94.6309,
+        "matched_functions": 142,
+        "matched_functions_percent": 95.302,
         "total_units": 1,
         "complete_units": 0
       },
@@ -7263,7 +7263,7 @@
         {
           "name": "statisticsPageDrawInfo",
           "size": "3812",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2346040"
           }
@@ -8368,22 +8368,22 @@
     {
       "name": "mapmaker/mm_draw.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.6777,
+        "fuzzy_match_percent": 100.0,
         "total_code": "9928",
-        "matched_code": "7996",
-        "complete_code": "0",
-        "matched_code_percent": 80.5399,
-        "complete_code_percent": 0.0,
+        "matched_code": "9928",
+        "complete_code": "9928",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "356",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "356",
+        "complete_data": "356",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 21,
-        "matched_functions": 16,
-        "matched_functions_percent": 76.1905,
+        "matched_functions": 21,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -8397,7 +8397,7 @@
         {
           "name": "mmDrawLine",
           "size": "220",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2397264"
           }
@@ -8445,7 +8445,7 @@
         {
           "name": "mmFindPlug",
           "size": "392",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2399872"
           }
@@ -8461,7 +8461,7 @@
         {
           "name": "mmDrawGrid",
           "size": "760",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2402064"
           }
@@ -8477,7 +8477,7 @@
         {
           "name": "mmDrawUsedObject",
           "size": "488",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2403328"
           }
@@ -8541,7 +8541,7 @@
         {
           "name": "floatMul",
           "size": "40",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2406776"
           }
@@ -8556,7 +8556,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -8894,9 +8894,9 @@
       "measures": {
         "fuzzy_match_percent": 99.4406,
         "total_code": "15016",
-        "matched_code": "12604",
+        "matched_code": "13256",
         "complete_code": "0",
-        "matched_code_percent": 83.9371,
+        "matched_code_percent": 88.2792,
         "complete_code_percent": 0.0,
         "total_data": "832",
         "matched_data": "0",
@@ -8904,8 +8904,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 39,
-        "matched_functions": 37,
-        "matched_functions_percent": 94.8718,
+        "matched_functions": 38,
+        "matched_functions_percent": 97.4359,
         "total_units": 1,
         "complete_units": 0
       },
@@ -9121,7 +9121,7 @@
         {
           "name": "drawSelectbrick",
           "size": "652",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2431968"
           }
@@ -12798,22 +12798,22 @@
     {
       "name": "player/player.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.8212,
+        "fuzzy_match_percent": 100.0,
         "total_code": "24608",
-        "matched_code": "20776",
-        "complete_code": "0",
-        "matched_code_percent": 84.4278,
-        "complete_code_percent": 0.0,
+        "matched_code": "24608",
+        "complete_code": "24608",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "636",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "636",
+        "complete_data": "636",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 27,
-        "matched_functions": 26,
-        "matched_functions_percent": 96.2963,
+        "matched_functions": 27,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -13003,7 +13003,7 @@
         {
           "name": "playerselectanim",
           "size": "3788",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2637664"
           }
@@ -13034,7 +13034,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -14020,22 +14020,22 @@
     {
       "name": "fx/imageproc.c.0",
       "measures": {
-        "fuzzy_match_percent": 98.9489,
+        "fuzzy_match_percent": 100.0,
         "total_code": "2664",
-        "matched_code": "2192",
-        "complete_code": "0",
-        "matched_code_percent": 82.2823,
-        "complete_code_percent": 0.0,
+        "matched_code": "2664",
+        "complete_code": "2664",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "96",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "96",
+        "complete_data": "96",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 12,
-        "matched_functions": 11,
-        "matched_functions_percent": 91.6667,
+        "matched_functions": 12,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -14129,14 +14129,14 @@
         {
           "name": "ipGfx",
           "size": "444",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2713208"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -15826,9 +15826,9 @@
       "measures": {
         "fuzzy_match_percent": 99.4862,
         "total_code": "12456",
-        "matched_code": "7480",
+        "matched_code": "9884",
         "complete_code": "0",
-        "matched_code_percent": 60.0514,
+        "matched_code_percent": 79.3513,
         "complete_code_percent": 0.0,
         "total_data": "2148",
         "matched_data": "0",
@@ -15836,8 +15836,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 21,
-        "matched_functions_percent": 77.7778,
+        "matched_functions": 23,
+        "matched_functions_percent": 85.1852,
         "total_units": 1,
         "complete_units": 0
       },
@@ -16005,7 +16005,7 @@
         {
           "name": "hudAmmoGfx",
           "size": "632",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2825248"
           }
@@ -16021,7 +16021,7 @@
         {
           "name": "hudRadarGfx",
           "size": "1772",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2826840"
           }
@@ -21658,9 +21658,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6255,
         "total_code": "2136",
-        "matched_code": "916",
+        "matched_code": "2016",
         "complete_code": "0",
-        "matched_code_percent": 42.8839,
+        "matched_code_percent": 94.382,
         "complete_code_percent": 0.0,
         "total_data": "4",
         "matched_data": "0",
@@ -21668,8 +21668,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 11,
-        "matched_functions": 6,
-        "matched_functions_percent": 54.5455,
+        "matched_functions": 10,
+        "matched_functions_percent": 90.9091,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21693,7 +21693,7 @@
         {
           "name": "sceFsInit",
           "size": "232",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962456"
           }
@@ -21709,7 +21709,7 @@
         {
           "name": "sceOpen",
           "size": "344",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962704"
           }
@@ -21733,7 +21733,7 @@
         {
           "name": "fs_read_intr",
           "size": "144",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2963456"
           }
@@ -21749,7 +21749,7 @@
         {
           "name": "sceWrite",
           "size": "380",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2963904"
           }
@@ -23556,33 +23556,33 @@
       "measures": {
         "fuzzy_match_percent": 100.0,
         "total_code": "1072",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "1072",
+        "complete_code": "1072",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "56",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "56",
+        "complete_data": "56",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "__ieee754_acosf",
           "size": "1072",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2988056"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -23592,35 +23592,35 @@
     {
       "name": "lib/newlib/libm/math/ef_asin.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.569,
+        "fuzzy_match_percent": 100.0,
         "total_code": "928",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "928",
+        "complete_code": "928",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "60",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "60",
+        "complete_data": "60",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "__ieee754_asinf",
           "size": "924",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2989128"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -23896,35 +23896,35 @@
     {
       "name": "lib/newlib/libm/math/kf_tan.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.3976,
+        "fuzzy_match_percent": 100.0,
         "total_code": "664",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "664",
+        "complete_code": "664",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "72",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "72",
+        "complete_data": "72",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "__kernel_tanf",
           "size": "660",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2997288"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -30233,44 +30233,44 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.006,
+        "fuzzy_match_percent": 97.0212,
         "total_code": "843280",
-        "matched_code": "665768",
-        "complete_code": "144464",
-        "matched_code_percent": 78.9498,
-        "complete_code_percent": 17.1312,
+        "matched_code": "683948",
+        "complete_code": "186600",
+        "matched_code_percent": 81.1057,
+        "complete_code_percent": 22.1279,
         "total_data": "776836",
-        "matched_data": "451928",
-        "complete_data": "451928",
-        "matched_data_percent": 58.1755,
-        "complete_data_percent": 58.1755,
+        "matched_data": "453076",
+        "complete_data": "453076",
+        "matched_data_percent": 58.3232,
+        "complete_data_percent": 58.3232,
         "total_functions": 1989,
-        "matched_functions": 1861,
-        "matched_functions_percent": 93.5646,
+        "matched_functions": 1874,
+        "matched_functions_percent": 94.2182,
         "total_units": 138,
-        "complete_units": 96
+        "complete_units": 100
       }
     },
     {
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.5577,
+        "fuzzy_match_percent": 99.5636,
         "total_code": "135644",
-        "matched_code": "99036",
-        "complete_code": "74836",
-        "matched_code_percent": 73.0117,
-        "complete_code_percent": 55.1709,
+        "matched_code": "102800",
+        "complete_code": "77500",
+        "matched_code_percent": 75.7866,
+        "complete_code_percent": 57.1349,
         "total_data": "12864",
-        "matched_data": "8196",
-        "complete_data": "8196",
-        "matched_data_percent": 63.7127,
-        "complete_data_percent": 63.7127,
+        "matched_data": "8384",
+        "complete_data": "8384",
+        "matched_data_percent": 65.1741,
+        "complete_data_percent": 65.1741,
         "total_functions": 680,
-        "matched_functions": 567,
-        "matched_functions_percent": 83.3824,
+        "matched_functions": 574,
+        "matched_functions_percent": 84.4118,
         "total_units": 159,
-        "complete_units": 124
+        "complete_units": 127
       }
     }
   ]

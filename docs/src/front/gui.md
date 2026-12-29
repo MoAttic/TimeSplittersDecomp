@@ -138,10 +138,8 @@ Returns: Texture height in pixels. `guiDrawImage` draws it at half this height.
 ### guiDrawImage
 
 ```c
-void guiDrawImage(int idx, float x, float y, unsigned int col);
+void guiDrawImage(float x, float y, int idx, unsigned int col);
 ```
-
-Pointer hazard: Some callers declare this with `col` ahead of `x` and `y`. It works only because floats and integers travel in separate registers.
 
 Draws one of the menu images, such as an arrow, marker or cursor.
 
@@ -151,9 +149,9 @@ Behavior:
 
 Parameters:
 
-- `idx`: Image index, 0 to 36, loaded on the current level.
 - `x`: Left edge in screen pixels.
 - `y`: Top edge in screen pixels.
+- `idx`: Image index, 0 to 36, loaded on the current level.
 - `col`: Packed color that modulates the texture.
 
 ### hsv2col

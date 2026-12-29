@@ -237,7 +237,7 @@ Parameters:
 ### specialfxBlastRadius
 
 ```c
-void specialfxBlastRadius(const float *position, float time, float start, float duration, float height);
+void specialfxBlastRadius(float time, const float *position, float start, float duration, float height);
 ```
 
 Draws an expanding ground ring.
