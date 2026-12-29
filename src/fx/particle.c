@@ -872,12 +872,6 @@ PGroup *particleNewTracer(int owner, float *pos, float *vec, int mask)
     return g;
 }
 /**
- * Float constants of glassSetQuad, which its assembly body loads at fixed offsets from the global
- * pointer. Their order and count MUST NOT change.
- */
-float glassSetQuadLiterals[] __attribute__((section(".lit4"))) = { 0.01f, 0.1f, 0.1f, 0.1f, 0.35f, 0.2f };
-
-/**
  * Creates a trail group that emits particles behind a moving point.
  * @behavior Takes a type 6 slot with no particles. particleTrailTick emits them at the origin, which the owner moves
  * with particleUpdatePos.
@@ -1034,14 +1028,144 @@ PGroup *particleNewStream(int owner, int index, float *pos, int flag, float heig
     g->groundHeight = height;
     return g;
 }
-__asm__(".include \"asm/fn/glassSetQuad.s\"");
-
 float sqrtf(float);
+void matrixTrans(float *m, float x, float y, float z);
 
+#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
+/* Component k of the pane at the pane coordinates m, less what corner d misses of the parallelogram. */
+#define PANE_POINT(k, m) \
+    (a[k] + du[k] * m[0] + dv[k] * m[1] \
+     - ((c[k] + du[k] - d[k]) * m[1] + (b[k] + dv[k] - d[k]) * m[0]))
+#define PANE_VERTEX(out, m) \
+    out[0] = PANE_POINT(0, m); \
+    out[1] = PANE_POINT(1, m); \
+    out[2] = PANE_POINT(2, m)
+#define SHARD_NUDGE(out, m) \
+    out[0] = m[0] + offset[0] * 0.01f; \
+    out[1] = m[1] + offset[1] * 0.01f
+#define SHARD_VERTEX(n, p) \
+    xyz->v[i][n][0] = p[0] - centre[0]; \
+    xyz->v[i][n][1] = p[1] - centre[1]; \
+    xyz->v[i][n][2] = p[2] - centre[2]; \
+    xyz->v[i][n][3] = 1.0f
+/* Blend texture component k of the four corners. */
+#define SHARD_BLEND(n, k, m) \
+    left = a[k + 3] * (1.0f - m[0]) + b[k + 3] * m[0]; \
+    right = c[k + 3] * (1.0f - m[0]) + d[k + 3] * m[0]; \
+    st->v[i][n][k] = left * (1.0f - m[1]) + right * m[1]
+#define SHARD_TEXTURE(n, m) \
+    SHARD_BLEND(n, 0, m); \
+    SHARD_BLEND(n, 1, m); \
+    SHARD_BLEND(n, 2, m); \
+    st->v[i][n][3] = 1.0f
+#define SHARD_FLAT_TEXTURE(n, m) \
+    st->v[i][n][0] = a[3] + across[0] * m[0] + down[0] * m[1]; \
+    st->v[i][n][1] = a[4] + across[1] * m[0] + down[1] * m[1]; \
+    st->v[i][n][2] = 1.0f; \
+    st->v[i][n][3] = 1.0f
+#define SHARD_CLEAR(field) \
+    data->field[i][0] = 0; \
+    data->field[i][1] = 0; \
+    data->field[i][2] = 0
+/**
+ * Fills one shard of a breaking pane: its corners, texture coordinates and motion.
+ * @behavior Places the corners around the centre of the first three, writes the centre as the shard's matrix and sends
+ * the shard along the impact with a speed that falls with the distance from the hit. Texture coordinates blend all four
+ * pane corners when the data mode is set, else only the edges from corner a.
+ * @param matrix Matrices of the group, one per shard.
+ * @param xyz Corner positions relative to the shard centre.
+ * @param st Texture coordinates of the corners.
+ * @param data Motion, colour and mode of the group.
+ * @param i Shard number, 0 to 79.
+ * @param a First pane corner: x, y, z and three texture components. b, c and d are the other corners.
+ * @param du Edge from corner a to corner b.
+ * @param dv Edge from corner a to corner c.
+ * @param p First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
+ * @param hit Impact point in pane coordinates.
+ * @param dir Impact direction, length 1.
+ * @param offset Direction of the wedge in pane coordinates. The corners move along it by a hundredth.
+ * @param delay Nonzero lets one shard in eight hang for 0.5 to 0.7 seconds with no motion.
+ * @param flags Bit 0x200 turns the delay off.
+ * @param speed Shard speed in world units per second.
+ */
 void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData *data,
                   int i, float *a, float *b, float *c, float *d, float *du, float *dv,
                   float *p, float *q, float *r, float *s, float *hit, float *dir,
-                  float *offset, int delay, int flags, float speed);
+                  float *offset, int delay, int flags, float speed)
+{
+    float middle[2], pp[2], qq[2], rr[2], ss[2];
+    float first[3], second[3], third[3], fourth[3], centre[3];
+    float across[2], down[2], away[2], tilt[2];
+    float ratio, near, force, turn, left, right;
+
+    middle[0] = (p[0] + q[0] + r[0]) / 3.0f;
+    middle[1] = (p[1] + q[1] + r[1]) / 3.0f;
+    SHARD_NUDGE(pp, p);
+    SHARD_NUDGE(qq, q);
+    SHARD_NUDGE(rr, r);
+    SHARD_NUDGE(ss, s);
+    PANE_VERTEX(centre, middle);
+    matrixTrans(matrix[i], centre[0], centre[1], centre[2]);
+    PANE_VERTEX(first, pp);
+    PANE_VERTEX(second, qq);
+    PANE_VERTEX(third, rr);
+    PANE_VERTEX(fourth, ss);
+    SHARD_VERTEX(0, first);
+    SHARD_VERTEX(1, second);
+    SHARD_VERTEX(2, third);
+    SHARD_VERTEX(3, fourth);
+    if (data->mode) {
+        SHARD_TEXTURE(0, p);
+        SHARD_TEXTURE(1, q);
+        SHARD_TEXTURE(2, r);
+        SHARD_TEXTURE(3, s);
+    } else {
+        across[0] = b[3] - a[3];
+        across[1] = b[4] - a[4];
+        down[0] = c[3] - a[3];
+        down[1] = c[4] - a[4];
+        SHARD_FLAT_TEXTURE(0, p);
+        SHARD_FLAT_TEXTURE(1, q);
+        SHARD_FLAT_TEXTURE(2, r);
+        SHARD_FLAT_TEXTURE(3, s);
+    }
+    away[0] = middle[0] - hit[0];
+    away[1] = middle[1] - hit[1];
+    ratio = sqrtf(away[0] * away[0] + away[1] * away[1]) / sqrtf(2.0f);
+    near = (1.0f - ratio) * (1.0f - ratio) * (1.0f - ratio);
+    force = near * 14.0f * speed;
+    data->velocity[i][0] = dir[0] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    data->velocity[i][1] = dir[1] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    data->velocity[i][2] = dir[2] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    SHARD_CLEAR(rotation);
+    data->age[i] = -(ratio * 0.35f);
+    tilt[0] = 1.0f - away[0];
+    if (away[0] < 0)
+        tilt[0] = -1.0f - away[0];
+    tilt[1] = 1.0f - away[1];
+    if (away[1] < 0)
+        tilt[1] = -1.0f - away[1];
+    turn = speed * 18.0f * near;
+    tilt[0] *= turn;
+    tilt[1] *= turn;
+    data->spin[i][0] = tilt[1] * dir[1] + tilt[1] * dir[2];
+    data->spin[i][1] = tilt[0] * dir[0] + tilt[0] * dir[2];
+    data->spin[i][2] = tilt[1] * dir[0] + tilt[0] * dir[1];
+    if (delay && !(flags & 0x200) && !(newrnd() & 7)) {
+        data->age[i] = -(GLASS_RANDOM * 0.2f + 0.5f);
+        SHARD_CLEAR(velocity);
+        SHARD_CLEAR(rotation);
+        SHARD_CLEAR(spin);
+    }
+}
+#undef PANE_POINT
+#undef PANE_VERTEX
+#undef SHARD_NUDGE
+#undef SHARD_VERTEX
+#undef SHARD_BLEND
+#undef SHARD_TEXTURE
+#undef SHARD_FLAT_TEXTURE
+#undef SHARD_CLEAR
 
 double atan2(double, double);
 
@@ -1054,7 +1178,6 @@ double atan2(double, double);
 #define GLASS_MAX(x,y) ((x) > (y) ? (x) : (y))
 #define GLASS_LOW(k) (GLASS_MIN(a[k], GLASS_MIN(b[k], GLASS_MIN(c[k], d[k]))) - ((k) == 1 ? 6 : 3))
 #define GLASS_HIGH(k) (GLASS_MAX(a[k], GLASS_MAX(b[k], GLASS_MAX(c[k], d[k]))) + 3)
-#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
 #define GLASS_JITTER(n,k) \
     edge[n][k] = hit[k] + (GLASS_RANDOM - 0.5f) * 0.1f; \
     if (edge[n][k] <= 0 || edge[n][k] >= 1) edge[n][k] = hit[k]

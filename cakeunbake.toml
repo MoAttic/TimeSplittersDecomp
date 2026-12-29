@@ -12,7 +12,8 @@ build = "build"
 
 [toolchain]
 family = "ee-gcc"
-cc = ["toolchain/wibo","toolchain/ee-gcc/bin/ee-gcc.exe"]
+release = "2.9-ee-991111-01"
+cc = ["toolchain/ee-gcc/bin/ee-gcc"]
 cflags = ["-O2", "-G8"]
 as = ["mips-linux-gnu-as"]
 

@@ -284,7 +284,6 @@ void ipGfx(void)
         ipMotionBlur((unsigned char)ipblur[*currentplayer]);
     if (ipfisheye[*currentplayer]) {
         float a, b;
-        __asm__("" : : : "$16");
         a = sinf(gameframe * 3.14159265f / 180.0f);
         b = sinf(gameframe * 0.5f * 3.14159265f / 180.0f);
         ipFishEye(a, fabs(b));

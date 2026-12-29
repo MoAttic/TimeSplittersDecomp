@@ -21,10 +21,22 @@ void mmDrawLasso(void);
 void mmDrawLine(int x1, int y1, int x2, int y2, int col);
 void mmDrawUsedObject(void);
 
-#define FMUL(a, b) ((int)(((s64)(a) * (b)) >> 16))
 #define FDIV(a, b) (((( (a) < 0 ? -(a) : (a) ) >> 14) >= ( (b) < 0 ? -(b) : (b) )) ? (((a) ^ (b)) < 0 ? (int)0x80000000U : 0x7fffffff) : (int)(((s64)(a) << 16) / (s64)(b)))
 
 void mmFindBoundaries(void);
+
+/**
+ * Multiplies two 16.16 fixed point values through the 64 bit product.
+ * @behavior Pure.
+ * @param a first factor
+ * @param b second factor
+ * @return the product shifted right by 16, cut to 32 bits
+ * @note Despite the name no floating point is involved. It is inline so that this unit expands it; the compiler still
+ *     emits the callable copy at the end of the unit.
+ */
+inline int floatMul(int a, int b) {
+    return (int)(((s64)a * b) >> 16);
+}
 
 /**
  * Divides two 16.16 fixed point values without letting the quotient overflow.
@@ -105,10 +117,10 @@ int cursor_savepos[2] VIEW_SECTION = {0};
  * @param col packed RGBA fill colour
  */
 void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
-    dlFillRectangleFloat(col, (float)w_x + (float)FMUL(x1 - m_x, scale_mtowx) * (1.0f / 65536.0f),
-                         (float)w_y + (float)FMUL(y1 - m_y, scale_mtowy) * (1.0f / 65536.0f),
-                         (float)w_x + (float)FMUL(x2 - m_x, scale_mtowx) * (1.0f / 65536.0f),
-                         (float)w_y + (float)FMUL(y2 - m_y, scale_mtowy) * (1.0f / 65536.0f));
+    dlFillRectangleFloat(col, (float)w_x + (float)floatMul(x1 - m_x, scale_mtowx) * (1.0f / 65536.0f),
+                         (float)w_y + (float)floatMul(y1 - m_y, scale_mtowy) * (1.0f / 65536.0f),
+                         (float)w_x + (float)floatMul(x2 - m_x, scale_mtowx) * (1.0f / 65536.0f),
+                         (float)w_y + (float)floatMul(y2 - m_y, scale_mtowy) * (1.0f / 65536.0f));
 }
 
 /**
@@ -120,14 +132,13 @@ void mmDrawRect(int x1, int y1, int x2, int y2, int col) {
  * @param x2 end X in map units
  * @param y2 end Y in map units
  * @param col packed line colour
- * @note The window X origin is pinned to register $11 to keep the original code.
  */
 void mmDrawLine(int x1, int y1, int x2, int y2, int col) {
-    register int x __asm__("$11") = w_x;
-    dlDrawLine(x + (FMUL(x1 - m_x, scale_mtowx) >> 16),
-               w_y + (FMUL(y1 - m_y, scale_mtowy) >> 16),
-               x + (FMUL(x2 - m_x, scale_mtowx) >> 16),
-               w_y + (FMUL(y2 - m_y, scale_mtowy) >> 16), col);
+    int x = w_x;
+    dlDrawLine(x + (floatMul(x1 - m_x, scale_mtowx) >> 16),
+               w_y + (floatMul(y1 - m_y, scale_mtowy) >> 16),
+               x + (floatMul(x2 - m_x, scale_mtowx) >> 16),
+               w_y + (floatMul(y2 - m_y, scale_mtowy) >> 16), col);
 }
 
 /**
@@ -168,7 +179,7 @@ void mmFindBoundaries(void) {
 void mmCenterMap(void) {
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, floatDiv(w_h << 17, w_w << 16));
+    m_h = floatMul(m_w, floatDiv(w_h << 17, w_w << 16));
     m_x = ((min_x + max_x) / 2) - (m_w / 2);
     m_y = ((min_y + max_y) / 2) - (m_h / 2);
     m_x2 = m_x + m_w;
@@ -191,7 +202,7 @@ void mmInitView(void) {
     w_h = ((MmWindow *)&window)->h;
     mmFindBoundaries();
     m_w = 0x2000000;
-    m_h = FMUL(m_w, floatDiv(w_h << 17, w_w << 16));
+    m_h = floatMul(m_w, floatDiv(w_h << 17, w_w << 16));
     m_x = -(m_w / 2);
     m_y = -(m_h / 2);
     m_x2 = m_x + m_w;
@@ -257,7 +268,7 @@ void mmDrawItems(FbObj *o) {
         }
         x = o->x + (int)(v[0] * 419430.0f) + dx;
         y = o->z + (int)(v[2] * 419430.0f) + dz;
-        guiDrawImage(((MmWindow *)&window)->x0 + (w_x + (FMUL(x - m_x, scale_mtowx) >> 16)) - 2, ((MmWindow *)&window)->y0 + (w_y + (FMUL(y - m_y, scale_mtowy) >> 16)) - 1, 14, colour);
+        guiDrawImage(((MmWindow *)&window)->x0 + (w_x + (floatMul(x - m_x, scale_mtowx) >> 16)) - 2, ((MmWindow *)&window)->y0 + (w_y + (floatMul(y - m_y, scale_mtowy) >> 16)) - 1, 14, colour);
     }
 }
 
@@ -280,13 +291,13 @@ TileDoor *mmFindPlug(FbObj *o, TileDoor *src, int x, int z, int level) {
     int ox, oz, ol;
     if (editflags & 16) {
         register int xscale = scale_wtomx;
-        register int zscale __asm__("$7") = scale_wtomy;
+        int zscale = scale_wtomy;
         int sx = ((MmDrawFront *)front)->cursorx - w_x;
         int sz = ((MmDrawFront *)front)->cursory - w_y;
         int dx = sx << 16;
         int dz = sz << 16;
-        int ax = FMUL(dx, xscale);
-        int az = FMUL(dz, zscale);
+        int ax = floatMul(dx, xscale);
+        int az = floatMul(dz, zscale);
         int cx = m_x + ax + 0x100000;
         int cz = m_y + az + 0x100000;
         ox = (o->x + cx) >> 21;
@@ -457,7 +468,6 @@ void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
  * @behavior Draws a line every cell (0x200000) across the view, fainter as more cells are visible,
  *     and shades everything beyond 0x2800000 from the origin on each axis. The line alpha is the low
  *     byte of gv_gridintensity.value.
- * @note The window X origin of the vertical lines is pinned to register $6 to keep the original code.
  */
 void mmDrawGrid(void) {
     int x = m_x, y;
@@ -474,9 +484,9 @@ void mmDrawGrid(void) {
     intensity = (((~(((nx * w_h + ny * w_w - ny * nx) << 8) / (w_w * w_h))) & 255U) >> 1) << 16;
     col = intensity | (u8)gv_gridintensity.value;
     for (i = x; i < right; i += 0x200000) {
-        register int wx __asm__("$6") = w_x;
-        int sx = wx + (FMUL(i - m_x, scale_mtowx) >> 16);
-        dlFillRectangle(sx, w_y, sx + 1, w_y + (FMUL(m_y + m_h - m_y, scale_mtowy) >> 16), col);
+        int wx = w_x;
+        int sx = wx + (floatMul(i - m_x, scale_mtowx) >> 16);
+        dlFillRectangle(sx, w_y, sx + 1, w_y + (floatMul(m_y + m_h - m_y, scale_mtowy) >> 16), col);
     }
     for (i = y; i < bottom; i += 0x200000)
         mmDrawLine(m_x, i, m_x + m_w, i, col);
@@ -538,11 +548,11 @@ void mmDrawRooms(void) {
 void mmDrawUsedObject(void) {
     int col = (editflags & 0x400004) == 4 ? 2 : 3;
     if (((FbObj *)usedobj)) {
-        register int xs __asm__("$8") = scale_wtomx;
-        register int wx __asm__("$6") = w_x;
+        int xs = scale_wtomx;
+        int wx = w_x;
         FbObj *o;
-        int cx = m_x + FMUL((((MmDrawFront *)front)->cursorx - wx) << 16, xs) + 0x100000;
-        int cz = m_y + FMUL((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
+        int cx = m_x + floatMul((((MmDrawFront *)front)->cursorx - wx) << 16, xs) + 0x100000;
+        int cz = m_y + floatMul((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy) + 0x100000;
         for (o = ((FbObj *)usedobj); o; o = o->next) {
             FbObj copy = *o;
             int type = o->type;
@@ -618,8 +628,8 @@ void mmDrawPad(int x, int y) {
  */
 void mmDrawLasso(void) {
     u32 col = 0x7f7f0000 | flashalpha;
-    int x2 = m_x + FMUL((((MmDrawFront *)front)->cursorx - w_x) << 16, scale_wtomx);
-    int y2 = m_y + FMUL((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy);
+    int x2 = m_x + floatMul((((MmDrawFront *)front)->cursorx - w_x) << 16, scale_wtomx);
+    int y2 = m_y + floatMul((((MmDrawFront *)front)->cursory - w_y) << 16, scale_wtomy);
     mmDrawLine(lasso_x, lasso_y, x2, lasso_y, col);
     mmDrawLine(lasso_x, lasso_y, lasso_x, y2, col);
     mmDrawLine(x2, lasso_y, x2, y2, col);
@@ -841,18 +851,3 @@ end:
 
 #undef MODE_TEXT
 #undef PHASE_TEXT
-
-/**
- * Multiplies two 16.16 fixed point values through the 64 bit product.
- * @behavior Pure apart from using the hi and lo registers.
- * @param a first factor
- * @param b second factor
- * @return the product shifted right by 16, cut to 32 bits
- * @note Despite the name no floating point is involved.
- */
-int floatMul(int a, int b) {
-    register unsigned lo __asm__("$6");
-    int hi;
-    __asm__("mult %2,%3" : "=l"(lo), "=h"(hi) : "r"(a), "r"(b));
-    return (int)((((unsigned long long)(unsigned)hi << 32) | lo) >> 16);
-}

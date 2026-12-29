@@ -36,7 +36,7 @@ CAKEUNBAKE ?= cakeunbake
 # make's own defaults (as, ld, cc) name the host tools, so a default is replaced.
 AS := $(if $(filter default,$(origin AS)),mips-linux-gnu-as,$(AS))
 LD := $(if $(filter default,$(origin LD)),mips-linux-gnu-ld,$(LD))
-CC := $(if $(filter default,$(origin CC)),toolchain/wibo toolchain/ee-gcc/bin/ee-gcc.exe,$(CC))
+CC := $(if $(filter default,$(origin CC)),toolchain/ee-gcc/bin/ee-gcc,$(CC))
 OBJDUMP ?= mips-linux-gnu-objdump
 export OBJDUMP AS
 ASFLAGS := -EL -march=r5900 -mabi=eabi -mno-pdr -G0 --no-pad-sections
@@ -106,7 +106,7 @@ $(POWER_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) -G0 -fno-builtin
 ABSOLUTE_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,$(addsuffix .c.0.o,e_atan2 ef_asin ef_atan2 ef_rem_pio2 kf_tan s_atan sf_atan wf_acos wf_asin))
 $(ABSOLUTE_OBJS): private CFLAGS := $(CFLAGS) -fno-builtin
 
-# The SDK units that cakeunbake.toml pins to the earlier compiler release. It is a Linux program and needs no wibo.
+# The SDK units that cakeunbake.toml pins to the earlier compiler release.
 SDK_CC := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["sdk"]["cc"]))')
 SDK_UNITS := $(shell $(PYTHON) -c 'import sys,tomllib;sys.path.insert(0,"tools");import project;print(" ".join(project.sdk_units(project.load("."))))')
 ifneq ($(.SHELLSTATUS),0)
