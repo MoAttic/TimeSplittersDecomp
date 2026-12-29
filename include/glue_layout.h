@@ -33,8 +33,6 @@ struct stat {
 	long ctime;
 	/** Third spare word. */
 	long spare3;
-	/** Preferred block size. */
-	long blksize;
 	/** Block count; fstat stores 0. */
 	long long blocks;
 };
