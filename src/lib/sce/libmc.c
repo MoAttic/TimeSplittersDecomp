@@ -296,18 +296,12 @@ struct read_edges {
 	char first[64], last[64];
 };
 
-/* As in fs_read_intr, the first branch also loads the second size. */
-__asm__(".macro nop\n.endm");
-
 /**
  * Completes a card read by storing its unaligned edge bytes.
  * @behavior SIF RPC end callback. Reads the block through its uncached address
  *   and copies each piece whose size is nonzero.
  * @param arg the struct read_edges block in sifParamNext
  * @hazard The sizes are not checked against the 64 byte pieces of the block.
- * @note The assembler nop macro remains: it drops the padding after the first
- *   branch so that the delay slot holds the second size load, as in the
- *   program.
  */
 void mceIntrReadFixAlign(void *arg)
 {
@@ -326,8 +320,6 @@ void mceIntrReadFixAlign(void *arg)
 			*dst++ = edges->last[i];
 	}
 }
-
-__asm__(".purgem nop");
 
 /**
  * Reads from a memory card file.
@@ -363,6 +355,7 @@ int sceMcRead(int fd, void *buffer, int size)
 	return result;
 }
 
+/* Keep the upper halves of the three shared addresses across the RPC. */
 /**
  * Writes to a memory card file.
  * @behavior Sends memory card RPC function 6 without waiting; the result MUST
@@ -411,6 +404,8 @@ int sceMcWrite(int fd, const char *buffer, int size)
 }
 
 
+/* Form the command address while saving its callee-saved register. */
+/* Keep the high half of the RPC client address for subsequent checks. */
 /**
  * Waits for or polls the pending memory card command.
  * @behavior With wait 0 it blocks until the RPC ends; any other value polls
@@ -467,6 +462,8 @@ void mceGetInfoApdx(void *arg)
 		*formAddr = info[36];
 }
 
+/* The EE forms high halves in caller registers while it saves the
+   registers that hold them across cache and RPC calls. */
 /**
  * Asks for the type, free space and format state of a card.
  * @behavior Sends memory card RPC function 1 without waiting; the result MUST

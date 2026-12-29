@@ -286,43 +286,22 @@ callback sceCdCallback(callback func)
  *   semaphore and wake the callback thread, or clear the busy flag when no
  *   callback is set. While Init_seq is set, function 11 only clears the state.
  * @param arg word holding the finished function number
- * @note Not hardware code. The assembly keeps a copy of an address high half in a second
- *   register. Plain C from ee-gcc 2.9 folds that copy away, so it did not match.
  */
 void cd_callback(void *arg)
 {
-	unsigned int high;
-	unsigned int tmp;
-	register int number __asm__("$2");
-	int *target;
-	int init;
-	register int *seq __asm__("$4");
-
-	__asm__("lui %0,%%hi(sceCdCbfunc_num)" : "=r"(tmp));
-	__asm__("lui %0,%%hi(sceCdCbfunc_number)" : "=r"(target));
-	high = tmp;
-	__asm__("" : "+r"(high));
-	number = *(int *)arg;
-	__asm__("lui %0,%%hi(Init_seq)" : "=r"(seq) : "r"(number));
-	__asm__ volatile("sw %0,%%lo(sceCdCbfunc_num)(%1)" : : "r"(number), "r"(tmp) : "memory");
-	__asm__ volatile("lw %0,%%lo(sceCdCbfunc_num)(%1)" : "=r"(number) : "r"(tmp) : "memory");
-	__asm__ volatile("sw %0,%%lo(sceCdCbfunc_number)(%1)" : : "r"(number), "r"(target) : "memory");
-	__asm__ volatile("lw %0,%%lo(Init_seq)(%1)" : "=r"(init) : "r"(seq) : "memory");
-	if (init) {
-		__asm__ volatile("lw %0,%%lo(sceCdCbfunc_num)(%1)" : "=r"(init) : "r"(high) : "memory");
-		if (init != 11)
-			goto signal;
-		__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
+	sceCdCbfunc_num = *(int *)arg;
+	sceCdCbfunc_number = sceCdCbfunc_num;
+	if (Init_seq && sceCdCbfunc_num == 11) {
+		sceCdCbfunc_num = 0;
 		c_cb_sem = 0;
 		return;
 	}
-signal:
 	iSignalSema(ncmd_semid);
 	if (cb_thid && sceCdCbfunc)
 		iSignalSema(cb_semid);
 	else
 		c_cb_sem = 0;
-	__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(high) : "memory");
+	sceCdCbfunc_num = 0;
 }
 
 /**
@@ -331,74 +310,22 @@ signal:
  * @behavior Waits on the callback semaphore, calls the user callback with the function
  *   number, runs PowerOffCB for function 11 and clears the busy flag.
  * @bug cdvd_exit asks the thread to stop with -1, but the loop exits only on 1.
- * @note Not hardware code. The assembly keeps address high halves in chosen registers across
- *   the loop. The plain C loop tried did not match.
  */
 void _Cdvd_cbLoop(void)
 {
-	int exitCommand;
-	register int debugPage __asm__("$23");
-	int textPage;
-	int logPage;
-	register int powerCommand __asm__("$20");
-	int busyPage;
-	register int numberPage __asm__("$18");
-	unsigned int page;
-
-	exitCommand = 1;
-	__asm__("lui %0,%%hi(CD_debug)" : "=r"(debugPage));
-	__asm__("lui %0,%%hi(callbackText)" : "=r"(textPage));
-	__asm__("lui %0,%%hi(sceCdCbfunc)" : "=r"(logPage));
-	powerCommand = 11;
-	__asm__("lui %0,%%hi(c_cb_sem)" : "=r"(busyPage));
-	__asm__("lui %0,%%hi(sceCdCbfunc_number)" : "=r"(numberPage));
-	__asm__ volatile("lui %0,%%hi(cb_semid)" : "=r"(page));
 	for (;;) {
-		callback func;
-		unsigned int funcPage;
-		unsigned int argPage;
-		int sem;
-		int command;
-		int arg;
-		register int number __asm__("$2");
-
-		__asm__("lw %0,%%lo(cb_semid)(%1)" : "=r"(sem) : "r"(page) : "memory");
-		__asm__ volatile("lui %0,%%hi(sceCdCbfunc)" : "=r"(funcPage));
-		__asm__ volatile("lui %0,%%hi(sceCdCbfunc_number)" : "=r"(argPage));
-		WaitSema(sem);
-		__asm__ volatile("lui %0,%%hi(sceCdCbfunc_num)" : "=r"(page));
-		__asm__("lw %0,%%lo(sceCdCbfunc_num)(%1)" : "=r"(command) : "r"(page) : "memory");
-		__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(number) : "r"(debugPage) : "memory");
-		if (command == exitCommand) {
-			__asm__ volatile("sw $0,%%lo(c_cb_sem)(%0)" : : "r"(busyPage) : "memory");
-			/* Complete the semaphore store before issuing the exit call. */
-			__asm__ volatile("1:");
+		WaitSema(cb_semid);
+		if (sceCdCbfunc_num == 1) {
+			c_cb_sem = 0;
 			ExitThread();
-			__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(number) : "r"(debugPage) : "memory");
 		}
-		if (number > 0) {
-			int value;
-			register const char *format __asm__("$4");
-			register callback logged __asm__("$5");
-
-			__asm__("addiu %0,%1,%%lo(callbackText)" : "=r"(format) : "r"(textPage));
-			__asm__("lw %0,%%lo(sceCdCbfunc)(%1)" : "=r"(logged) : "r"(logPage) : "memory");
-			__asm__("lw %0,%%lo(sceCdCbfunc_number)(%1)" : "=r"(value) : "r"(numberPage) : "memory");
-			printf(format, logged, value);
-		}
-		__asm__("lw %0,%%lo(sceCdCbfunc)(%1)" : "=r"(func) : "r"(funcPage) : "memory");
-		if (func) {
-			__asm__("lw %0,%%lo(sceCdCbfunc_number)(%1)" : "=r"(number) : "r"(numberPage) : "memory");
-			if (number) {
-				__asm__("lw %0,%%lo(sceCdCbfunc_number)(%1)" : "=r"(arg) : "r"(argPage) : "memory");
-				func(arg);
-			}
-		}
-		__asm__("lw %0,%%lo(sceCdCbfunc_number)(%1)" : "=r"(number) : "r"(numberPage) : "memory");
-		if (number == powerCommand)
+		if (CD_debug > 0)
+			printf(callbackText, sceCdCbfunc, sceCdCbfunc_number);
+		if (sceCdCbfunc && sceCdCbfunc_number)
+			sceCdCbfunc(sceCdCbfunc_number);
+		if (sceCdCbfunc_number == 11)
 			PowerOffCB();
-		__asm__ volatile("sw $0,%%lo(c_cb_sem)(%0)" : : "r"(busyPage) : "memory");
-		__asm__ volatile("lui %0,%%hi(cb_semid)" : "=r"(page));
+		c_cb_sem = 0;
 	}
 }
 
@@ -439,93 +366,44 @@ int sceCdInitEeCB(int priority, void *stack, int size)
  * @behavior RPC end function of sceCdRead. MUST copy the head and tail pieces through
  *   the uncached segment, then complete the command with cd_callback.
  * @param arg address of the read_edges block
- * @note Not hardware code. The assembly keeps a copy of each source base and two branch delay
- *   slots. The plain C forms tried kept neither and did not match.
  */
 void cd_read_intr(void *arg)
 {
 	struct read_edges *edges = (struct read_edges *)((unsigned int)arg | 0x20000000);
 	char *dst;
 	int i;
-	unsigned int high;
-	register char *src __asm__("$8");
-	register char *base __asm__("$2");
-	int count;
-	register void *callback_id __asm__("$4");
 
-	count = edges->first_size;
-	/* The two guards fill their delay slots with the two addresses. */
-	__asm__(".macro blez size,target\n.purgem blez\nblez \\size,\\target\n"
-		"lui %0,%%hi(sceCdCbfunc_num)\n"
-		".macro addu dst,base,offset\n.purgem addu\n"
-		".macro blez check,end\n.purgem blez\nblez \\check,\\end\n"
-		"addu \\dst,\\base,\\offset\n.endm\n.endm\n.endm"
-		: "=r"(high) : "r"(count));
-	if (count > 0) {
+	if (edges->first_size > 0) {
 		dst = edges->first_dest;
-		base = edges->first;
-		__asm__("" : "+r"(base));
-		src = base;
 		for (i = 0; i < edges->first_size; i++)
-			dst[i] = src[i];
+			dst[i] = edges->first[i];
 	}
-	/* Keep the index reset in the second guard's delay slot. */
-	__asm__ volatile(".macro daddu d,s,z\n.purgem daddu\n"
-		".macro blez size,target\n.purgem blez\nblez \\size,\\target\n"
-		"daddu \\d,\\s,\\z\n.endm\n.endm");
-	count = edges->last_size;
-	if (count > 0) {
+	if (edges->last_size > 0) {
 		dst = edges->last_dest;
-		base = edges->last;
-		__asm__("" : "+r"(base));
-		src = base;
 		for (i = 0; i < edges->last_size; i++)
-			dst[i] = src[i];
+			dst[i] = edges->last[i];
 	}
-	__asm__(".macro j dest\n.purgem j\n.set push\n.set noreorder\nj \\dest\n"
-		"addiu %0,%1,%%lo(sceCdCbfunc_num)\n.set pop\n.endm"
-		: "=r"(callback_id) : "r"(high));
-	cd_callback(callback_id);
+	cd_callback((void *)&sceCdCbfunc_num);
 }
-
-
 
 /**
  * Creates the library semaphores.
  *
  * @behavior Does nothing when both command semaphores exist.
- * @note Not hardware code. The assembly keeps the high half of the scmd_semid address in one
- *   register from before the first test. Plain C forms tried loaded it again and did not
- *   match.
  */
 void cmd_sem_init(void)
 {
 	struct sema_params params;
-	register unsigned int high;
-	int next;
-	register struct sema_params *arg __asm__("$4");
-	int first = ncmd_semid;
 
-	/* Keep the semaphore address high half across the creation calls. */
-	__asm__("lui %0,%%hi(scmd_semid)" : "=r"(high));
-	if (first != -1) {
-		int second;
-		__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(second) : "r"(high) : "memory");
-		if (second != -1)
-			return;
-	}
-
+	if (ncmd_semid != -1 && scmd_semid != -1)
+		return;
 	params.option = 0;
 	params.initial = 1;
 	params.max = 1;
-	next = CreateSema(&params);
-	arg = &params;
-	__asm__("" : "+r"(arg));
-	ncmd_semid = next;
-	__asm__ volatile("sw %0,%%lo(scmd_semid)(%1)" : : "r"(CreateSema(arg)), "r"(high) : "memory");
-	arg = &params;
+	ncmd_semid = CreateSema(&params);
+	scmd_semid = CreateSema(&params);
 	params.initial = 0;
-	cb_semid = CreateSema(arg);
+	cb_semid = CreateSema(&params);
 	c_cb_sem = 0;
 }
 
@@ -534,26 +412,16 @@ void cmd_sem_init(void)
  *
  * @behavior Signals the callback thread when one exists, then deletes all three
  *   semaphores.
- * @note Not hardware code. The assembly keeps one copy of the cb_semid address high half
- *   across both calls. Plain C loaded it in each branch and did not match.
  */
 void cdvd_exit(void)
 {
-	unsigned int high;
-	int thread = cb_thid;
-
-	__asm__("lui %0,%%hi(cb_semid)" : "=r"(high));
-	if (thread) {
-		int id;
-
+	if (cb_thid) {
 		sceCdCbfunc_num = -1;
-		__asm__("lw %0,%%lo(cb_semid)(%1)" : "=r"(id) : "r"(high) : "memory");
-		SignalSema(id);
+		SignalSema(cb_semid);
 	}
 	DeleteSema(ncmd_semid);
 	DeleteSema(scmd_semid);
-	__asm__("lw %0,%%lo(cb_semid)(%1)" : "=r"(thread) : "r"(high) : "memory");
-	DeleteSema(thread);
+	DeleteSema(cb_semid);
 }
 
 /**
@@ -614,58 +482,22 @@ int sceCdPosToInt(const unsigned char *pos)
 #include "include/syscall.h"
 #include "../../../include/sifrpc.h"
 
-/* Save the return address after the bind registers and load the client
-   page before RPC initialization. The branch slot then saves the bind page. */
-__asm__(".macro sd link,slot\n.purgem sd\n"
-	".macro sd high,where\n.purgem sd\nsd \\high,\\where\n"
-	".macro sd base,offset\n.purgem sd\nsd \\base,\\offset\nsd \\link,\\slot\n"
-	"lui \\base,%hi(icmdcd)\n.endm\n.endm\n.endm\n"
-	".macro bgez test,label\n.purgem bgez\nbgez \\test,\\label\n"
-	".macro lui base,high\n.purgem lui\n.endm\n.endm");
-
-/* Increment the retry count before loading the delay sentinel. */
-__asm__(".macro li reg,value\n.purgem li\n"
-	".macro addu dst,src,step\n.purgem addu\n"
-	"addiu \\dst,\\src,\\step\nli \\reg,\\value\n.endm\n.endm");
-
-/* Keep the retry exit beside its test. The successful bind falls through. */
-__asm__(".macro beq test,z,failed\n.purgem beq\nbne \\test,\\z,1f\n"
-	".macro daddu dst,src,zero\n.purgem daddu\ndaddu \\dst,\\src,\\zero\n"
-	"b 2f\ndaddu $2,$0,$0\n1:\n.endm\n"
-	".macro sw val,addr\n.purgem sw\nsw \\val,\\addr\n"
-	".macro b next\n.purgem b\n"
-	".macro b exit\n.purgem b\n"
-	".macro daddu out,src,z\n.purgem daddu\n"
-	".macro ld link,slot\n.purgem ld\n2: ld \\link,\\slot\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Registers for the power off notice of the IOP.
  *
  * @behavior Binds the server once, then sends function 11 without waiting.
  * @return 1 when the request was sent, 0 when the bind or call fails
- * @note Not hardware code. The assembly keeps a copy of the _icmd_bind address high half and
- *   the second delay loop. Plain C forms tried did not match.
  */
 int PowerOffCB(void)
 {
-	register int delay __asm__("$2");
 	int retries;
-	char *client;
-	int result;
-	unsigned int high;
-	unsigned int tmp;
-	int bound;
+	int delay;
 
 	sceSifInitRpc(0);
-	__asm__("lui %0,%%hi(_icmd_bind)" : "=r"(tmp));
-	__asm__("lw %0,%%lo(_icmd_bind)(%1)" : "=r"(bound) : "r"(tmp) : "memory");
-	if (bound < 0) {
-		high = tmp;
+	if (_icmd_bind < 0) {
 		retries = 0;
 		for (;;) {
-			client = icmdcd;
-			if (sceSifBindRpc(client, 0x80000596, 0) < 0) {
+			if (sceSifBindRpc(icmdcd, 0x80000596, 0) < 0) {
 				if (CD_debug > 0)
 					printf(powerError);
 				delay = 0x100000;
@@ -673,41 +505,21 @@ int PowerOffCB(void)
 					;
 				continue;
 			}
-			if (*(int *)(client + 36))
+			if (*(int *)(icmdcd + 36))
 				break;
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
+			while (delay--)
+				;
 			if (retries++ > 16)
 				return 0;
 		}
-		__asm__ volatile("sw $0,%%lo(_icmd_bind)(%0)" : : "r"(high) : "memory");
+		_icmd_bind = 0;
 	}
-	__asm__ volatile("" ::: "memory");
 	func_num = 11;
-	result = sceSifCallRpc(icmdcd, 1, 1, 0, 0, 0, 0, cd_callback, &func_num);
-	{
-		int failed = -1;
-		return failed < result;
-	}
+	if (sceSifCallRpc(icmdcd, 1, 1, 0, 0, 0, 0, cd_callback, &func_num) < 0)
+		return 0;
+	return 1;
 }
-
-
-
-
-/* Interleave the semaphore page setup with the saved registers.
-   The last save belongs to the semaphore initialization call. */
-__asm__(".macro save_search\n.macro sd reg,slot\n.purgem sd\n"
-	".ifc \\reg,$23\n"
-	".macro sd next,at\n.purgem sd\n"
-	".macro sd client,where\n.purgem sd\n"
-	".macro sd debug,offset\n.purgem sd\n"
-	".macro sd request,address\n.purgem sd\n"
-	".macro jal call\n.purgem jal\nsd \\reg,\\slot\n"
-	".macro daddu dest,src,z\n.purgem daddu\ndaddu \\dest,\\src,\\z\n"
-	"sd \\next,\\at\nsd \\client,\\where\nsd \\debug,\\offset\n"
-	"jal \\call\nsd \\request,\\address\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-	".else\nsd \\reg,\\slot\nsave_search\n.endif\n.endm\n.endm\nsave_search");
 
 /**
  * Looks up a file on the disc by path.
@@ -717,145 +529,65 @@ __asm__(".macro save_search\n.macro sd reg,slot\n.purgem sd\n"
  * @param out entry to fill
  * @param name NUL terminated path
  * @return nonzero when found, 0 when not found, busy or on RPC failure
- * @note Not hardware code. The assembly keeps copied address high halves and a filled branch
- *   delay slot layout. The plain C tried did not match.
  */
 int sceCdSearchFile(struct cd_file *out, const char *name)
 {
 	int delay;
+	int poll;
 	int result;
 	int i;
-	char *chars;
-	register struct search_request *dest __asm__("$4");
-	struct search_request *last;
-	unsigned int clientPage;
-	unsigned int requestPage;
-	register struct search_request *request __asm__("$16");
-	register char *rpc __asm__("$4");
-	unsigned int debugPage;
-	unsigned int resultPage;
-	register int *reply __asm__("$9");
-	int debug;
-	register int *data __asm__("$2");
-	register struct cd_file *file __asm__("$21") = out;
-	register const char *path __asm__("$18") = name;
-	register unsigned int semBase __asm__("$16");
-	unsigned int semPage;
-	unsigned int bindPage;
-	int id;
-	int current;
-	unsigned int page;
-	register char *client __asm__("$16");
-
-	__asm__("lui %0,%%hi(ncmd_semid)" : "=r"(semBase));
-	semPage = semBase;
 
 	cmd_sem_init();
-	__asm__("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(id) : "r"(semBase) : "memory");
-	__asm__ volatile("1:");
-	result = PollSema(id);
-	__asm__("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(current) : "r"(semBase) : "memory");
-	if (current != result)
+	poll = PollSema(ncmd_semid);
+	if (ncmd_semid != poll)
 		return 0;
 	ncmd_sema_keep_cmd = 1;
 	ReferThreadStatus(my_thid, my_th_info);
 	if (sceCdSync(1))
 		goto failed;
-	id = 0;
-	__asm__ volatile(".macro jal call\n.purgem jal\njal \\call\nlui $20,%%hi(cdrdsf)\n.endm"
-		: "+r"(id));
-	sceSifInitRpc(id);
-	__asm__("" : "=r"(clientPage));
-	__asm__ volatile("lui %0,%%hi(CD_debug)" : "=r"(debugPage));
-	__asm__ volatile("lui %0,%%hi(_sf_bind)" : "=r"(page));
-	__asm__ volatile("lui %0,%%hi(_sf_data)" : "=r"(requestPage));
-	__asm__("lw %0,%%lo(_sf_bind)(%1)" : "=r"(current) : "r"(page) : "memory");
-
-	__asm__("daddu %0,%1,$0" : "=r"(bindPage) : "r"(page), "r"(current));
-	__asm__ volatile("lui %0,%%hi(sfrdata)\n"
-		".macro b retry\naddiu $16,$20,%%lo(cdrdsf)\n"
-		".purgem b\nb 3f\n.endm" : "=r"(resultPage) : "r"(bindPage));
-	if (current < 0) {
+	sceSifInitRpc(0);
+	if (_sf_bind < 0) {
 		for (;;) {
-			__asm__("addiu %0,%1,%%lo(cdrdsf)\n3:" : "=r"(client) : "r"(clientPage));
-			if (sceSifBindRpc(client, 0x80000597, 0) < 0) {
-				__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
-				if (debug > 0) {
-					const char *msg;
-					__asm__ volatile("lui %0,%%hi(searchError)" : "=r"(msg));
-					__asm__("addiu %0,%1,%%lo(searchError)" : "=r"(msg) : "r"(msg));
-					printf(msg);
-				}
+			if (sceSifBindRpc(cdrdsf, 0x80000597, 0) < 0) {
+				if (CD_debug > 0)
+					printf(searchError);
 				delay = 0x100000;
-				__asm__ volatile(".macro bne x,y,loop\n.purgem bne\nbne \\x,\\y,\\loop\n"
-					".macro addu dst,src,step\n.purgem addu\naddiu \\dst,\\src,\\step\n"
-					"b 3b\naddiu $16,$20,%%lo(cdrdsf)\n"
-					".macro b retry\n.purgem b\n.endm\n.endm\n.endm" ::: "memory");
 				while (delay--)
-				;
+					;
 				continue;
 			}
-			if (*(int *)(client + 36))
+			if (*(int *)(cdrdsf + 36)) {
+				_sf_bind = 0;
 				break;
+			}
 			delay = 0x100000;
 			while (delay--)
 				;
 		}
-		__asm__ volatile("sw $0,%%lo(_sf_bind)(%0)" : : "r"(bindPage) : "memory");
 	}
-	__asm__ volatile("" ::: "memory");
-	__asm__("addiu %0,%1,%%lo(_sf_data)" : "=r"(dest) : "r"(requestPage));
-	i = 0;
-	if ((dest->path[0] = path[0])) {
-		chars = dest->path;
-		__asm__ volatile(".macro path_add\n.macro addu dst,a,b\n.purgem addu\n.ifc \\dst,$4\naddu \\dst,\\b,\\a\n"
-			".else\naddu \\dst,\\a,\\b\npath_add\n.endif\n.endm\n.endm\npath_add");
-		do {
-			i++;
-		} while (i < 256 && (*(i + chars) = path[i]));
-	}
-	__asm__(".macro bne lhs,rhs,label\n.purgem bne\naddiu %0,%1,%%lo(_sf_data)\nbne \\lhs,\\rhs,\\label\n.endm" : "=r"(request) : "r"(requestPage));
-	if (i == 256) {
-		__asm__ volatile("addiu %0,%1,%%lo(_sf_data)" : "=r"(last) : "r"(requestPage));
-		last->path[255] = 0;
-	}
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
-	request->result = &request->file;
-	if (debug > 0)
-		printf(searchPath, request->path);
-	sceSifWriteBackDCache(request, sizeof(*request));
-	__asm__("addiu %0,%1,%%lo(cdrdsf)" : "=r"(rpc) : "r"(clientPage));
-	__asm__(".macro li reg,size\n.purgem li\nli \\reg,\\size\naddiu %0,%1,%%lo(sfrdata)\n.endm" : "=r"(reply) : "r"(resultPage));
-	if (sceSifCallRpc(rpc, 0, 0, request, sizeof(_sf_data), reply, 4, 0, 0) < 0) {
+	for (i = 0; i < 256; i++)
+		if (!(_sf_data.path[i] = name[i]))
+			break;
+	if (i == 256)
+		_sf_data.path[255] = 0;
+	_sf_data.result = &_sf_data.file;
+	if (CD_debug > 0)
+		printf(searchPath, _sf_data.path);
+	sceSifWriteBackDCache(&_sf_data, sizeof(_sf_data));
+	if (sceSifCallRpc(cdrdsf, 0, 0, &_sf_data, sizeof(_sf_data), sfrdata, 4, 0, 0) < 0) {
 	failed:
-		__asm__("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(id) : "r"(semPage) : "memory");
-		SignalSema(id);
+		SignalSema(ncmd_semid);
 		return 0;
 	}
-	data = (int *)((unsigned int)request | 0x20000000);
-	__asm__("" : "+r"(data));
-	__builtin_memcpy(file, data, sizeof(*file));
-	__asm__("" : "+r"(file));
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(current) : "r"(debugPage) : "memory");
-	if (current <= 0)
-		goto finish;
-	printf(searchName, file->name);
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(current) : "r"(debugPage) : "memory");
-	if (current <= 0)
-		goto finish;
-	printf(searchSize, file->size);
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(current) : "r"(debugPage) : "memory");
-	if (current <= 0)
-		goto finish;
-	printf(searchSector, file->sector);
-finish:
-	__asm__("addiu %0,%1,%%lo(sfrdata)" : "=r"(data) : "r"(resultPage));
-	current = 0x20000000;
-	__asm__("" : "+r"(current));
-	__asm__("or %0,%0,%1" : "+r"(data) : "r"(current));
-	__asm__ volatile("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(id) : "r"(semPage), "r"(data) : "memory");
-	result = *data;
-	SignalSema(id);
+	__builtin_memcpy(out, (void *)((unsigned int)&_sf_data | 0x20000000), sizeof(*out));
+	if (CD_debug > 0)
+		printf(searchName, out->name);
+	if (CD_debug > 0)
+		printf(searchSize, out->size);
+	if (CD_debug > 0)
+		printf(searchSector, out->sector);
+	result = *(int *)((unsigned int)sfrdata | 0x20000000);
+	SignalSema(ncmd_semid);
 	return result;
 }
 
@@ -869,20 +601,13 @@ finish:
  *   N command server on first use.
  * @param command number recorded for the busy message
  * @return 1 with the semaphore held, 0 when busy
- * @note Not hardware code. The assembly keeps a copy of the _rd_bind address high half for the
- *   final store. No plain C loop form or inline helper tried made ee-gcc emit that copy.
  */
 int ncmd_prechk(int command)
 {
 	int delay;
-	int poll;
-	unsigned int high;
-	unsigned int temp;
-	int bound;
 
 	cmd_sem_init();
-	poll = PollSema(ncmd_semid);
-	if (ncmd_semid != poll) {
+	if (ncmd_semid != PollSema(ncmd_semid)) {
 		if (CD_debug > 0)
 			printf(nBusy, command, ncmd_sema_keep_cmd);
 		return 0;
@@ -894,17 +619,14 @@ int ncmd_prechk(int command)
 		return 0;
 	}
 	sceSifInitRpc(0);
-	__asm__("lui %0,%%hi(_rd_bind)" : "=r"(temp));
-	__asm__("lw %0,%%lo(_rd_bind)(%1)" : "=r"(bound) : "r"(temp) : "memory");
-	if (bound < 0) {
-		high = temp;
+	if (_rd_bind < 0) {
 		for (;;) {
 			if (sceSifBindRpc(cdrd, 0x80000595, 0) < 0) {
 				if (CD_debug > 0)
 					printf(nError);
 				delay = 0x100000;
 				while (delay--)
-				;
+					;
 				continue;
 			}
 			if (*(int *)(cdrd + 36))
@@ -913,9 +635,8 @@ int ncmd_prechk(int command)
 			while (delay--)
 				;
 		}
-		__asm__ volatile("sw $0,%%lo(_rd_bind)(%0)" : : "r"(high) : "memory");
+		_rd_bind = 0;
 	}
-	__asm__ volatile(".set push\n.set pop");
 	return 1;
 }
 
@@ -950,18 +671,6 @@ unsigned int sceCdGetReadPos(void)
 	return 0;
 }
 
-
-
-
-/* Save the return address before copying the input pointer.
-   The precheck shares the zero return at the end of the RPC failure path. */
-__asm__(".macro daddu mode,a,z\n.purgem daddu\ndaddu \\mode,\\a,\\z\n"
-	".macro daddu input,b,zero\n.purgem daddu\n.macro sd reg,slot\n.purgem sd\n"
-	"sd \\reg,\\slot\ndaddu \\input,\\b,\\zero\n.endm\n.endm\n.endm\n"
-	".macro beq state,busy,exit\n.purgem beq\nbeq \\state,\\busy,\\exit\n"
-	".macro beq ok,z,end\n.purgem beq\nbeq \\ok,\\z,9f\n.macro daddu d,s,zero\n"
-	".purgem daddu\n.endm\n.endm\n.endm");
-
 /**
  * Reads a list of sector runs into EE memory.
  *
@@ -970,114 +679,34 @@ __asm__(".macro daddu mode,a,z\n.purgem daddu\ndaddu \\mode,\\a,\\z\n"
  * @param blocks records of sector, sector count and address, ended by 0xffffffff
  * @param source drive settings
  * @return 1 when the request was sent, else 0
- * @note Not hardware code. The assembly keeps copied address high halves and the order of the
- *   record terminators. The plain C tried did not match.
  */
 int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 {
-	register unsigned int next __asm__("$2");
-	int groups;
-	unsigned int *first;
-	unsigned int *second;
-	unsigned int *third;
-	unsigned int stop;
-	unsigned int addr;
-	register int i __asm__("$17");
+	int i;
 	int end;
 	int bytes;
-	register struct read_mode *mode __asm__("$18") = source;
-	unsigned int *entry;
-	unsigned int debugPage;
-	register unsigned int page __asm__("$3");
-	int debug;
-	register unsigned int *input __asm__("$16") = blocks;
-	register unsigned int *dest __asm__("$5");
-	register unsigned int word __asm__("$4");
-	unsigned int requestPage;
-	unsigned int positionPage;
-	unsigned int callbackPage;
-	register struct chain_request *args __asm__("$5");
-	register struct chain_request *send __asm__("$16");
-	register unsigned int *position __asm__("$7");
 
-	unsigned int semPage;
-	char *client;
-	void (*callback)(void *);
-	void *arg;
-
-	__asm__("" : "+r"(input));
 	if (sceCdNcmdDiskReady() == 6)
 		return 0;
 	if (!ncmd_prechk(3))
-		goto failed;
-	__asm__("lui %0,%%hi(CD_debug)" : "=r"(page));
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(page) : "memory");
-	/* Copy the debug page in the first branch slot. */
-	__asm__ volatile(".macro blez flag,skip\n.purgem blez\nblez \\flag,\\skip\ndaddu %0,%1,$0\n.endm"
-			 : "=r"(debugPage) : "r"(page) : "memory");
-	if (debug > 0)
+		return 0;
+	if (CD_debug > 0)
 		printf(chainStart);
-	word = *input;
-	i = 0;
-	__asm__("" : "+r"(word));
-	__asm__("lui %0,%%hi(_rdc_data)" : "=r"(requestPage));
-	__asm__("lui %0,%%hi(_Read_cur_pos)" : "=r"(positionPage));
-	__asm__("lui %0,%%hi(sceCdCbfunc_num)" : "=r"(callbackPage));
-	next = 0xffffffffU;
-	__asm__("" : "+r"(next), "+r"(i));
-	if (word != next) {
-		__asm__("addiu %0,%1,%%lo(_rdc_data)" : "=r"(dest) : "r"(requestPage));
-		do {
-			*dest++ = word;
-			i++;
-			input++;
-			if (i >= 192)
-				break;
-			next = *input;
-			word = next;
-		} while (next != 0xffffffffU);
+	for (i = 0; i < 192; i++, blocks++) {
+		if (*blocks == 0xffffffff)
+			break;
+		_rdc_data.words[i] = *blocks;
 	}
-	/* Materialize the request pointer while starting the division.
-	   Keep the first pattern comparison constant across the stores. */
-	__asm__(".macro li d,n\n.purgem li\nli \\d,\\n\n.macro li reg,upper\n.purgem li\n"
-		"addiu $5,$22,%lo(_rdc_data)\n.macro addiu dst,base,low\n.purgem addiu\n"
-		"li \\reg,\\upper\n.endm\n.endm\n.endm\n.macro mflo q\n.purgem mflo\nli $8,1\n"
-		"mflo \\q\n.macro li test,one\n.purgem li\n.macro beq value,reg,label\n"
-		".purgem beq\nbeq \\value,$8,\\label\n.endm\n.endm\n.endm");
-	groups = i / 3;
-	__asm__("" : "+r"(groups));
-	next = groups << 1;
-	end = next + groups;
-	__asm__("addiu %0,%1,%%lo(_rdc_data)" : "=r"(args) : "r"(requestPage));
-	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(position) : "r"(positionPage));
-	stop = 0xffffffffU;
-	/* Terminate the chain at the last complete three-word record. */
-	word = end * 4;
-	groups = end + 1;
-	__asm__ volatile("" : "+r"(groups));
-	first = (unsigned int *)(word + (unsigned int)args);
-	groups *= 4;
-	next = end + 2;
-	*first = stop;
-	__asm__ volatile("" ::: "memory");
-	second = (unsigned int *)(groups + (unsigned int)args);
-	next *= 4;
-	*second = stop;
-	third = (unsigned int *)(next + (unsigned int)args);
-	*third = stop;
-	groups = mode->tries;
-	args->mode.tries = groups;
-	args->mode.speed = mode->speed;
-	args->mode.pattern = mode->pattern;
-	args->position = position;
-	/* Apply the low relocations to both switch exits and the position reset. */
-	__asm__(".macro lw d,addr\n.purgem lw\nlw \\d,%lo(CD_debug)($21)\n.macro lw out,src\n"
-		".purgem lw\nlw \\out,%lo(CD_debug)($21)\n.macro nop\n.purgem nop\n.endm\n"
-		".endm\n.endm\n.macro sw zero,ptr\n.purgem sw\n"
-		"sw \\zero,%lo(_Read_cur_pos)($23)\n.endm");
-	switch (mode->pattern) {
+	end = i / 3 * 3;
+	_rdc_data.words[end] = 0xffffffff;
+	_rdc_data.words[end + 1] = 0xffffffff;
+	_rdc_data.words[end + 2] = 0xffffffff;
+	_rdc_data.mode.tries = source->tries;
+	_rdc_data.mode.speed = source->speed;
+	_rdc_data.mode.pattern = source->pattern;
+	_rdc_data.position = _Read_cur_pos;
+	switch (source->pattern) {
 	case 0:
-	default:
 		bytes = 2048;
 		break;
 	case 1:
@@ -1086,81 +715,38 @@ int sceCdReadChain(unsigned int *blocks, struct read_mode *source)
 	case 2:
 		bytes = 2340;
 		break;
+	default:
+		bytes = 2048;
+		break;
 	}
-	debug = *(int *)debugPage;
-	*(int *)positionPage = 0;
-	if (debug > 0)
+	_Read_cur_pos[0] = 0;
+	if (CD_debug > 0)
 		printf(chainData);
-	__asm__("" ::: "$20");
-	/* Each record contains a sector, a length and a tagged address. */
-	i = 1;
-	if (i < end) {
-		next = (unsigned int)&_rdc_data;
-		entry = (unsigned int *)next + 2;
-
-		do {
-			addr = entry[0];
-			if (!(addr & 1)) {
-				__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
-				if (debug > 0) {
-					int length;
-					length = *(int *)((char *)entry + -4);
-					printf(chainBlock, addr, length * bytes);
-				}
-				sceSifWriteBackDCache((void *)entry[0], *(unsigned int *)((int)entry - (int)sizeof(*entry)) * bytes);
-			}
-
-			i += 3;
-			entry += 3;
-		} while (i < end);
+	for (i = 1; i < end; i += 3) {
+		if (!(_rdc_data.words[i + 1] & 1)) {
+			if (CD_debug > 0)
+				printf(chainBlock, _rdc_data.words[i + 1], _rdc_data.words[i] * bytes);
+			sceSifWriteBackDCache((void *)_rdc_data.words[i + 1], _rdc_data.words[i] * bytes);
+		}
 	}
-	__asm__("addiu %0,%1,%%lo(_rdc_data)" : "=r"(send) : "r"(requestPage));
-	sceSifWriteBackDCache(send, 24);
-	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(word) : "r"(positionPage));
-	sceSifWriteBackDCache((void *)word, 4);
-	__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(debug) : "r"(debugPage) : "memory");
-	if (debug > 0)
+	sceSifWriteBackDCache(&_rdc_data, 24);
+	sceSifWriteBackDCache(_Read_cur_pos, 4);
+	if (CD_debug > 0)
 		printf(chainSend);
-	next = 1;
-	__asm__ volatile("lui %0,%%hi(c_cb_sem)" : "=r"(semPage));
-	__asm__ volatile("sw %0,%%lo(sceCdCbfunc_num)(%1)" : : "r"(next), "r"(callbackPage) : "memory");
-	__asm__ volatile("addiu %0,%1,%%lo(sceCdCbfunc_num)" : "=r"(arg) : "r"(callbackPage));
-	__asm__ volatile("lui %0,%%hi(cdrd)" : "=r"(client));
-	__asm__ volatile("sw %0,%%lo(c_cb_sem)(%1)" : : "r"(next), "r"(semPage) : "memory");
-	__asm__ volatile("lui %0,%%hi(cd_callback)" : "=r"(callback));
-	__asm__ volatile("addiu %0,%0,%%lo(cdrd)" : "+r"(client));
-	/* Finish the callback address after spilling the ninth argument. */
-	__asm__ volatile(".macro sw value,slot\n.purgem sw\n"
-		".macro daddu d,s,z\n.purgem daddu\ndaddu \\d,\\s,\\z\nsw \\value,\\slot\n"
-		"addiu %0,%0,%%lo(cd_callback)\n.endm\n.endm" : "+r"(callback));
-	__asm__(".macro bgezl r,target\n.purgem bgezl\nbgezl \\r,\\target\n.macro lw d,src\n"
-		".purgem lw\nlw \\d,%lo(CD_debug)($21)\n.endm\n.endm");
-	if (sceSifCallRpc(client, 15, 1, send, sizeof(_rdc_data), 0, 0, callback, arg) < 0) {
-		__asm__ volatile("sw $0,%%lo(sceCdCbfunc_num)(%0)" : : "r"(callbackPage) : "memory");
+	sceCdCbfunc_num = 1;
+	c_cb_sem = 1;
+	if (sceSifCallRpc(cdrd, 15, 1, &_rdc_data, sizeof(_rdc_data), 0, 0, cd_callback,
+			  (void *)&sceCdCbfunc_num) < 0) {
+		sceCdCbfunc_num = 0;
 		c_cb_sem = 0;
-		__asm__ volatile("lui %0,%%hi(ncmd_semid)" : "=r"(semPage) : : "memory");
-		__asm__("lw %0,%%lo(ncmd_semid)(%1)" : "=r"(word) : "r"(semPage) : "memory");
-		__asm__(".macro b exit\n.purgem b\n9: b \\exit\n.endm");
-		SignalSema(word);
-	failed:
+		SignalSema(ncmd_semid);
 		return 0;
 	}
-	debug = *(int *)debugPage;
-	if (debug > 0)
+	if (CD_debug > 0)
 		printf(iopText);
 	SignalSema(ncmd_semid);
 	return 1;
 }
-
-
-
-/* Share the failure return and use the request page in the precheck slot.
-   Only a successful RPC reads the debug flag. */
-__asm__(".macro beq result,ready,exit\n.purgem beq\nbeq \\result,\\ready,\\exit\n"
-	".macro beq ok,z,end\n.purgem beq\nbeq \\ok,\\z,1f\n"
-	".macro daddu dst,src,zero\n.purgem daddu\n.endm\n.endm\n.endm\n"
-	".macro bgez value,label\n.purgem bgez\nbgezl \\value,\\label\n"
-	".macro b done\n.purgem b\n1: b \\done\n.endm\n.endm");
 
 /**
  * Starts an asynchronous sector read into EE memory.
@@ -1171,90 +757,50 @@ __asm__(".macro beq result,ready,exit\n.purgem beq\nbeq \\result,\\ready,\\exit\
  * @param destination EE buffer
  * @param mode drive settings
  * @return 1 when the request was sent, else 0
- * @note Not hardware code. The assembly keeps copied address high halves and the order of the
- *   request stores. The plain C tried did not match.
  */
 int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct read_mode *mode)
 {
-	register void *buffer __asm__("$19") = destination;
-	register unsigned int factor __asm__("$2");
 	unsigned int bytes;
-	register unsigned int base __asm__("$2");
-	register unsigned int requestPage __asm__("$20");
-	unsigned int edgePage;
-	unsigned int posPage;
-	unsigned int edge;
-	unsigned int pos;
-	struct read_request *request;
-	void *dest;
-	register int pattern __asm__("$4");
-	unsigned int *position;
-	register void *edges __asm__("$19");
-	register struct read_request *send __asm__("$18");
 
 	if (sceCdNcmdDiskReady() == 6)
 		return 0;
 	if (!ncmd_prechk(4))
-		goto failed;
-	__asm__("lui %0,%%hi(_rd_data)" : "=r"(base));
-	__asm__ volatile("lui %0,%%hi(_rd_intr_data)" : "=r"(edge));
-	__asm__ volatile("sw %0,%%lo(_rd_data)(%1)" : : "r"(sector), "r"(base) : "memory");
-	__asm__("addiu %0,%1,%%lo(_rd_data)" : "=r"(request) : "r"(base));
-	request->count = count;
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(requestPage) : "r"(base) : "memory");
-	request->buffer = buffer;
-	__asm__ volatile("lui %0,%%hi(_Read_cur_pos)" : "=r"(pos));
-	edgePage = edge;
-	posPage = pos;
-	__asm__("" : "+r"(edgePage), "+r"(posPage), "+r"(requestPage));
-	pattern = mode->tries;
-	__asm__("addiu %0,%1,%%lo(_rd_intr_data)" : "=r"(edge) : "r"(edge));
-	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(pos) : "r"(pos));
-	/* Load the first pattern constant ahead of the mode stores. */
-	__asm__ volatile("li $7,1\n.macro li reg,value\n.purgem li\n.endm\n"
-		".macro beq test,one,label\n.purgem beq\nbeq \\test,$7,\\label\n.endm"
-		: : : "$7", "memory");
-	request->mode.tries = pattern;
-	request->mode.speed = mode->speed;
-	pattern = mode->pattern;
-	request->position = (void *)pos;
-	request->mode.pattern = pattern;
-	__asm__ volatile("" ::: "memory");
-	request->edges = (void *)edge;
-	pattern = mode->pattern;
-	switch (pattern) {
+		return 0;
+	_rd_data.sector = sector;
+	_rd_data.count = count;
+	_rd_data.buffer = destination;
+	_rd_data.mode.tries = mode->tries;
+	_rd_data.mode.speed = mode->speed;
+	_rd_data.mode.pattern = mode->pattern;
+	_rd_data.edges = _rd_intr_data;
+	_rd_data.position = _Read_cur_pos;
+	switch (mode->pattern) {
 	case 0:
-	default:
-		bytes = count << 11;
+		bytes = count * 2048;
 		break;
 	case 1:
-		factor = 2328;
-		__asm__("" : "+r"(factor));
-		bytes = count * factor;
+		bytes = count * 2328;
 		break;
 	case 2:
-		factor = 2340;
-		bytes = count * factor;
+		bytes = count * 2340;
+		break;
+	default:
+		bytes = count * 2048;
 		break;
 	}
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(dest) : "r"(buffer));
-	__asm__("addiu %0,%1,%%lo(_Read_cur_pos)" : "=r"(position) : "r"(posPage));
-	__asm__ volatile("sw $0,%%lo(_Read_cur_pos)(%0)" : : "r"(posPage) : "memory");
-	sceSifWriteBackDCache(dest, bytes);
-	__asm__("addiu %0,%1,%%lo(_rd_intr_data)" : "=r"(edges) : "r"(edgePage));
-	__asm__ volatile("addiu %0,%1,%%lo(_rd_data)" : "=r"(send) : "r"(requestPage));
-	sceSifWriteBackDCache(edges, 144);
-	sceSifWriteBackDCache(send, sizeof(*send));
-	sceSifWriteBackDCache(position, 4);
+	_Read_cur_pos[0] = 0;
+	sceSifWriteBackDCache(destination, bytes);
+	sceSifWriteBackDCache(_rd_intr_data, 144);
+	sceSifWriteBackDCache(&_rd_data, sizeof(_rd_data));
+	sceSifWriteBackDCache(_Read_cur_pos, 4);
 	if (CD_debug > 0)
 		printf(readStart);
 	sceCdCbfunc_num = 1;
 	c_cb_sem = 1;
-	if (sceSifCallRpc(cdrd, 1, 1, send, sizeof(*send), 0, 0, cd_read_intr, edges) < 0) {
+	if (sceSifCallRpc(cdrd, 1, 1, &_rd_data, sizeof(_rd_data), 0, 0, cd_read_intr, _rd_intr_data) < 0) {
 		sceCdCbfunc_num = 0;
 		c_cb_sem = 0;
 		SignalSema(ncmd_semid);
-	failed:
 		return 0;
 	}
 	if (CD_debug > 0)
@@ -1492,20 +1038,13 @@ int sceCdSyncS(int mode)
  *   S command server on first use.
  * @param command number recorded for the busy message
  * @return 1 with the semaphore held, 0 when busy
- * @note Not hardware code. The assembly keeps a copy of the _scmd_bind address high half for
- *   the final store, as in ncmd_prechk. Plain C does not emit that copy.
  */
 int scmd_prechk(int command)
 {
 	int delay;
-	int poll;
-	unsigned int high;
-	unsigned int temp;
-	int bound;
 
 	cmd_sem_init();
-	poll = PollSema(scmd_semid);
-	if (scmd_semid != poll) {
+	if (scmd_semid != PollSema(scmd_semid)) {
 		if (CD_debug > 0)
 			printf(sBusy, command, scmd_sema_keep_cmd);
 		return 0;
@@ -1517,17 +1056,14 @@ int scmd_prechk(int command)
 		return 0;
 	}
 	sceSifInitRpc(0);
-	__asm__("lui %0,%%hi(_scmd_bind)" : "=r"(temp));
-	__asm__("lw %0,%%lo(_scmd_bind)(%1)" : "=r"(bound) : "r"(temp) : "memory");
-	if (bound < 0) {
-		high = temp;
+	if (_scmd_bind < 0) {
 		for (;;) {
 			if (sceSifBindRpc(cdrc, 0x80000593, 0) < 0) {
 				if (CD_debug > 0)
 					printf(sError);
 				delay = 0x100000;
 				while (delay--)
-				;
+					;
 				continue;
 			}
 			if (*(int *)(cdrc + 36))
@@ -1536,9 +1072,8 @@ int scmd_prechk(int command)
 			while (delay--)
 				;
 		}
-		__asm__ volatile("sw $0,%%lo(_scmd_bind)(%0)" : : "r"(high) : "memory");
+		_scmd_bind = 0;
 	}
-	__asm__ volatile(".set push\n.set pop");
 	return 1;
 }
 
@@ -1724,115 +1259,51 @@ response_ready:
  * @behavior Sends the mode to the server, binding it on first use.
  * @param requested mode passed to the server
  * @return the server result, or 6 when busy or on failure; -1 when a busy or failed call used mode 8
- * @note Not hardware code. The assembly keeps copied address high halves and shared branch
- *   delay slots. The plain C tried did not match.
  */
 int sceCdDiskReady(int requested)
 {
 	int delay;
-	char *client;
-	int id;
-	unsigned int modePage;
-	register unsigned int responsePage __asm__("$20");
-	register int *input __asm__("$16");
-	register int *response __asm__("$19");
-	char *target;
-	register int mode __asm__("$18") = requested;
-	unsigned int page;
-	register unsigned int debugPage __asm__("$22");
-	register unsigned int semPage __asm__("$21");
-	unsigned int semBase;
-	unsigned int bindPage;
-	int value;
-	register int sem __asm__("$4");
-	register int current __asm__("$3");
+	int poll;
 
-	__asm__("lui %0,%%hi(CD_debug)" : "=r"(page));
-	__asm__("daddu %0,%2,$0\n\tlw %1,%%lo(CD_debug)(%2)"
-		: "=r"(debugPage), "=r"(value) : "r"(page));
-	__asm__("" : "+r"(mode), "+r"(debugPage));
-
-	if (value > 0)
+	if (CD_debug > 0)
 		printf(readyStart);
 	cmd_sem_init();
-	__asm__("lui %0,%%hi(scmd_semid)" : "=r"(semBase));
-	__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(sem) : "r"(semBase) : "memory");
-	__asm__("" : "+r"(semBase) : "r"(sem));
-	semPage = semBase;
-	id = PollSema(sem);
-	__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(current) : "r"(semBase) : "memory");
-	if (current != id)
+	poll = PollSema(scmd_semid);
+	if (scmd_semid != poll)
 		return 6;
-	id = sceCdSyncS(1);
-__asm__ volatile(".macro bne lhs,rhs,fail\n.purgem bne\nbne \\lhs,\\rhs,\\fail\n"
-		".macro daddu arg,a,b\n.purgem daddu\ndaddu \\arg,\\a,\\b\n"
-		"jal sceSifInitRpc\nlui $17,%%hi(cddr)\n.macro jal call\n.purgem jal\n.endm\n"
-		".macro bgez reg,label\n.purgem bgez\nbgez \\reg,\\label\n"
-		".macro lui base,hi\n.purgem lui\n"
-		".macro b retry\n.purgem b\n"
-		".macro daddu dst,src,z\n.purgem daddu\ndaddu \\dst,\\src,\\z\n"
-		"b 3f\naddiu $16,\\base,%%lo(cddr)\n"
-		".macro addiu out,source,lo\n.purgem addiu\naddiu \\out,\\source,\\lo\n3:\n"
-		".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm" : : : "memory");
-	if (id)
-		goto failed;
-	/* Start the client page in the RPC call slot. The retry branch
-	   skips the client address calculation that fills its own slot. */
-	sem = 0;
-	__asm__("" : "+r"(sem));
-	sceSifInitRpc(sem);
-	__asm__ volatile("lui %0,%%hi(_dr_mode)" : "=r"(modePage));
-	__asm__ volatile("lui %0,%%hi(_scmd_dr_bind)" : "=r"(page));
-	__asm__("lw %0,%%lo(_scmd_dr_bind)(%1)" : "=r"(value) : "r"(page) : "memory");
-	__asm__("lui %0,%%hi(scmdrdata)" : "=r"(responsePage));
-	if (value < 0) {
-		bindPage = page;
+	if (sceCdSyncS(1)) {
+		SignalSema(scmd_semid);
+		return requested != 8 ? 6 : -1;
+	}
+	sceSifInitRpc(0);
+	if (_scmd_dr_bind < 0) {
 		for (;;) {
-			client = cddr;
-			if (sceSifBindRpc(client, 0x8000059a, 0) < 0) {
-				__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(value) : "r"(debugPage) : "memory");
-				if (value > 0)
+			if (sceSifBindRpc(cddr, 0x8000059a, 0) < 0) {
+				if (CD_debug > 0)
 					printf(readyError);
 				delay = 0x100000;
 				while (delay--)
-				;
+					;
 				continue;
 			}
-			if (*(int *)(client + 36))
+			if (*(int *)(cddr + 36))
 				break;
 			delay = 0x100000;
 			while (delay--)
 				;
 		}
-		__asm__ volatile("sw $0,%%lo(_scmd_dr_bind)(%0)" : : "r"(bindPage) : "memory");
+		_scmd_dr_bind = 0;
 	}
-	__asm__("addiu %0,%1,%%lo(_dr_mode)" : "=r"(input) : "r"(modePage));
-	__asm__ volatile("sw %0,%%lo(_dr_mode)(%1)" : : "r"(mode), "r"(modePage) : "memory");
-	sceSifWriteBackDCache(input, 4);
-	__asm__("addiu %0,%1,%%lo(scmdrdata)" : "=r"(response) : "r"(responsePage));
-	target = cddr;
-	/* The success branch reads the debug flag in its delay slot. */
-	__asm__ volatile(".macro jal call\n.purgem jal\njal \\call\n"
-		".macro daddu dst,src,z\n.purgem daddu\ndaddu \\dst,\\src,\\z\n"
-		"bgezl $2,2f\nlw $2,%%lo(CD_debug)(%0)\n"
-		".macro bgez reg,label\n.purgem bgez\n.endm\n.endm\n.endm" : : "r"(debugPage));
-	if (sceSifCallRpc(target, 0, 0, input, 4, response, 4, 0, 0) < 0) {
-	failed:
-		__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(sem) : "r"(semPage) : "memory");
-		SignalSema(sem);
-		sem = mode ^ 8;
-		__asm__("" : "+r"(sem));
-		return sem ? 6 : -1;
+	_dr_mode = requested;
+	sceSifWriteBackDCache(&_dr_mode, 4);
+	if (sceSifCallRpc(cddr, 0, 0, &_dr_mode, 4, scmdrdata, 4, 0, 0) < 0) {
+		SignalSema(scmd_semid);
+		return requested != 8 ? 6 : -1;
 	}
-	__asm__("2:" : "=r"(value));
-	if (value > 0)
+	if (CD_debug > 0)
 		printf(readyEnd);
-	__asm__("lw %0,%%lo(scmd_semid)(%1)" : "=r"(sem) : "r"(semPage) : "memory");
-	__asm__ volatile("1:");
-	SignalSema(sem);
-	current = (unsigned int)response | 0x20000000;
-	__asm__("" : "+r"(current));
-	return *(int *)current;
+	SignalSema(scmd_semid);
+	return *(int *)((unsigned int)scmdrdata | 0x20000000);
 }
 /**
  * Aborts the pending N command.
@@ -2096,20 +1567,6 @@ int sceCdStStop(void)
 }
 
 
-/* The debug page is loaded before its saved register is available.
- * Save it after copying the sector count, then keep the page across calls. */
-__asm__(".macro sd page,slot\n.purgem sd\nlui $2,%hi(CD_debug)\n"
-	".macro lui reg,imm\n.purgem lui\n"
-	".macro sd saved,stack\n.purgem sd\nsd \\saved,\\stack\n"
-	".macro sd buffer,where\n.purgem sd\nsd \\page,\\slot\n"
-	".macro daddu dst,src,z\n.purgem daddu\ndaddu \\dst,\\src,\\z\n"
-	"sd \\buffer,\\where\ndaddu \\reg,$2,$0\n"
-	".macro lw out,offset\n.purgem lw\nlw \\out,%lo(CD_debug)($2)\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm");
-
-/* The loop exit uses the debug load in the branch delay slot directly. */
-__asm__(".macro nop\n.endm");
-
 /**
  * Reads streamed sectors into EE memory.
  *
@@ -2132,9 +1589,8 @@ unsigned int sceCdStRead(unsigned int wanted, unsigned char *buffer, int mode, u
 	unsigned int count;
 	unsigned int last;
 	unsigned int result;
-	register int debug __asm__("$3") = CD_debug;
 
-	if (debug > 0)
+	if (CD_debug > 0)
 		printf(stReadStart, wanted);
 	if (!stm_status)
 		return 0;
@@ -2205,8 +1661,6 @@ int sceCdStStat(void)
 		printf("sceCdStStat call\n");
 	return sceCdStream(0, 0, 0, 6, &dum_mode);
 }
-
-
 
 /**
  * Sends one streaming command to the IOP.

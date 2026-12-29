@@ -249,17 +249,12 @@ struct read_edges {
 	char first[64], last[64];
 };
 
-/* The second size is also loaded in the first branch's delay slot. */
-__asm__(".macro nop\n.endm");
-
 /**
  * Completes a read by storing its unaligned edge bytes.
  * @behavior SIF RPC end callback. Reads the block through its uncached address
  *   and copies first_size and last_size bytes to their destinations. Sizes of
  *   zero or less copy nothing.
  * @param arg the struct read_edges block that the IOP filled, _intr_data
- * @note The assembler nop macro remains: the compile wrapper pads the load of
- *   last_size, and the library object holds no pad there.
  */
 void fs_read_intr(void *arg)
 {
@@ -278,8 +273,6 @@ void fs_read_intr(void *arg)
 			dst[i] = edges->last[i];
 	}
 }
-
-__asm__(".purgem nop");
 
 /**
  * Reads from an open file into EE memory.

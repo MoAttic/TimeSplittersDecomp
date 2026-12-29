@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
+from cc import div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, pads_labels,r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -158,6 +158,12 @@ class SdkLoopTests(unittest.TestCase):
 
 
 class LabelNopsTests(unittest.TestCase):
+    def test_only_library_units_of_the_game_compiler_are_padded(self):
+        game, sdk = "toolchain/ee-gcc/bin/ee-gcc", "toolchain/ee-gcc-990721/bin/ee-gcc"
+        self.assertTrue(pads_labels("src/lib/newlib/libc/stdlib/strtod.c", game))
+        self.assertFalse(pads_labels("src/lib/sce/libmc.c", sdk))
+        self.assertFalse(pads_labels("src/prop/prop.c", game))
+
     def test_aligned_loop_compares_link_with_its_base(self):
         body = ["\tlw\t$16,12($5)", "\t.p2align 3", "$L140:", "\t.set\tnoreorder",
                 "\t.set\tnomacro", "\tbeq\t$16,$5,$L138", "\tslt\t$2,$11,63"]

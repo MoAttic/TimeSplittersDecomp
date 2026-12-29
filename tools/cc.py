@@ -1090,6 +1090,11 @@ def r5900_mult(line):
     return line
 
 
+def pads_labels(src, compiler):
+    """Library units take label_nops, but not those of ee-gcc 2.9-990721, whose output needs no pad in any version."""
+    return ("/lib/" in src or src.startswith("lib/")) and "990721" not in compiler
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -1108,7 +1113,10 @@ def main():
     if "/lib/sce/" in src:
         body = sdk_short_loops(body)
     body = float_loads(body, rest[0])
-    body = lis_slots(div_nops(hazards(label_nops(compare_nops(body)) if "/lib/" in src or src.startswith("lib/") else compare_nops(body))))
+    body = compare_nops(body)
+    if pads_labels(src, cc[0]):
+        body = label_nops(body)
+    body = lis_slots(div_nops(hazards(body)))
     body = kept_slots(body)
     body = ee_la(ext + body)[len(ext):]
     body = pool_loads(body, pool_labels(body, [a[2:] for a in asm if a.startswith("-I")]))
