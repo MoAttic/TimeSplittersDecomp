@@ -1977,95 +1977,49 @@ void matrixVecMul(void *matrix, void *vector);
  */
 void partTransform(void *a, int idx, int option, void *mat)
 {
-    /** Arguments that stay in memory across the sibling loop. */
-    struct {
-        ObModel *ob;          /**< Model that owns the parts. */
-        int alt;              /**< Geometry set, 0 or 1. */
-        ObGeometry *geometry; /**< Geometry of the current part. */
-    } local;
-    void *matrix = mat;
-    local.ob = a;
-    local.alt = option;
-nextPart: {
-    register ObModel *ob __asm__("$3") = local.ob;
-    int countParts = ob->numparts;
-    register int size __asm__("$3") = 80;
-    register int offset __asm__("$4");
-    register int alt __asm__("$4");
-    ObGeometry *second;
-    register ObGeometry *first __asm__("$3");
-    __asm__(".set push\n\t.set arch=r5900\n\tmult1 %0,%0,%1\n\t.set pop" : "+r"(countParts) : "r"(size));
-    __asm__(".set push\n\t.set arch=r5900\n\tmult %0,%1,%2\n\t.set pop"
-            : "=r"(offset)
-            : "r"(idx), "r"(size), "r"(countParts));
-    {
-        register ObModel *base __asm__("$3") = local.ob;
-        register char *start __asm__("$2") = (char *)base - countParts;
-        ObPart *p = (ObPart *)(start + offset);
-        int *chunk;
-        int i;
-        alt = local.alt;
-        chunk = alt ? ((int **)p)[3] : ((int **)p)[2];
-        second = &p->geometry[0];
-        alt = local.alt;
-        local.geometry = second;
-        second = &p->geometry[1];
-        first = local.geometry;
-        if (alt)
-            first = second;
-        local.geometry = first;
-        if (alt) {
-            for (i = 0; i < p->numlights; i++) {
-                float *v = (float *)((char *)&p->lights[i] + 8);
-                int j;
-                for (j = 4; j >= 0; j--, v += 3) {
-                    matrixVecMul(matrix, v);
-                    matrixVecMul(matrix, v + 15);
-                }
+    ObModel *ob = a;
+    ObPart *p = (ObPart *)ob - ob->numparts + idx;
+    ObVifChunk *chunk = option ? p->chunks[1] : p->chunks[0];
+    ObGeometry *geometry = option ? &p->geometry[1] : &p->geometry[0];
+    int i, j;
+    if (option) {
+        for (i = 0; i < p->numlights; i++) {
+            float *v = (float *)((char *)&p->lights[i] + 8);
+            for (j = 0; j < 5; j++) {
+                matrixVecMul(mat, v);
+                matrixVecMul(mat, v + 15);
+                v += 3;
             }
-            for (i = 0; i < (signed char)p->numpoints; i++)
-                matrixVecMul(matrix, ((float **)p)[18] + 3 * i);
         }
-        if (chunk) {
-            while (chunk[5] >= 0) {
-                int *next = chunk + 6;
-                register ObGeometry *geom __asm__("$2") = local.geometry;
-                int firstVertex = chunk[3];
-                register int(*packets)[4] __asm__("$6") = geom->packets;
-                register int stride __asm__("$2") = 12;
-                register int(*packet)[4] __asm__("$19") = packets + chunk[1];
-                register float(*xyz)[3] __asm__("$5") = local.geometry->xyz;
-                float(*vertex)[3] = (void *)((char *)xyz + firstVertex * stride);
-                int flags = (*packet)[0];
-                int count = flags & 0x7fff;
-                int end = flags & 0x8000;
+        for (i = 0; i < (signed char)p->numpoints; i++)
+            matrixVecMul(mat, ((float **)p)[18] + 3 * i);
+    }
+    if (chunk) {
+            for (; chunk->format >= 0; chunk++) {
+                int (*packet)[4] = geometry->packets + chunk->firstPacket;
+                float (*vertex)[3] = geometry->xyz + chunk->start;
+                int count = (*packet)[0] & 0x7fff;
+                int end = (*packet)[0] & 0x8000;
                 int finished = 0;
-                do {
-                    if (count) {
-                        int j = count;
-                        do {
-                            matrixVecMul(matrix, vertex);
-                            vertex++;
-                        } while (--j);
+                while (!finished) {
+                    for (i = 0; i < count; i++) {
+                        matrixVecMul(mat, *vertex);
+                        vertex++;
                     }
                     if (!end) {
-                        flags = (*++packet)[0];
-                        count = flags & 0x7fff;
-                        end = flags & 0x8000;
+                        packet++;
+                        count = (*packet)[0] & 0x7fff;
+                        end = (*packet)[0] & 0x8000;
                     } else {
                         finished = 1;
                     }
-                } while (!finished);
-                chunk = next;
+                }
             }
-        }
-        if (p->child >= 0 && p->kind != 3)
-            partTransform(local.ob, p->child, local.alt, matrix);
-        idx = p->next;
     }
-}
-    if (idx >= 0)
-        goto nextPart;
+    if (p->child >= 0 && p->kind != 3)
+        partTransform(ob, p->child, option, mat);
+    if (p->next >= 0)
+        partTransform(ob, p->next, option, mat);
 }
 
 /**
