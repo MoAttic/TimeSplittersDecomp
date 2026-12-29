@@ -14,7 +14,4 @@ int sceTtyRead(void *buf, int size);
 int sceTtyInit(void);
 extern const char ttyMessages[];
 
-extern int ttySceDeci2ReqSend(int handle, int dest) __asm__("sceDeci2ReqSend");
-extern void ttySceDeci2Poll(int handle) __asm__("sceDeci2Poll");
-
 #endif

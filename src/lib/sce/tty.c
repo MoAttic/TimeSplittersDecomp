@@ -175,95 +175,42 @@ void sceTtyHandler(int event, int param, void *arg)
  * @param len number of bytes in data; MUST NOT be negative
  * @return bytes of data consumed, which may be fewer than len, or -1 if a send
  *   is already busy or the request fails
- * @note The interrupt disable sequence needs di, sync.p and mfc0. The other
- *   assembly fixes the address halves and the registers, which plain C did not
- *   reproduce.
  */
 int sceTtyWrite(const char *data, int len)
 {
-	struct tty_info *info;
-	const char *buf = data;
-	unsigned int high;
-	register struct tty_info *first __asm__("$2");
-	struct tty_info *shared;
-	int busy;
-	register unsigned int mask __asm__("$2");
-	register struct tty_packet *write __asm__("$3");
 	struct tty_packet *packet;
 	char *out;
 	int consumed = 0;
-	int length;
-	int nl;
-	int cr;
-	register int end __asm__("$11");
-	int total;
-	int size = len;
-	int dest;
-	int handle;
+	int length = 0;
 
-	__asm__("lui %0,%%hi(tinfo)" : "=r"(first));
-	high = (unsigned int)first;
-	__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(first) : "r"(first));
-	length = 0;
-	busy = first->state[2];
-	if (busy)
+	if (TTY_INFO->state[2])
 		return -1;
-	DISABLE_AND_SET(mask, "lui %0,%1", "i"(0x2000));
-	write = (struct tty_packet *)wbuf;
-	__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(shared) : "r"(high), "r"(write));
-	__asm__("or %0,%0,%1" : "+r"(write) : "r"(mask), "r"(shared));
-	__asm__("li %0,-1" : "=r"(end) : "r"(write));
-	mask = 1;
-	__asm__("" : "+r"(end), "+r"(mask), "+r"(write));
-	packet = write;
-	__asm__("" : "+r"(packet));
-	shared->state[2] = mask;
-	__asm__ volatile("addiu %0,%1,12" : "=r"(out) : "r"(packet) : "memory");
-	shared->write_buffer = write;
-	__asm__ volatile("" ::: "memory");
-	nl = 10;
-	cr = 13;
-	for (;;) {
-		size--;
-		__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(info) : "r"(high), "r"(size));
-		if (size == end)
-			break;
-		if (*buf == nl) {
-			*out++ = cr;
+	disableInterrupts();
+	TTY_INFO->state[2] = 1;
+	TTY_INFO->write_buffer = (void *)((unsigned int)wbuf | 0x20000000);
+	packet = TTY_INFO->write_buffer;
+	out = (char *)packet + sizeof(struct tty_packet);
+	while (len--) {
+		if (*data == '\n') {
+			*out++ = '\r';
 			if (++length >= 256)
 				break;
 		}
-		{
-			register unsigned char ch __asm__("$3") = *buf;
-			length++;
-			buf++;
-			consumed++;
-			__asm__("" : "+r"(length), "+r"(buf), "+r"(consumed));
-			*out++ = ch;
-		}
-		if (length >= 256) {
-			__asm__("addiu %0,%1,%%lo(tinfo)" : "=r"(info) : "r"(high));
+		*out++ = *data++;
+		consumed++;
+		if (++length >= 256)
 			break;
-		}
 	}
-	__asm__("" : "+r"(length));
-	total = length + 12;
-	info->state[0] = total;
-	busy = info->state[0];
-	dest = packet->to;
-	__asm__("lw %0,%%lo(tinfo)(%1)" : "=r"(handle) : "r"(high), "r"(dest) : "memory");
-	packet->size = busy;
-	if (ttySceDeci2ReqSend(handle, dest) < 0) {
-		info->state[2] = 0;
+	TTY_INFO->state[0] = length + sizeof(struct tty_packet);
+	packet->size = TTY_INFO->state[0];
+	if (sceDeci2ReqSend(*(volatile int *)&TTY_INFO->handle, packet->to) < 0) {
+		TTY_INFO->state[2] = 0;
 		restoreInterrupts(1);
 		return -1;
 	}
-	while (info->state[2]) {
-		__asm__("lw %0,%%lo(tinfo)(%1)" : "=r"(handle) : "r"(high) : "memory");
-		__asm__ volatile("" : "+r"(handle));
-		__asm__ volatile("nop");
-		ttySceDeci2Poll(handle);
-	}
+	/* Fakematch: the empty loop in the condition does nothing. It only keeps the compiler from copying the test. */
+	while (({ int busy; do { busy = TTY_INFO->state[2]; } while (0); busy; }))
+		sceDeci2Poll(*(volatile int *)&TTY_INFO->handle);
 	restoreInterrupts(1);
 	return consumed;
 }
