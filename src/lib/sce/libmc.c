@@ -363,17 +363,6 @@ int sceMcRead(int fd, void *buffer, int size)
 	return result;
 }
 
-/* Keep the upper halves of the three shared addresses across the RPC. */
-__asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
-	".macro lui cmd,addr\n.purgem lui\ndaddu \\src,\\arg,\\z\ndaddu \\cmd,$2,$0\n"
-	".macro lw value,source\n.purgem lw\nlw \\value,%lo(mcRunCmdNo)($2)\n.endm\n"
-	".macro lui client,hi\n.purgem lui\nlui $2,\\hi\ndaddu \\client,$2,$0\n"
-	".macro addiu ptr,base,lo\n.purgem addiu\naddiu \\ptr,$2,\\lo\n.endm\n"
-	".macro lui request,page\n.purgem lui\nlui $2,\\page\n"
-	".macro addiu ref,upper,offset\n.purgem addiu\ndaddu \\request,$2,$0\naddiu \\ref,$2,\\offset\n"
-	".macro sw fd,field\n.purgem sw\nsw \\fd,%lo(sifParamOrd)($2)\n.endm\n"
-	".endm\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Writes to a memory card file.
  * @behavior Sends memory card RPC function 6 without waiting; the result MUST
@@ -388,94 +377,39 @@ __asm__(".macro daddu src,arg,z\n.purgem daddu\nlui $2,%hi(mcRunCmdNo)\n"
  * @return 0 if the command was sent, a negative RPC error, the number of the
  *   pending command if one has not been collected, -100 if the library is not
  *   initialised
- * @note Inline assembly remains: the program keeps the high halves of the
- *   shared addresses in other registers than plain C gives.
  */
 int sceMcWrite(int fd, const char *buffer, int size)
 {
-	register int small __asm__("$3");
-	struct file_command *req;
-	struct file_command *command;
+	int result;
 	unsigned int i;
-	register const char *src = buffer;
+	int prefix;
+	unsigned int start;
 
 	if (mcRunCmdNo)
 		return mcRunCmdNo;
 	if (!mcClientID.server)
 		return -100;
-	__asm__ volatile("" : "+r"(size) : : "memory");
-	req = &sifParamOrd;
-	small = size <= 16;
 	sifParamOrd.fd = fd;
-	if (small) {
-		req->origin = size;
-		req->buffer = 0;
-		__asm__ volatile("" ::: "memory");
-		req->size = 0;
+	if (size <= 16) {
+		sifParamOrd.origin = size;
+		sifParamOrd.size = 0;
+		sifParamOrd.buffer = 0;
 	} else {
-		register int prefix __asm__("$2");
-		int remaining;
-		unsigned int prev;
-		unsigned int mask = 0xffff0000;
-
-		prefix = (unsigned int)src - 1;
-		mask |= 0xfff0;
-		prev = (unsigned int)src - 16;
-
-		prefix = (prefix & mask) - prev;
-		remaining = size - prefix;
-		req->buffer = (void *)(src + prefix);
-		req->size = remaining;
-		__asm__ volatile("" ::: "memory");
-		req->origin = prefix;
+		start = (unsigned int)buffer - 16;
+		prefix = (((unsigned int)buffer - 1) & 0xfffffff0) - start;
+		sifParamOrd.size = size - prefix;
+		sifParamOrd.origin = prefix;
+		sifParamOrd.buffer = (void *)(buffer + prefix);
 	}
-	{
-		struct file_command *payload = &sifParamOrd;
-		char *dest;
-		unsigned int length;
-
-		length = payload->origin;
-		i = 0;
-		if (length) {
-			__asm__("" : "+r"(payload) : "r"(i));
-			command = payload;
-			dest = command->data;
-			do {
-				*(char *)(i + (unsigned int)dest) = src[i];
-				i++;
-				length = command->origin;
-				length = i < length;
-			} while (length);
-		}
-	}
+	for (i = 0; i < sifParamOrd.origin; i++)
+		sifParamOrd.data[i] = buffer[i];
 	FlushCache(0);
-	{
-		int *response;
-		int result;
-
-		__asm__ volatile("lui %0,%%hi(retval)" : "=r"(response));
-		__asm__("addiu %0,%0,%%lo(retval)" : "+r"(response));
-		result = sceSifCallRpc(&mcClientID, 6, 1, &sifParamOrd, sizeof(sifParamOrd),
-				response, 4, 0, 0);
-		if (!result)
-			mcRunCmdNo = 6;
-		return result;
-	}
+	result = sceSifCallRpc(&mcClientID, 6, 1, &sifParamOrd, sizeof(sifParamOrd), retval, 4, 0, 0);
+	if (!result)
+		mcRunCmdNo = 6;
+	return result;
 }
 
-
-/* Form the command address while saving its callee-saved register. */
-__asm__(".macro sd saved,slot\n.purgem sd\n"
-	".macro lui dest,addr\n.purgem lui\nlui $2,\\addr\nsd \\saved,\\slot\n"
-	".macro sd reg,pos\n.purgem sd\nsd \\reg,\\pos\ndaddu \\dest,$2,$0\n"
-	".macro lw val,source\n.purgem lw\nlw \\val,%lo(mcRunCmdNo)($2)\n"
-	".macro lui client,hi\n.purgem lui\nsce_client_high \\client,\\hi\n.endm\n"
-	".endm\n.endm\n.endm\n.endm");
-
-/* Keep the high half of the RPC client address for subsequent checks. */
-__asm__(".macro sce_client_high reg,addr\n"
-	"lui $4,\\addr\ndaddu \\reg,$4,$0\n"
-	".macro addiu dst,base,lo\n.purgem addiu\naddiu \\dst,$4,\\lo\n.endm\n.endm");
 
 /**
  * Waits for or polls the pending memory card command.
@@ -486,44 +420,33 @@ __asm__(".macro sce_client_high reg,addr\n"
  * @param cmd if not null, receives the pending command number
  * @param out if not null, receives the result, only when finished
  * @return 1 if finished, 0 if still busy, -1 if no command is pending
- * @note Inline assembly remains: the program forms the high halves of the
- *   shared addresses in a scratch register and copies them to saved ones,
- *   which plain C did not reproduce.
  */
 int sceMcSync(int wait, int *cmd, int *out)
 {
-	register int mode __asm__("$16") = wait;
-	int *command = cmd;
-	int *result = out;
-	register int current __asm__("$3");
-	int busy;
+	int done;
+	int delay;
 
-	current = mcRunCmdNo;
-	if (!current)
+	if (!mcRunCmdNo)
 		return -1;
-	__asm__("" : "+r"(mode), "+r"(command), "+r"(result));
-	busy = sceSifCheckStatRpc(&mcClientID);
-	if (!mode && busy) {
+	done = sceSifCheckStatRpc(&mcClientID);
+	if (!wait && done) {
 		while (sceSifCheckStatRpc(&mcClientID)) {
-			int delay = 100000;
-
+			delay = 100000;
 			while (--delay)
 				;
 		}
-		busy = 0;
+		done = 0;
 	}
-	busy = !busy;
-	if (command)
-		*command = mcRunCmdNo;
-	if (busy) {
+	done = !done;
+	if (cmd)
+		*cmd = mcRunCmdNo;
+	if (done) {
 		mcRunCmdNo = 0;
-		if (result)
-			*result = retval[0];
+		if (out)
+			*out = retval[0];
 	}
-	return busy;
+	return done;
 }
-
-__asm__(".purgem sce_client_high");
 
 /**
  * Stores the card information when the information RPC ends.
@@ -543,22 +466,6 @@ void mceGetInfoApdx(void *arg)
 	if (formAddr)
 		*formAddr = info[36];
 }
-
-/* The EE forms high halves in caller registers while it saves the
-   registers that hold them across cache and RPC calls. */
-__asm__(".macro daddu dst,arg,z\n.purgem daddu\n"
-	"lui $2,%hi(mcRunCmdNo)\n"
-	".macro lui reg,addr\n.purgem lui\n"
-	"daddu \\dst,\\arg,\\z\ndaddu \\reg,$2,$0\n"
-	".macro lw value,src\n.purgem lw\nlw \\value,%lo(mcRunCmdNo)($2)\n.endm\n"
-	".macro lui client,hi\n.purgem lui\nlui $2,\\hi\ndaddu \\client,$2,$0\n"
-	".macro addiu ptr,base,lo\n.purgem addiu\naddiu \\ptr,$2,\\lo\n.endm\n"
-	".macro lui cmd,cmdhi\n.purgem lui\nlui $3,\\cmdhi\n"
-	".macro lui next,nexthi\n.purgem lui\nlui $2,\\nexthi\n"
-	"daddu \\cmd,$3,$0\ndaddu \\next,$2,$0\n"
-	".macro addiu p,r,l\n.purgem addiu\naddiu \\p,$3,\\l\n"
-	".macro addiu q,b,m\n.purgem addiu\naddiu \\q,$2,\\m\n.endm\n"
-	".endm\n.endm\n.endm\n.endm\n.endm\n.endm");
 
 /**
  * Asks for the type, free space and format state of a card.
@@ -653,8 +560,6 @@ int sceMcGetDir(int port, int slot, const char *path, int flags, int count, void
  * @behavior SIF RPC end callback. Copies currentDir through its uncached
  *   address, at most 1023 characters, and terminates it. A null arg is ignored.
  * @param arg destination string of at least 1024 bytes, or null
- * @note Inline assembly remains: the program copies the high half of the
- *   currentDir address to a saved register, which plain C did not reproduce.
  */
 void mceStorePwd(void *arg)
 {
@@ -662,19 +567,10 @@ void mceStorePwd(void *arg)
 	int length;
 
 	if (dst) {
-		register unsigned int high __asm__("$2");
-		unsigned int base;
-		char *src;
-
-		__asm__("lui %0,%%hi(currentDir)" : "=r"(high));
-		/* Reuse the high half when forming the uncached address after strlen. */
-		base = high;
-		__asm__("addiu %0,%0,%%lo(currentDir)" : "+r"(high));
-		src = (char *)(high | 0x20000000);
-
-		length = strlen(src) < 1024 ? strlen(src) : 1023;
-		__asm__("addiu %0,%1,%%lo(currentDir)" : "=r"(high) : "r"(base));
-		memcpy(dst, (char *)(high | 0x20000000), length);
+		length = strlen((char *)((unsigned int)currentDir | 0x20000000)) < 1024
+				 ? strlen((char *)((unsigned int)currentDir | 0x20000000))
+				 : 1023;
+		memcpy(dst, (char *)((unsigned int)currentDir | 0x20000000), length);
 		dst[length] = 0;
 	}
 }

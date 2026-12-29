@@ -11,14 +11,6 @@ int _bind_check __attribute__((section(".data"))) = -1;
 
 #include "../../../include/sifrpc.h"
 
-/* The EE reads the bind flag through a temporary high half while saving
-   the register that will hold that address across RPC calls. */
-__asm__(".macro sd saved,slot\n.purgem sd\n"
-	".macro lui base,high\n.purgem lui\nlui $3,\\high\nsd \\saved,\\slot\n"
-	".macro sd link,addr\n.purgem sd\n"
-	".macro lw value,source\n.purgem lw\nlw \\value,%lo(_bind_check)($3)\n"
-	"daddu \\base,$3,$0\nsd \\link,\\addr\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Binds the IOP LOADFILE RPC server once.
  *
@@ -245,27 +237,19 @@ int sceSifGetIopAddr(unsigned int address, void *data, int size)
  */
 int sceSifSetIopAddr(unsigned int address, const void *data, int size)
 {
-	unsigned int *args;
-	register unsigned int high __asm__("$7");
-	unsigned int *send;
-
 	if (_lf_bind() < 0)
 		return -65536;
-	args = _senddata;
-	args[0] = address;
-	/* EE GCC keeps the high half of _senddata in $2 after the address store. */
-	__asm__ volatile("daddu %0,$2,$0" : "=r"(high) : "r"(args) : "memory");
-	args[1] = size;
+	_senddata[0] = address;
+	_senddata[1] = size;
 	if (size == 0)
-		*(unsigned char *)&args[2] = *(const unsigned char *)data;
+		*(unsigned char *)&_senddata[2] = *(const unsigned char *)data;
 	else if (size == 1)
-		*(unsigned short *)&args[2] = *(const unsigned short *)data;
+		*(unsigned short *)&_senddata[2] = *(const unsigned short *)data;
 	else if (size == 2)
-		args[2] = *(const unsigned int *)data;
+		_senddata[2] = *(const unsigned int *)data;
 	else
 		return -65538;
-	__asm__("addiu %0,%1,%%lo(_senddata)" : "=r"(send) : "r"(high));
-	if (sceSifCallRpc(cd, 2, 0, send, 32, send, 16, 0, 0) < 0)
+	if (sceSifCallRpc(cd, 2, 0, _senddata, 32, _senddata, 16, 0, 0) < 0)
 		return -65537;
 	return 0;
 }

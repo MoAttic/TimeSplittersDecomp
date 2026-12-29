@@ -23,11 +23,13 @@ as = ["mips-linux-gnu-as"]
 release = "2.9-ee-990721"
 cc = ["toolchain/ee-gcc-990721/bin/ee-gcc"]
 units = [
+    "lib/sce/eeloadfile.c",
     "lib/sce/filestub.c",
     "lib/sce/glue.c",
     "lib/sce/graphdev.c",
     "lib/sce/kprintf.c",
     "lib/sce/libdma.c",
+    "lib/sce/libmc.c",
     "lib/sce/libpad.c",
     "lib/sce/libvu0.c",
     "lib/sce/sifcmd.c",
