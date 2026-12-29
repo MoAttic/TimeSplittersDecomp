@@ -28,6 +28,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [newlib_layout](newlib_layout.md)
 - Used By: none
 - Related Blobs: none

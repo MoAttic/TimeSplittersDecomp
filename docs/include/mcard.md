@@ -22,6 +22,18 @@ Behavior:
 
 Note: makeIconSys copies 5 bytes into Head, so the string terminator lands in Reserv1, which is already 0.
 
+### struct CardDateTime
+
+```c
+struct CardDateTime
+```
+
+Time of a memory card directory entry, as sceMcGetDir returns it.
+
+Behavior:
+
+- Member type of CardDirEntry.
+
 ### struct CardDirEntry
 
 ```c

@@ -64,7 +64,7 @@
 - [lv_layout](include/lv_layout.md): 1 type, 0 functions
 - [lvsetup_layout](include/lvsetup_layout.md): 12 types, 0 functions
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
-- [mcard](include/mcard.md): 2 types, 0 functions
+- [mcard](include/mcard.md): 3 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
 - [menu_layout](include/menu_layout.md): 2 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
@@ -83,7 +83,8 @@
 - [mprec](include/mprec.md): 1 type, 0 functions
 - [mprec_layout](include/mprec_layout.md): 2 types, 0 functions
 - [music_layout](include/music_layout.md): 1 type, 0 functions
-- [newlib_reent](include/newlib_reent.md): 8 types, 0 functions
+- [newlib_layout](include/newlib_layout.md): 11 types, 0 functions
+- [newlib_reent](include/newlib_reent.md): 3 types, 0 functions
 - [ob_layout](include/ob_layout.md): 20 types, 0 functions
 - [pad](include/pad.md): 1 type, 0 functions
 - [pad_layout](include/pad_layout.md): 1 type, 0 functions

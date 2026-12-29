@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](mprec_layout.md) | [Up](../Home.md) | [Next](newlib_reent.md)
+[Prev](mprec_layout.md) | [Up](../Home.md) | [Next](newlib_layout.md)
 
 # music_layout
 

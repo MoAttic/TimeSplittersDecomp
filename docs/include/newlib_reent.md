@@ -1,60 +1,12 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](music_layout.md) | [Up](../Home.md) | [Next](ob_layout.md)
+[Prev](newlib_layout.md) | [Up](../Home.md) | [Next](ob_layout.md)
 
 # newlib_reent
 
 Source: `include/newlib_reent.h`
 
 ## Data
-
-### struct __sbuf
-
-```c
-struct __sbuf
-```
-
-Base and size of a stream buffer in the Newlib file structure.
-
-Behavior:
-
-- Member type of __sFILE. The C sources here use their own FILE declarations with separate base and size words.
-
-### struct __tm
-
-```c
-struct __tm
-```
-
-Broken down calendar time as stored in the Newlib reentrancy structure.
-
-Behavior:
-
-- Member type of the localtime buffer. No C source here reads or writes its members.
-
-### struct _rand48
-
-```c
-struct _rand48
-```
-
-State of the 48 bit random generator family in the Newlib reentrancy structure.
-
-Behavior:
-
-- Member type of _reent; no C source here uses it.
-
-### struct _mbstate_t
-
-```c
-struct _mbstate_t
-```
-
-Conversion state of the multibyte character functions.
-
-Behavior:
-
-- Member type of the reentrancy structure. No C source here reads its members through this type.
 
 ### struct __sFILE
 
@@ -67,18 +19,6 @@ The Newlib 1.8.2 stream structure, declared here so that the reentrancy structur
 Behavior:
 
 - Only used for the __sf array and pointers inside _reent. The stdio sources operate on streams through their own FILE declarations with the same layout.
-
-### struct _atexit
-
-```c
-struct _atexit
-```
-
-Block of registered exit functions in the Newlib reentrancy structure.
-
-Behavior:
-
-- _reent holds one block and a list pointer. No C source here registers or runs entries through this type.
 
 ### struct _glue
 
@@ -112,6 +52,6 @@ None.
 
 ## Related
 
-- Uses: none
+- Uses: [newlib_layout](newlib_layout.md)
 - Used By: [mprec](mprec.md)
 - Related Blobs: none

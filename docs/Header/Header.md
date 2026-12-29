@@ -489,6 +489,7 @@ Page: [makebuf_layout](../include/makebuf_layout.md)
 Page: [include/mcard](../include/mcard.md)
 
 - [include/mcard struct sceMcIconSys](../include/mcard.md#struct-scemciconsys): Contents of the icon.sys file that tells the PS2 browser how to title, light and animate a memory card save.
+- [include/mcard struct CardDateTime](../include/mcard.md#struct-carddatetime): Time of a memory card directory entry, as sceMcGetDir returns it.
 - [include/mcard struct CardDirEntry](../include/mcard.md#struct-carddirentry): One memory card directory entry as returned by sceMcGetDir.
 
 ## include/mcseq_layout.h
@@ -676,16 +677,27 @@ Page: [music_layout](../include/music_layout.md)
 
 - [music_layout struct MusicGameVar](../include/music_layout.md#struct-musicgamevar): View of a 40-byte game variable that exposes its current value.
 
+## include/newlib_layout.h
+
+Page: [newlib_layout](../include/newlib_layout.md)
+
+- [newlib_layout struct __sbuf](../include/newlib_layout.md#struct-__sbuf): Base and size of a stream buffer in the Newlib file structure.
+- [newlib_layout struct __tm](../include/newlib_layout.md#struct-__tm): Broken down calendar time as stored in the Newlib reentrancy structure.
+- [newlib_layout struct _rand48](../include/newlib_layout.md#struct-_rand48): State of the 48 bit random generator family in the Newlib reentrancy structure.
+- [newlib_layout struct _mbstate_t](../include/newlib_layout.md#struct-_mbstate_t): Conversion state of the multibyte character functions.
+- [newlib_layout struct __reent_streams](../include/newlib_layout.md#struct-__reent_streams): The members of _reent from _stdin to _current_locale.
+- [newlib_layout struct __reent_conversion](../include/newlib_layout.md#struct-__reent_conversion): The number conversion members of _reent, from _result to _cvtbuf.
+- [newlib_layout struct __reent_state](../include/newlib_layout.md#struct-__reent_state): The members of _reent from __sdidinit to _cvtbuf.
+- [newlib_layout struct __reent_helpers](../include/newlib_layout.md#struct-__reent_helpers): Overlay of the helper function state and the unused allocator arrays.
+- [newlib_layout struct _atexit](../include/newlib_layout.md#struct-_atexit): Block of registered exit functions in the Newlib reentrancy structure.
+- [newlib_layout struct __reent_tail](../include/newlib_layout.md#struct-__reent_tail): The members of _reent from _new to _sig_func, which end just before the stream block list.
+- [newlib_layout struct __sFILE_tail](../include/newlib_layout.md#struct-__sfile_tail): The members of the stream structure from _seek to _offset.
+
 ## include/newlib_reent.h
 
 Page: [newlib_reent](../include/newlib_reent.md)
 
-- [newlib_reent struct __sbuf](../include/newlib_reent.md#struct-__sbuf): Base and size of a stream buffer in the Newlib file structure.
-- [newlib_reent struct __tm](../include/newlib_reent.md#struct-__tm): Broken down calendar time as stored in the Newlib reentrancy structure.
-- [newlib_reent struct _rand48](../include/newlib_reent.md#struct-_rand48): State of the 48 bit random generator family in the Newlib reentrancy structure.
-- [newlib_reent struct _mbstate_t](../include/newlib_reent.md#struct-_mbstate_t): Conversion state of the multibyte character functions.
 - [newlib_reent struct __sFILE](../include/newlib_reent.md#struct-__sfile): The Newlib 1.8.2 stream structure, declared here so that the reentrancy structure has its full size.
-- [newlib_reent struct _atexit](../include/newlib_reent.md#struct-_atexit): Block of registered exit functions in the Newlib reentrancy structure.
 - [newlib_reent struct _glue](../include/newlib_reent.md#struct-_glue): Link in the list of stream arrays.
 - [newlib_reent struct _reent](../include/newlib_reent.md#struct-_reent): The per context state of the C library: error number, standard streams, locale, conversion caches, signal handlers and streams.
 
