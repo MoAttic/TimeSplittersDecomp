@@ -1049,10 +1049,16 @@ void matrixTrans(float *m, float x, float y, float z);
  * @param st Texture coordinates of the corners.
  * @param data Motion, colour and mode of the group.
  * @param i Shard number, 0 to 79.
- * @param a First pane corner: x, y, z and three texture components. b, c and d are the other corners.
+ * @param a First pane corner: x, y, z and three texture components.
+ * @param b Pane corner next to a along du, in the layout of a.
+ * @param c Pane corner next to a along dv, in the layout of a.
+ * @param d Pane corner opposite a, in the layout of a.
  * @param du Edge from corner a to corner b.
  * @param dv Edge from corner a to corner c.
- * @param p First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
+ * @param p First shard corner in pane coordinates from 0 to 1.
+ * @param q Second shard corner in pane coordinates.
+ * @param r Third shard corner in pane coordinates.
+ * @param s Fourth shard corner in pane coordinates. It has no part in the shard centre.
  * @param hit Impact point in pane coordinates.
  * @param dir Impact direction, length 1.
  * @param offset Direction of the wedge in pane coordinates. The corners move along it by a hundredth.

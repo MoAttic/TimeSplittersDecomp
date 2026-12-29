@@ -556,10 +556,16 @@ Parameters:
 - `st`: Texture coordinates of the corners.
 - `data`: Motion, colour and mode of the group.
 - `i`: Shard number, 0 to 79.
-- `a`: First pane corner: x, y, z and three texture components. b, c and d are the other corners.
+- `a`: First pane corner: x, y, z and three texture components.
+- `b`: Pane corner next to a along du, in the layout of a.
+- `c`: Pane corner next to a along dv, in the layout of a.
+- `d`: Pane corner opposite a, in the layout of a.
 - `du`: Edge from corner a to corner b.
 - `dv`: Edge from corner a to corner c.
-- `p`: First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
+- `p`: First shard corner in pane coordinates from 0 to 1.
+- `q`: Second shard corner in pane coordinates.
+- `r`: Third shard corner in pane coordinates.
+- `s`: Fourth shard corner in pane coordinates. It has no part in the shard centre.
 - `hit`: Impact point in pane coordinates.
 - `dir`: Impact direction, length 1.
 - `offset`: Direction of the wedge in pane coordinates. The corners move along it by a hundredth.
