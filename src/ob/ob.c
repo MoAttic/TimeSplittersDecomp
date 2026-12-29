@@ -2495,6 +2495,18 @@ void animSetModelview(ObMatrix *, int);
 void animPopModelview(void);
 
 /**
+ * A scratchpad matrix as floats or as raw words.
+ *
+ * @behavior Overlays both views, so a write through one is seen by a read through any type.
+ */
+typedef union {
+    /** Rows and columns; value[3][0] to [2] are the translation. */
+    float value[4][4];
+    /** The same 64 bytes as integers. */
+    int words[4][4];
+} ScratchMatrix;
+
+/**
  * Pose a skeleton in its rest frame and align the model matrices to it.
  *
  * @behavior MUST load the animation, build the bone matrices in the scratchpad, align the model to
@@ -2514,7 +2526,7 @@ void relocateParts(ObInst *inst, void *model, int first)
     int i;
     AnimEntry *anim;
     char *name = model;
-    ObMatrix *scratch = (ObMatrix *)EE_SCRATCHPAD;
+    ScratchMatrix *scratch = (ScratchMatrix *)EE_SCRATCHPAD;
     ObInst *obj = inst;
     loadAnimation(name, 2);
     anim = getAnimation(2);
@@ -2535,7 +2547,6 @@ void relocateParts(ObInst *inst, void *model, int first)
         scratch[i].value[3][1] = pose.pos[1];
         scratch[i].value[3][2] = pose.pos[2];
         i++;
-        __asm__("" : : : "memory");
     }
     ((Skeleton *)inst->skeleton)->idx = saved;
     index = 0;
