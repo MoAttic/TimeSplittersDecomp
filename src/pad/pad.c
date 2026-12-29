@@ -948,12 +948,11 @@ void padSetRoomNums(void) {
     for (i = 0; i < numpads; i++) {
         if (levelpads[i].flags & 1) {
             int room = moveFindRoom(levelpads[i].pos, 1.25f, 0.0f);
-            register Pad *p __asm__("$4") = (Pad *)((i * sizeof(Pad)) + (unsigned int)levelpads);
-            register float floor __asm__("$f2") = lastfloorheight;
-            register float y __asm__("$f0") = floor + 0.01f;
-            __asm__("" : "+r"(p));
-            p->room = room;
-            p->pos[1] = y;
+            float moved = lastfloorheight - levelpads[i].pos[1];
+            levelpads[i].room = room;
+            if (moved > 1.0f)
+                room = -1;
+            levelpads[i].pos[1] = lastfloorheight + 0.01f;
         }
     }
 }
