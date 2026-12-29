@@ -222,7 +222,7 @@ Note: us-1.1 uses hudBaseFormat with the base number only; other versions also p
 ### hudAmountBarGfx
 
 ```c
-void hudAmountBarGfx(int x, int in_y, int w, int h, float amount);
+void hudAmountBarGfx(int x, int y, int w, int h, float amount);
 ```
 
 Draws a horizontal bar filled to a fraction.
