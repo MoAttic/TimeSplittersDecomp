@@ -373,21 +373,18 @@ void menuGfx(void) {
 	}
 	if (curmenu) {
 		int size[2], titleWidth, titleHeight, titleX, titleY;
-		register int left asm("$22") = 1000;
+		int left = 1000;
 		int top = 1000;
-		register int right asm("$23") = 0;
+		int right = 0;
 		int bottom = 0;
 		int i;
 		int y;
 		int x1;
-		register int x2 asm("$3");
+		int x2;
 		int y1;
 		int y2;
 		int fillLeft;
-		register int fillRight asm("$20");
-		register int borderLeft asm("$22");
-		register int borderRight asm("$23");
-		register int borderBottom asm("$20");
+		int edge;
 		for (i = 0; i < curmenu->numitems; i++) {
 			MenuMenuItem *item = &((MenuMenuItem *)(curmenu + 1))[i];
 			menuitemCalcSize(item, size);
@@ -409,18 +406,18 @@ void menuGfx(void) {
 		y1 = y2 + top;
 		y2 += bottom;
 		top = y1 - 2;
-		fillRight = x2 + 5;
+		edge = x2 + 5;
 		fillLeft = x1 - 5;
-		borderLeft = x1 - 6;
-		borderRight = x2 + 6;
-		dlFillRectangle(fillLeft, y + 1, fillRight, y1 - 3, 96);
-		dlFillRectangle(fillLeft, y1 - 1, fillRight, y2 + 5, 96);
-		borderBottom = y2 + 6;
-		dlFillRectangle(borderLeft, y, borderRight, y, 0x7f0070);
-		dlFillRectangle(borderLeft, top, borderRight, top, 0x7f0070);
-		dlFillRectangle(borderLeft, borderBottom, borderRight, borderBottom, 0x7f0070);
-		dlFillRectangle(borderLeft, y, borderLeft, borderBottom, 0x7f0070);
-		dlFillRectangle(borderRight, y, borderRight, borderBottom, 0x7f0070);
+		left = x1 - 6;
+		right = x2 + 6;
+		dlFillRectangle(fillLeft, y + 1, edge, y1 - 3, 96);
+		dlFillRectangle(fillLeft, y1 - 1, edge, y2 + 5, 96);
+		edge = y2 + 6;
+		dlFillRectangle(left, y, right, y, 0x7f0070);
+		dlFillRectangle(left, top, right, top, 0x7f0070);
+		dlFillRectangle(left, edge, right, edge, 0x7f0070);
+		dlFillRectangle(left, y, left, edge, 0x7f0070);
+		dlFillRectangle(right, y, right, edge, 0x7f0070);
 		textPrint(&titleX, &titleY, curmenu->title, 0x7f0070);
 		for (i = 0; i < curmenu->numitems; i++) menuitemGfx(&((MenuMenuItem *)(curmenu + 1))[i]);
 	}
