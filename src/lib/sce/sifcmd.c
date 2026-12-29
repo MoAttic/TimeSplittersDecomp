@@ -343,8 +343,8 @@ void sceSifRemoveCmdHandler(int id)
  * @behavior Describes an EE to IOP copy queued with sceSifSetDma.
  */
 struct transfer {
-	void *source; /**< EE source address. */
-	void *dest; /**< IOP destination address. */
+	unsigned int source; /**< EE source address. */
+	unsigned int dest; /**< IOP destination address. */
 	int size; /**< length in bytes. */
 	int attr; /**< transfer attribute bits. */
 };
@@ -381,51 +381,40 @@ struct header {
  */
 int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len)
 {
-	volatile struct transfer list[2];
+	struct transfer list[2];
 	struct header *head;
+	unsigned int remote;
 	int count;
-	volatile int *field;
-	volatile int *baseAttr;
-	volatile int *attr;
-	volatile int *sizep;
-	void *remote;
 
 	if ((unsigned int)(size - 16) > 96)
 		return 0;
 	head = packet;
 	count = 0;
 	if (len > 0) {
-		((struct header *)packet)->length = len;
-		((struct header *)packet)->dest = dst;
-		__asm__("" : "+r"(dst));
-		list[0].source = src;
-		list[0].dest = dst;
-		((struct transfer *)list)[0].size = len;
-		((struct transfer *)list)[0].attr = 0;
+		head->length = len;
+		list[0].source = (unsigned int)src;
+		list[0].dest = (unsigned int)dst;
+		head->dest = dst;
+		list[0].size = len;
+		list[0].attr = 0;
 		count = 1;
 		if (mode & 4)
 			sceSifWriteBackDCache(src, len);
 	} else {
-		((struct header *)packet)->length = 0;
-		((struct header *)packet)->dest = 0;
+		head->length = 0;
+		head->dest = 0;
 	}
-	/* Keep the DMA fields as separate stores in packet order. */
-	remote = (void *)_data_table.address;
-	list[count].source = packet;
-	list[count].dest = remote;
-	sizep = &list[0].size;
-	__asm__("" : "+r"(sizep) : : "memory");
-	field = (volatile int *)((char *)sizep + count * sizeof(*list));
-	head->id = id;
-	__asm__ volatile(".set push\n\t.set mips2\n\tla %0,%1\n\t.set pop" : "=r"(baseAttr) : "m"(list[0].attr));
-	*field = size;
-	attr = (volatile int *)((char *)baseAttr + count * sizeof(*list));
+	remote = _data_table.address;
 	head->size = size;
-	*attr = 68;
+	list[count].source = (unsigned int)packet;
+	list[count].dest = remote;
+	head->id = id;
+	list[count].size = size;
+	list[count].attr = 68;
 	count++;
 	sceSifWriteBackDCache(packet, size);
 	if (mode & 1)
-		return isceSifSetDma((struct transfer *)list, count);
+		return isceSifSetDma(list, count);
 	return sceSifSetDma((struct dma_transfer *)list, count);
 }
 
