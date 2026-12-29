@@ -156,11 +156,7 @@ void drawSlider(int x, int y, int value, int max, int enabled)
 void drawMenuitem(void *arg) {
 	MenusBox *b = arg;
 	MenusMenuItem *it = (MenusMenuItem *)b->item;
-#ifdef VERSION_US_1_1
-	register MenuVariable *var;
-#else
-	register MenuVariable *var;
-#endif
+	MenuVariable *var;
 	int right;
 	int x;
 	char *str;
@@ -190,7 +186,6 @@ void drawMenuitem(void *arg) {
 			right += (window.w < 500 ? 256 : 384) + window.x0;
 	} else {
 		right = var->right;
-		
 	}
 	x = right;
 	y = window.y0 + (unsigned short)b->y;
@@ -222,18 +217,12 @@ void drawMenuitem(void *arg) {
 		if ((int)it == highlightitem[front->index])
 			fg = (front->flags & 0x100) ? 0x7f7f7f80 : (0x800000 | ((flashalpha >> 1) + 64));
 		else fg = 0x400030;
-		{
-			register float ax = x;
-			register float ay __asm__("$f13") = y;
-			register unsigned int color = fg;
-			
-			guiDrawImage(20, ax, ay, color);
-		}
+		guiDrawImage(x, y, 20, fg);
 		if ((int)it == highlightitem[front->index])
 			fg = (front->flags & 0x200) ? 0x7f7f7f80 : (0x800000 | ((flashalpha >> 1) + 64));
 		else fg = 0x400030;
 		x = var->rightOffset ? right + var->rightOffset : right + 16;
-		guiDrawImage(21, x, y, fg);
+		guiDrawImage(x, y, 21, fg);
 	}
 	if (!(it->flags & 0x100)) return;
 	textSelect(old);

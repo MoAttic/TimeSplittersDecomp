@@ -174,14 +174,12 @@ int guiGetImageHeight(int idx)
  *
  * @behavior Selects the image texture and queues it at the texture width and half the texture
  *     height.
- * @param idx Image index, 0 to 36, loaded on the current level.
  * @param x Left edge in screen pixels.
  * @param y Top edge in screen pixels.
+ * @param idx Image index, 0 to 36, loaded on the current level.
  * @param col Packed color that modulates the texture.
- * @hazard Some callers declare this with `col` ahead of `x` and `y`. It works only because floats
- *     and integers travel in separate registers.
  */
-void guiDrawImage(int idx, float x, float y, unsigned int col)
+void guiDrawImage(float x, float y, int idx, unsigned int col)
 {
 	int tex = cursortexnum[idx];
 	int w = ((GuiTexBuf *)thistexbuf)->texinfos[tex * 20];

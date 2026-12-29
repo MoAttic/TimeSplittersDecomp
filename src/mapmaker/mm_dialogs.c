@@ -195,7 +195,7 @@ void mmPopCursorPos(void) {
     }
 }
 
-void guiDrawImage(int img, float x, float y, int col);
+void guiDrawImage(float x, float y, int img, int col);
 int dlSetBlend(int blend);
 void dlDrawLine(int x1, int y1, int x2, int y2, int col);
 void drawColourwheel(NtBox *box);
@@ -241,7 +241,7 @@ void mmDrawCursor(CursorBox *box) {
         case 9: col = flashalpha | 0x7f7f00; break;
         case 16: x -= 2; break;
         }
-        guiDrawImage(mmcursor, window.x0 + x, window.y0 + y, col);
+        guiDrawImage(window.x0 + x, window.y0 + y, mmcursor, col);
     }
 }
 char zoomtileObFmt[32] __attribute__((section(".rodata"))) = "host0:ob/tile1_%d/mini1_%d.raw";
@@ -775,7 +775,7 @@ void drawColourwheel(NtBox *b) {
         markerCos = g_SinTable[((int)(lighthue * 3.1415927f / 180.0f * 325.9493f + 0.5f) + 512) & 2047];
         markerX = window.x0 + x + markerCos * lightsaturation * rx - 2.0;
         markerY = window.y0 + y - markerSin * lightsaturation * ry - 1.0;
-        guiDrawImage(14, markerX, markerY, 0x7f7f7f80);
+        guiDrawImage(markerX, markerY, 14, 0x7f7f7f80);
     }
 }
 
@@ -935,8 +935,7 @@ int floatDiv(int, int);
  * @behavior Temporarily replaces the map scale and empties mapobjects, draws the background, grid
  *     and tile, then restores them. The hovered choice is drawn in the placement colour.
  * @param b box whose id is 200 plus the tile index
- * @note A tile side of one or two cells is drawn as three cells. The right edge of the grid is
- *     still pinned to its register, which plain C does not reproduce.
+ * @note A tile side of one or two cells is drawn as three cells.
  */
 void drawSelectbrick(ColourBox *b) {
     int scale[4];
@@ -947,7 +946,7 @@ void drawSelectbrick(ColourBox *b) {
     int flag = front->pages[front->numpages - 1].curbox == bid;
     int id = bid - 200;
     int x, y;
-    int w, h, i;
+    int w, h, right, i;
     scale[0] = scale_mtowx;
     selected[0] = flag;
     scale[1] = scale_mtowy;
@@ -968,17 +967,11 @@ void drawSelectbrick(ColourBox *b) {
     }
     w = (tiles[id]->w > 2 ? tiles[id]->w : 3) << 21;
     h = (tiles[id]->h > 2 ? tiles[id]->h : 3) << 21;
-    {
-        register int bound __asm__("$22") = x + w;
-        i = x;
-        if (x <= x + w)
-            do {
-                mmDrawLine(i, y, i, y + h, 0x64003f);
-                i += 0x200000;
-            } while (i <= bound);
-    }
+    for (i = x; i <= x + w; i += 0x200000)
+        mmDrawLine(i, y, i, y + h, 0x64003f);
+    right = x + w;
     for (i = y; i <= y + h; i += 0x200000)
-        mmDrawLine(x, i, x + w, i, 0x64003f);
+        mmDrawLine(x, i, right, i, 0x64003f);
     obj.z = editlevel;
     mmDrawTile(x, y, tiles[id], selected[0] ? 2 : 0, &obj);
     mapobjects = saved;
@@ -1317,7 +1310,7 @@ void mapmakermainPageDraw(void *page) {
             SUMMARY_TEXT(right - textWidth(s), y, s);
             if (i > 0) {
                 n = mmItemCount(i + 4) ? 18 : 19;
-                guiDrawImage(n, 230.0f, y + 2, n == 18 ? 0x800080 : 0x80000080);
+                guiDrawImage(230.0f, y + 2, n, n == 18 ? 0x800080 : 0x80000080);
             }
 #ifdef VERSION_US_1_1
             row += 2;
@@ -1343,7 +1336,7 @@ void mapmakermainPageDraw(void *page) {
         n = mmItemCount(14);
         SUMMARY_TEXT(320, MAIN_Y(145), ZT_MSG(884, mainSpecial));
         n = n > 0 ? 18 : 19;
-        guiDrawImage(n, 554.0f, MAIN_Y(147), n == 18 ? 0x800080 : 0x80000080);
+        guiDrawImage(554.0f, MAIN_Y(147), n, n == 18 ? 0x800080 : 0x80000080);
         n = mmItemCount(15);
         SUMMARY_TEXT(320, MAIN_Y(159), ZT_MSG(885, mainOther));
         s = COUNT_LABEL(n);
@@ -1362,11 +1355,11 @@ void zoomtileGfx(void);
  */
 void mapmakermainPageDrawAfter(void *page) {
 #ifdef VERSION_EU
-    guiDrawImage(20, 50.0f, 47.0f, 0x800080);
-    guiDrawImage(21, 570.0f, 47.0f, 0x800080);
+    guiDrawImage(50.0f, 47.0f, 20, 0x800080);
+    guiDrawImage(570.0f, 47.0f, 21, 0x800080);
 #else
-    guiDrawImage(20, 50.0f, 31.0f, 0x800080);
-    guiDrawImage(21, 570.0f, 31.0f, 0x800080);
+    guiDrawImage(50.0f, 31.0f, 20, 0x800080);
+    guiDrawImage(570.0f, 31.0f, 21, 0x800080);
 #endif
     if (editmode == 0) {
         dlSetZB(0);

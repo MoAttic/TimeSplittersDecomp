@@ -296,7 +296,7 @@ void topmenuTick(MenuPage *page) {
 }
 
 
-void guiDrawImage(int image, float x, float y, u32 colour);
+void guiDrawImage(float x, float y, int image, u32 colour);
 void menuitemHighlight(MenuPage *page);
 #ifdef VERSION_US_1_1
 
@@ -380,14 +380,14 @@ void topmenuGfx(MenuPage *page) {
             {
 #ifdef VERSION_US_1_1
                 int x = window.xc - window.w / 3 - 16;
-                guiDrawImage(20, x, y, colour);
+                guiDrawImage(x, y, 20, colour);
                 x = window.xc + window.w / 3;
 #else
                 int x = window.xc - window.w / 3 - 28;
-                guiDrawImage(20, x, y, colour);
+                guiDrawImage(x, y, 20, colour);
                 x = window.xc + window.w / 3 + 12;
 #endif
-                guiDrawImage(21, x, y, colour);
+                guiDrawImage(x, y, 21, colour);
             }
         }
     }

@@ -217,7 +217,7 @@ void mmPanWindow(int dx, int dy) {
 }
 
 void matrixVecMulAligned(float m[4][4], float v[4]);
-void guiDrawImage(int img, float x, float y, u32 col);
+void guiDrawImage(float x, float y, int img, u32 col);
 
 /**
  * Marks on the 2D view where the items of a tile sit, so they can be seen while editing.
@@ -257,8 +257,7 @@ void mmDrawItems(FbObj *o) {
         }
         x = o->x + (int)(v[0] * 419430.0f) + dx;
         y = o->z + (int)(v[2] * 419430.0f) + dz;
-        guiDrawImage(14, ((MmWindow *)&window)->x0 + (w_x + (FMUL(x - m_x, scale_mtowx) >> 16)) - 2,
-                     ((MmWindow *)&window)->y0 + (w_y + (FMUL(y - m_y, scale_mtowy) >> 16)) - 1, colour);
+        guiDrawImage(((MmWindow *)&window)->x0 + (w_x + (FMUL(x - m_x, scale_mtowx) >> 16)) - 2, ((MmWindow *)&window)->y0 + (w_y + (FMUL(y - m_y, scale_mtowy) >> 16)) - 1, 14, colour);
     }
 }
 
@@ -561,7 +560,7 @@ int textSelect(int f);
 int textWidth(char *s);
 void textOutline(int x, int y, char *s, int col, int col2);
 void guiDrawButton(int x, int y, int idx, int lit);
-void guiDrawImage(int img, float x, float y, u32 col);
+void guiDrawImage(float x, float y, int img, u32 col);
 unsigned int hsv2col(float h, float s, float v);
 
 /**
@@ -605,7 +604,7 @@ void mmDrawPad(int x, int y) {
             dlFillRectangle(tx + 4, y + 8, tx + 20, y + 16, hsv2col(lighthue, lightsaturation, lightvolume));
             tx += 28;
             if (lighttype >= 2) {
-                guiDrawImage(lightphase + 24, tx, y + 6, 0x80808080);
+                guiDrawImage(tx, y + 6, lightphase + 24, 0x80808080);
                 tx += 24;
             }
             textOutline(tx, y + 6, right, menuitem_fgcol, 128);
@@ -678,11 +677,11 @@ void mmDrawLevelBox(void) {
                 col = 0x3f3f3f7f;
             }
         }
-        guiDrawImage(img, x, y, col);
+        guiDrawImage(x, y, img, col);
         y -= 5;
     }
-    guiDrawImage(12, x, base + 9, 0x7f7f7f7f);
-    guiDrawImage(13, x, base + 66, 0x7f7f7f7f);
+    guiDrawImage(x, base + 9, 12, 0x7f7f7f7f);
+    guiDrawImage(x, base + 66, 13, 0x7f7f7f7f);
 }
 
 
@@ -714,7 +713,7 @@ void mmDrawPopup(char *label, int x1, int y1, int x2, int y2, int col, char *val
         left = x2 - textWidth(value) - 44;
         textOutline(left, y, value, 0x7f7f7f80, 10368);
         left += textWidth(value) + 16;
-        guiDrawImage(icon, left, y, 0x80808080);
+        guiDrawImage(left, y, icon, 0x80808080);
     }
     textSelect(old);
 }
@@ -829,10 +828,10 @@ void mapmakerGfx(void) {
     }
     {
         int iconX = 80;
-        if (!((FbObj *)usedobj)) guiDrawImage(20, iconX, 10, 0x800080);
+        if (!((FbObj *)usedobj)) guiDrawImage(iconX, 10, 20, 0x800080);
         textOutline(112, 8, MODE_TEXT, menuitem_fgcol, 128);
         iconX = 172;
-        if (!((FbObj *)usedobj)) guiDrawImage(21, iconX, 10, 0x800080);
+        if (!((FbObj *)usedobj)) guiDrawImage(iconX, 10, 21, 0x800080);
     }
     mmDrawMemFree(272, 10);
     if (!((MmDrawFront *)front)->numpages) mmDrawPad(w_x + w_w - 128, 38);

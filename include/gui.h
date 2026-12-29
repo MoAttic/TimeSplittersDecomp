@@ -10,7 +10,7 @@ void guiReset(void);
 void guiDrawButton(int x, int y, int idx, int lit);
 int guiGetImageWidth(int idx);
 int guiGetImageHeight(int idx);
-void guiDrawImage(int idx, float x, float y, unsigned int col);
+void guiDrawImage(float x, float y, int idx, unsigned int col);
 unsigned int hsv2col(float h, float s, float v);
 void guiHGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB);
 void guiVGradient(int x1, int y1, int x2, int y2, unsigned int col, int alphaA, int alphaB);

@@ -828,24 +828,14 @@ void hudAmmoGfx(int *weapon, int unused, int x)
     int tx, ty;
     char *s;
     int texture;
-    int font;
 
     if (!window.ywide) {
-        font = 0;
+        oldFont = textSelect(0);
     } else {
-        __asm__("" : "+r"(y));
+        oldFont = textSelect(1);
         y -= 4;
-        font = 1;
     }
-    oldFont = textSelect(font);
-    {
-        int type = gun->ammotype;
-        int *tex;
-        __asm__("" : : "r"(type));
-        tex = txammo;
-        __asm__("" : : "r"(tex));
-        texture = tex[type];
-    }
+    texture = txammo[gun->ammotype];
     if (texture >= 0) {
         int offset = texture * sizeof(EmImage);
         EmImage *info = (EmImage *)(offset + (int)thistexbuf->texs);

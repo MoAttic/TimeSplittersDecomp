@@ -37,7 +37,7 @@ void frontGetPageSize(EditorPage *page, int *sz);
 void zoomboxDraw(int x1, int y1, int x2, int y2, int c1, int col);
 void dlFillRectangle(int x1, int y1, int x2, int y2, int col);
 void menuitemHighlight(EditorPage *page);
-void guiDrawImage(int img, float x, float y, int col);
+void guiDrawImage(float x, float y, int img, int col);
 EditorMenuEntry *menuitem(void *m, u16 id);
 MenuBox *isinlist(void *m, u16 id);
 void gvSetValue(MenuValue *gv, int val);
@@ -260,7 +260,7 @@ void drawMenuItem(void *ptr) {
                     fg = (front->flags & 0x100) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
                     fg = 0x400030;
-                guiDrawImage(20, left, box->y + 3, fg);
+                guiDrawImage(left, box->y + 3, 20, fg);
                 if (item == highlightitem[front->curpage_idx])
                     fg = (front->flags & 0x200) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
@@ -271,7 +271,7 @@ void drawMenuItem(void *ptr) {
                     int yy = box->y + 3;
                     int alt = right;
                     if (!delta) xx = alt;
-                    guiDrawImage(21, xx, yy, fg);
+                    guiDrawImage(xx, yy, 21, fg);
                 }
             }
             if (item->itemflags & 0x100) textSelect(old);
@@ -502,7 +502,7 @@ static void pagebackgroundGfx(EditorPage *page) {
         }
         menuitemHighlight(page);
         if (b != 0 && page->cur != 0x8000) {
-            guiDrawImage(3, (float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2), flashalpha | 0x7f7f7f00);
+            guiDrawImage((float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2), 3, flashalpha | 0x7f7f7f00);
         }
     }
 }
@@ -729,7 +729,7 @@ void testmapPageDraw(EditorPage *page) {
     pagebackgroundGfx(page);
     for (i = 0; i < 4; i++) {
         FrontBox *b = frontGetBox(page, i + 7);
-        guiDrawImage(gamemodeenable[i] ? 18 : 19, b->x - 20, b->y + 2, gamemodeenable[i] ? 0x800080 : 0x80000080);
+        guiDrawImage(b->x - 20, b->y + 2, gamemodeenable[i] ? 18 : 19, gamemodeenable[i] ? 0x800080 : 0x80000080);
     }
     if ((u32)(page->cur - 2) < 4 && !gamemodeenable[page->cur - 2]) {
         FrontBox *b = frontGetBox(page, page->cur);
@@ -931,9 +931,9 @@ void mapfilePageDraw(EditorPage *page) {
             menuitemHighlight(page);
         }
         if (firstmap > 0)
-            guiDrawImage(6, window.xc, (short)mapfile_menu.y + 16, col);
+            guiDrawImage(window.xc, (short)mapfile_menu.y + 16, 6, col);
         if (firstmap < numlistentries - numdispfiles)
-            guiDrawImage(5, window.xc, (short)mapfile_menu.y + (fileHeight - 33), col);
+            guiDrawImage(window.xc, (short)mapfile_menu.y + (fileHeight - 33), 5, col);
         if (numdispfiles > 0 && !(editflags & 0x10000)) {
             b = (FileBox *)frontGetBox(page, 1);
             if (b) {
@@ -1612,7 +1612,7 @@ void padactPageDraw(EditorPage *page) {
     }
     menuitemHighlight(page);
     if (b && page->cur != 0x8000) {
-        guiDrawImage(3, (float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2 - rolloffset), flashalpha | 0x7f7f7f00);
+        guiDrawImage((float)(window.x0 + b->x - 30), (float)(window.y0 + b->y + 2 - rolloffset), 3, flashalpha | 0x7f7f7f00);
     }
 }
 
