@@ -1095,61 +1095,40 @@ TileDoor *mmFindPlug(MmObj *obj, TileDoor *door, int x, int z, int level);
  * @note editlevel is left at the level of the last door, so the caller MUST save and restore it.
  */
 int mmMakeSeals(MmObj *o) {
-    int pos[2];
+    int px, pz;
     MmTileDef *t;
-    int count;
-    int i = 0;
-    register unsigned int bit __asm__("$21") = 1;
-    register int seals __asm__("$19") = 0;
-    {
-        int tmp = o->x;
-        pos[0] = tmp;
-        tmp = o->z;
-        pos[1] = tmp;
-        tmp = o->dir;
-        t = o->defs[tmp];
-        count = t->count;
-    }
-    if (count > 0) {
-        int bound;
-        int step = -0x200000;
-        TileDoor *door;
-        door = t->doors;
-        do {
-            register int x __asm__("$16");
-            int z, open;
-            register int ox __asm__("$3") = door->x, oz = door->z;
-            int lev = door->level;
-            editlevel = o->level + lev;
-            __asm__("" : "+r"(ox), "+r"(oz) : "m"(editlevel));
-            ox <<= 21;
-            __asm__("" : "+r"(oz) : "r"(ox) : "$2");
-            {
-                register int px __asm__("$2") = pos[0];
-                x = px + ox;
-            }
-            oz <<= 21;
-            {
-                register int pz __asm__("$2") = pos[1];
-                z = pz + oz;
-            }
-            ox = door->dir;
-            switch (ox) {
-            case 1: open = mmCellBits(x, z + step) & 4; break;
-            case 2: open = mmCellBits(x, z) & 8; break;
-            case 3: open = mmCellBits(x, z) & 1; break;
-            case 4: open = mmCellBits(x + step, z) & 2; break;
-            default: goto skip;
-            }
-            if (!open || !mmFindPlug(mmcellobject, door, x >> 21, z >> 21, o->level + door->level))
+    int i;
+    unsigned short bit = 1;
+    int seals = 0;
+
+    px = o->x;
+    pz = o->z;
+    t = o->defs[o->dir];
+    for (i = 0; i < t->count; i++, bit <<= 1) {
+        int x, z;
+        TileDoor *door = &t->doors[i];
+
+        x = px + (door->x << 21);
+        z = pz + (door->z << 21);
+        editlevel = o->level + door->level;
+        switch (door->dir) {
+        case 1:
+            if (!(mmCellBits(x, z - 0x200000) & 4) || !mmFindPlug(mmcellobject, door, x >> 21, z >> 21, o->level + door->level))
                 seals |= bit;
-skip:
-            bound = t->count;
-            ox = bit << 1;
-            bit = ox & 0xfffe;
-            i++;
-            door++;
-        } while (i < bound);
+            break;
+        case 2:
+            if (!(mmCellBits(x, z) & 8) || !mmFindPlug(mmcellobject, door, x >> 21, z >> 21, o->level + door->level))
+                seals |= bit;
+            break;
+        case 3:
+            if (!(mmCellBits(x, z) & 1) || !mmFindPlug(mmcellobject, door, x >> 21, z >> 21, o->level + door->level))
+                seals |= bit;
+            break;
+        case 4:
+            if (!(mmCellBits(x - 0x200000, z) & 2) || !mmFindPlug(mmcellobject, door, x >> 21, z >> 21, o->level + door->level))
+                seals |= bit;
+            break;
+        }
     }
     return seals;
 }
