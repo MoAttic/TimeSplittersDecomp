@@ -266,7 +266,7 @@ Returns: the spawn entry, or null when there is none or all pads are taken.
 ### lvGetRandomPad
 
 ```c
-int lvGetRandomPad(int chr, int input);
+int lvGetRandomPad(int chr, int flags);
 ```
 
 Picks a spawn pad suited to a character and free of other characters.
@@ -278,7 +278,7 @@ Behavior:
 Parameters:
 
 - `chr`: address of the spawning character's info record.
-- `input`: required spawn mask bits.
+- `flags`: required spawn mask bits.
 
 Returns: pad number.
 
