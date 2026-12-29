@@ -101,13 +101,6 @@ struct tty_packet {
 #include "include/syscall.h"
 
 
-/* Save the packet register in the dispatch branch delay slot. */
-__asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
-	".ifc \\reg,$18\n"
-	".macro beq event,id,target\n.purgem beq\nbeq \\event,\\id,\\target\n"
-	"sd \\reg,\\slot\n.endm\n"
-	".else\nsd \\reg,\\slot\ntty_save\n.endif\n.endm\n.endm\ntty_save");
-
 /**
  * Services DECI2 events of the terminal channel.
  * @behavior Events 1 and 2 receive param bytes over SIF into the read buffer;
@@ -121,45 +114,29 @@ __asm__(".macro tty_save\n.macro sd reg,slot\n.purgem sd\n"
  * @param event DECI2 event code
  * @param param byte count of the incoming data for events 1 and 2
  * @param arg the struct tty_info registered at open
- * @note Inline assembly remains: it places a register save in a branch delay
- *   slot and reuses the size register, which plain C did not reproduce.
  */
 void sceTtyHandler(int event, int param, void *arg)
 {
 	struct tty_info *info = arg;
-	int amount = param;
 	struct tty_packet *packet;
-	register int i __asm__("$16");
 	int sent;
-
-	__asm__("" : "+r"(info));
+	int used;
 
 	switch (event) {
 	case 1:
 	case 2:
-		if (amount) {
-			if ((unsigned int)(info->state[1] + amount) > sizeof(rbuf))
+		if (param) {
+			if ((unsigned int)(info->state[1] + param) > sizeof(rbuf))
 				kprintf("TTY: packet size larger than expect\n");
-			{
-				int offset = info->state[1];
-				char *buffer = info->read_buffer;
-
-				amount = sceDeci2ExRecv(info->handle, buffer + offset, amount);
-			}
-			if (amount < 0)
+			used = info->state[1];
+			param = sceDeci2ExRecv(info->handle, (char *)info->read_buffer + used, param);
+			if (param < 0)
 				kprintf("TTY: receive error");
-			info->state[1] += amount;
+			info->state[1] += param;
 		} else {
 			packet = info->read_buffer;
-			for (i = 12; i < packet->size; i++) {
-				struct queue *queue = info->queue;
-				register unsigned char *source __asm__("$3");
-
-				source = info->read_buffer;
-				/* Reuse the size register before loading the next queue pointer. */
-				__asm__(".macro slt dst,index,size\n.purgem slt\nslt \\size,\\index,\\size\n"
-					".macro bnel test,z,target\n.purgem bnel\nbnel \\size,\\z,\\target\n.endm\n.endm" : "+r"(source));
-				*queue->write = source[i];
+			for (param = 12; param < packet->size; param++) {
+				*info->queue->write = ((unsigned char *)info->read_buffer)[param];
 				QueuePeekWriteDone(info->queue);
 			}
 			info->state[1] = 0;
@@ -182,8 +159,6 @@ void sceTtyHandler(int event, int param, void *arg)
 		break;
 	}
 }
-
-__asm__(".purgem tty_save");
 
 /* The US 2.0 program keeps the mantissa format of printfloat behind these strings. */
 #ifdef VERSION_US_2_0

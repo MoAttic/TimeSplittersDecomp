@@ -28,6 +28,7 @@ units = [
     "lib/sce/filestub.c",
     "lib/sce/glue.c",
     "lib/sce/graphdev.c",
+    "lib/sce/iopheap.c",
     "lib/sce/kprintf.c",
     "lib/sce/libdma.c",
     "lib/sce/libmc.c",
@@ -35,6 +36,7 @@ units = [
     "lib/sce/libvu0.c",
     "lib/sce/sifcmd.c",
     "lib/sce/sifrpc.c",
+    "lib/sce/tty.c",
 ]
 
 # The coding scheme cakeunbake proposal reads from the dig of every version.

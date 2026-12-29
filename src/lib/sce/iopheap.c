@@ -81,13 +81,6 @@ int sceSifFreeIopHeap(void *ptr)
 	return rdata[0];
 }
 
-/* Fill the unbound return delay slot with the zero result. */
-__asm__(".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
-	".macro daddu dst,a,b\n.purgem daddu\n"
-	".macro bltz test,target\n.purgem bltz\n"
-	".macro sd saved,addr\n.purgem sd\nsd \\saved,\\addr\n"
-	"bltz \\test,\\target\ndaddu \\dst,\\a,\\b\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Loads a file into IOP memory.
  *
@@ -96,64 +89,23 @@ __asm__(".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
  * @param address destination IOP address
  * @return the server result, -1 when the RPC fails, or 0 when unbound
  * @hazard The static request packet makes this call non reentrant.
- * @note Inline assembly remains: plain C with this compiler orders the unbound
- *   return, the packet address and the RPC client address differently from the
- *   program.
  */
 int sceSifLoadIopHeap(const char *path, void *address)
 {
 	int i;
-	unsigned int high;
-	struct load_packet *packet;
-	register char value __asm__("$3");
-	char *dest;
-	register int result __asm__("$2") = 0;
 
-	if (_bind >= 0) {
-		unsigned int reply;
-		int *response;
-		struct load_packet *send;
-		void *client;
-
-		__asm__ volatile("lui %0,%%hi(_lih_data)\n\tlbu %1,0(%2)" : "=&r"(packet), "=r"(value) : "r"(path) : "memory");
-		high = (unsigned int)packet;
-		i = 0;
-		__asm__("addiu %0,%0,%%lo(_lih_data)" : "+r"(packet) : "r"(i));
-		__asm__ volatile("sll %0,%1,24\n\tsb %1,4(%2)" : "=r"(client) : "r"(value), "r"(packet) : "memory");
-		__asm__ volatile(".macro beq test,z,target\n.purgem beq\nbeq \\test,\\z,\\target\n"
-				 "lui %0,%%hi(rdata)\n"
-				 ".endm" : "=r"(reply));
-		if (client) {
-			dest = packet->path;
-			do {
-				if (++i >= 252)
-					break;
-				__asm__("addu %0,%1,%2" : "=r"(client) : "r"(i), "r"(dest));
-				value = path[i];
-				*(char *)client = value;
-			} while (value);
-		}
-		__asm__ volatile(".macro bne a,b,target\n.purgem bne\n.set push\n.set noreorder\n"
-				 "bnel \\a,\\b,1f\nsw %0,%%lo(_lih_data)(%1)\n.set pop\n.endm"
-				 : : "r"(address), "r"(high));
-		if (i == 252) {
-			i = 251;
-			__asm__("addiu %0,%1,%%lo(_lih_data)" : "=r"(packet) : "r"(high));
-			packet->path[251] = 0;
-		}
-		__asm__ volatile("sw %0,%%lo(_lih_data)(%1)" : : "r"(address), "r"(high) : "memory");
-		__asm__ volatile("1:\n\taddiu %0,%1,%%lo(_lih_data)" : "=r"(packet) : "r"(high));
-		/* Store the terminator between the two halves of the client address.
-		   The packet length includes the address word and the trailing zero. */
-		__asm__ volatile("lui %0,%%hi(cd)\n\tsb $0,255(%1)\n\taddiu %0,%0,%%lo(cd)"
-				 : "=r"(client) : "r"(packet) : "memory");
-		__asm__ volatile("daddu %0,%2,$0\n\taddiu %1,%1,5"
-				 : "=r"(send), "+r"(i) : "r"(packet));
-		__asm__ volatile(".macro daddu mode,zero,other\n.purgem daddu\ndaddu \\mode,\\zero,\\other\n"
-				 "addiu %0,%1,%%lo(rdata)\n.endm" : "=r"(response) : "r"(reply));
-		result = sceSifCallRpc(client, 3, 0, send, i, response, 4, 0, 0);
-		__asm__ volatile(".set push\n.set noreorder\nbgez %0,1f\n\tlw %0,%%lo(rdata)(%1)\n\tli %0,-1\n1:\n.set pop"
-				 : "+r"(result) : "r"(reply) : "memory");
+	if (_bind < 0)
+		return 0;
+	for (i = 0; i < 252; i++)
+		if (!(_lih_data.path[i] = path[i]))
+			break;
+	if (i == 252) {
+		i = 251;
+		_lih_data.path[251] = 0;
 	}
-	return result;
+	_lih_data.address = address;
+	_lih_data.path[251] = 0;
+	if (sceSifCallRpc(cd, 3, 0, &_lih_data, i + 5, rdata, 4, 0, 0) < 0)
+		return -1;
+	return rdata[0];
 }
