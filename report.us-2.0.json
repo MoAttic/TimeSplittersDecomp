@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8176,
+    "fuzzy_match_percent": 97.818,
     "total_code": "978924",
-    "matched_code": "809496",
-    "complete_code": "264100",
-    "matched_code_percent": 82.6924,
-    "complete_code_percent": 26.9786,
+    "matched_code": "810560",
+    "complete_code": "265556",
+    "matched_code_percent": 82.8011,
+    "complete_code_percent": 27.1273,
     "total_data": "789700",
-    "matched_data": "461460",
-    "complete_data": "461460",
-    "matched_data_percent": 58.4348,
-    "complete_data_percent": 58.4348,
+    "matched_data": "461652",
+    "complete_data": "461652",
+    "matched_data_percent": 58.4592,
+    "complete_data_percent": 58.4592,
     "total_functions": 2669,
-    "matched_functions": 2467,
-    "matched_functions_percent": 92.4316,
+    "matched_functions": 2469,
+    "matched_functions_percent": 92.5066,
     "total_units": 297,
-    "complete_units": 227
+    "complete_units": 228
   },
   "units": [
     {
@@ -13952,9 +13952,9 @@
       "measures": {
         "fuzzy_match_percent": 99.726,
         "total_code": "2920",
-        "matched_code": "168",
+        "matched_code": "1144",
         "complete_code": "0",
-        "matched_code_percent": 5.7534,
+        "matched_code_percent": 39.1781,
         "complete_code_percent": 0.0,
         "total_data": "1032",
         "matched_data": "0",
@@ -13962,8 +13962,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 5,
-        "matched_functions": 3,
-        "matched_functions_percent": 60.0,
+        "matched_functions": 4,
+        "matched_functions_percent": 80.0,
         "total_units": 1,
         "complete_units": 0
       },
@@ -14003,7 +14003,7 @@
         {
           "name": "cartridgesTick",
           "size": "976",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2710016"
           }
@@ -15004,22 +15004,22 @@
     {
       "name": "fx/blastring.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7253,
+        "fuzzy_match_percent": 100.0,
         "total_code": "1456",
-        "matched_code": "1368",
-        "complete_code": "0",
-        "matched_code_percent": 93.956,
-        "complete_code_percent": 0.0,
+        "matched_code": "1456",
+        "complete_code": "1456",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "192",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "192",
+        "complete_data": "192",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 4,
-        "matched_functions": 3,
-        "matched_functions_percent": 75.0,
+        "matched_functions": 4,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -15033,7 +15033,7 @@
         {
           "name": "blastringNew",
           "size": "84",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2781848"
           }
@@ -15056,7 +15056,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.5368,
+        "fuzzy_match_percent": 97.5372,
         "total_code": "843280",
-        "matched_code": "706696",
-        "complete_code": "186600",
-        "matched_code_percent": 83.8032,
-        "complete_code_percent": 22.1279,
+        "matched_code": "707760",
+        "complete_code": "188056",
+        "matched_code_percent": 83.9294,
+        "complete_code_percent": 22.3005,
         "total_data": "776836",
-        "matched_data": "453076",
-        "complete_data": "453076",
-        "matched_data_percent": 58.3232,
-        "complete_data_percent": 58.3232,
+        "matched_data": "453268",
+        "complete_data": "453268",
+        "matched_data_percent": 58.348,
+        "complete_data_percent": 58.348,
         "total_functions": 1989,
-        "matched_functions": 1893,
-        "matched_functions_percent": 95.1735,
+        "matched_functions": 1895,
+        "matched_functions_percent": 95.274,
         "total_units": 138,
-        "complete_units": 100
+        "complete_units": 101
       }
     },
     {

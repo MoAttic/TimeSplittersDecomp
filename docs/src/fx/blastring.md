@@ -38,8 +38,6 @@ Behavior:
 
 - Initialises br[0] with radii 1 and 2 about the X axis at 90 degrees and increments numrings.
 
-Note: One register pin and two barriers hold the original instruction order.
-
 ### blastringGfx
 
 ```c

@@ -90,7 +90,6 @@ Page: [cartridge_layout](../include/cartridge_layout.md)
 - [cartridge_layout struct Cartridge](../include/cartridge_layout.md#struct-cartridge): One ejected shell casing in flight, with the state needed to tumble it, bounce it on a floor and expire it.
 - [cartridge_layout struct CartridgeGroup](../include/cartridge_layout.md#struct-cartridgegroup): Fixed ring buffer of ten shell casings shared by all shooters. Hazard: cartridgesRestart clears the ring without deleting props; cartridgesEnd MUST run first if the props are still live.
 - [cartridge_layout struct MatrixValue](../include/cartridge_layout.md#struct-matrixvalue): A matrix word readable as a float or as a pointer.
-- [cartridge_layout enum Motion](../include/cartridge_layout.md#enum-motion): Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
 
 ## include/challenge_layout.h
 

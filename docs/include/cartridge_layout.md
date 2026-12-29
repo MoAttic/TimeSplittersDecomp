@@ -54,18 +54,6 @@ Behavior:
 
 - Used by cartridgesTick to zero the translation words of the casing's draw matrix, only through the float member.
 
-### enum Motion
-
-```c
-enum Motion
-```
-
-Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
-
-Behavior:
-
-- cartridgesTick casts the float arrays vel and spin to this type and stores Stopped, which writes the bit pattern of 0.0f.
-
 ## Functions
 
 None.
