@@ -163,12 +163,6 @@ void sceTtyHandler(int event, int param, void *arg)
 	}
 }
 
-/* The US 2.0 program keeps the mantissa format of printfloat behind these strings. */
-#ifdef VERSION_US_2_0
-const char ttyPad[8] __attribute__((section(".rodata"), aligned(8))) = "";
-const char mantissa[8] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
-#endif
-
 /**
  * Sends text to the host terminal and waits until it has gone out.
  * @behavior Copies data into the uncached write packet, adding a carriage

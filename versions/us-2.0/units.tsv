@@ -456,8 +456,8 @@ lib/sce/graphdev.c	5	graphdev.c	.rodata	0x003a9fd0	0x003aa160	data
 lib/sce/graphdev.c	6	graphdev.c	.rodata	0x003aa160	0x003aa2b8	data
 lib/sce/graphdev.c	15	graphdev.c	.rodata	0x003aa2b8	0x003aa2e8	data
 lib/sce/libdma.c	0	libdma.c	.rodata	0x003aa2e8	0x003aa3a8	data
-lib/sce/tty.c	0	tty.c	.rodata	0x003aa3a8	0x003aa428	data
-lib/sce/kprintf.c	0	kprintf.c	.rodata	0x003aa428	0x003aa588	data
+lib/sce/tty.c	0	tty.c	.rodata	0x003aa3a8	0x003aa420	data
+lib/sce/kprintf.c	0	kprintf.c	.rodata	0x003aa420	0x003aa588	data
 lib/sce/eeloadfile.c	0	eeloadfile.c	.rodata	0x003aa588	0x003aa590	data
 lib/sce/iopreset.c	0	iopreset.c	.rodata	0x003aa590	0x003aa5c0	data
 lib/sce/libpad.c	0	libpad.c	.rodata	0x003aa5c0	0x003aa6c0	data

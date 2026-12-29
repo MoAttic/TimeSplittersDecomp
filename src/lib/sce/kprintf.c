@@ -143,11 +143,8 @@ double itof(long long input)
 	return sign | ((unsigned long long)exponent << 52) | input;
 }
 
-/* The US 2.0 program keeps the mantissa format with the strings of tty.c. */
-#ifndef VERSION_US_2_0
 /** Format of the scaled mantissa digits. */
 const char mantissa[] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
-#endif
 /** Format of a zero or positive decimal exponent. */
 const char positivePower[] __attribute__((section(".rodata"), aligned(8))) = "e+%d";
 /** Format of a negative decimal exponent. */
@@ -193,33 +190,16 @@ void printfloat(double value)
 		kprintf(negativePower, exponent);
 }
 
-/** Zero doubleword between the constants and the conversion table of _printf. */
-const real_bits tableSpacing __attribute__((section(".rodata"))) = 0;
-
-
-/* These conversions call the sink through an assembler alias, so that the
-   compiler forms the address of _putchar anew for each of them. */
-#define OUTPUT_REF(name) __asm__(#name " = _putchar")
-OUTPUT_REF(putSign);
-OUTPUT_REF(putZero);
-OUTPUT_REF(putEmpty);
-OUTPUT_REF(putLiteral);
-#undef OUTPUT_REF
-
 #define NEXT(type) (*(type *)((args += 8) - 8))
 #define NUMBER(type) (length == 'l' ? NEXT(type long long) : \
 		      length == 'h' ? NEXT(type short) : NEXT(type int))
-#define PRINT_DIGITS(emit) { \
+/* Prints the digits, or the zeros ahead of them when the padding starts earlier. */
+#define PRINT_DIGITS \
 	if (padding && padding < digits) \
 		digits = padding; \
 	while (*digits) \
-		emit(*digits++); \
-}
+		_putchar(*digits++)
 
-/* Start sign extension before clearing the padding pointer. */
-__asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem daddu\n"
-	".macro sll d,r,n\n.purgem sll\nsll \\d,\\r,\\n\ndaddu \\pad,\\z,\\nil\n"
-	".endm\n.endm\n.endm");
 /**
  * The formatter behind kprintf and scePrintf.
  * @behavior Emits literal bytes and the conversions c, d, e, f, o, s, u and x
@@ -236,224 +216,157 @@ __asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem dad
  * @hazard A format that ends inside a conversion is read past its terminator.
  * @param format NUL terminated format string
  * @param input first of the 8 byte argument slots, as built by sceArgs
- * @return always 0, not the number of characters written
- * @note Register pins, assembler macros and the sink aliases remain to keep
- *   the dispatch and delay slot layout of the program.
+ * @return 0 in practice. No statement returns it: the loop ends on the zero
+ *   byte it tested, which is still in the result register.
  */
 int _printf(const char *format, char *input)
 {
-	const char *fmt = format;
+	const char *fmt;
 	char *args = input;
 	char buffer[32];
 	char *digits;
 	char *padding;
 	int length;
-	register int width __asm__("$3");
+	int width;
+	int code;
 	int first;
 	int second;
+	unsigned long long digit;
 	unsigned long long number;
 	long long decimal;
 	float value;
-	register int current __asm__("$2");
 	char *last;
 	char *str;
 
-	/* Index by the conversion byte minus ASCII zero. Unhandled bytes
-	   consume no argument. The table follows the floating point constants. */
-#define SKIP_TEN &&advance, &&advance, &&advance, &&advance, &&advance, \
-		 &&advance, &&advance, &&advance, &&advance, &&advance
-	static void *const conversions[] __attribute__((aligned(4))) = {
-		&&zero, SKIP_TEN, SKIP_TEN, SKIP_TEN, SKIP_TEN, SKIP_TEN,
-		&&character, &&decimalCase, &&floating, &&floating, &&advance,
-		&&shortCase, &&advance, &&advance, &&advance, &&longCase,
-		&&advance, &&advance, &&octal, &&advance, &&advance, &&advance,
-		&&string, &&advance, &&unsignedCase, &&advance, &&advance, &&hex
-	};
-#undef SKIP_TEN
-	int codeIndex;
-	int byte;
-	register int shift __asm__("$2");
-	register void *dest __asm__("$4");
-	register void *const *address __asm__("$3");
-	goto test;
-	while (1) {
-		byte = *(unsigned char *)fmt;
-		__asm__("sll %0,%1,24" : "=r"(shift) : "r"(byte));
+	for (fmt = format; *fmt; fmt++) {
+		code = *fmt;
 		padding = 0;
 		length = 0;
-		codeIndex = shift >> 24;
-		if (codeIndex == '%') {
+		if (code == '%') {
 next:
-			shift = *(unsigned char *)++fmt - '0';
-			codeIndex = (signed char)shift;
-			byte = (unsigned int)codeIndex < sizeof(conversions) / sizeof(conversions[0]);
-			if (!byte)
-				goto advance;
-			{
-				register void *const *table __asm__("$2") = conversions;
-				byte = codeIndex * sizeof(*table);
-				address = (void *const *)((char *)table + byte);
-			}
-			__asm__("" : "+r"(address));
-			dest = *address;
-			goto *dest;
-
-zero:
-			width = fmt[1];
-			first = width - '0';
-			second = fmt[2];
-			if ((unsigned char)first < 10) {
-				if ((unsigned int)(second - '0') < 10) {
-					width = 10;
-					width = first * width - '0';
-					width += second;
-					fmt += 2;
-					if (width > 31)
-						width = 31;
-				} else {
-					width = first;
-					fmt++;
+			fmt++;
+			switch (*fmt) {
+			case '0':
+				first = fmt[1] - '0';
+				second = fmt[2];
+				if ((unsigned char)first < 10) {
+					if ((unsigned int)(second - '0') < 10) {
+						width = first * 10 + (second - '0');
+						fmt += 2;
+						if (width > 31)
+							width = 31;
+					} else {
+						width = first;
+						fmt++;
+					}
+					last = buffer + 31;
+					padding = last - width;
+					for (; width > 0; width--)
+						buffer[31 - width] = '0';
 				}
-				last = buffer + 31;
-				/* Set the padding start in the width test delay slot. */
-				__asm__(
-				    ".macro subu pad,last,count\n.purgem subu\n.macro blez width,next\n"
-				    ".purgem blez\nblez \\width,\\next\nsubu "
-				    "\\pad,\\last,\\count\n.endm\n.endm");
-				padding = last - width;
-				{
-					char *fill = padding;
-					while (width > 0) {
-						*fill = '0';
-						width--;
-						fill++;
+				goto next;
+			case 'l':
+				length = 'l';
+				goto next;
+			case 'h':
+				length = 'h';
+				goto next;
+			case 'o':
+				number = NUMBER(unsigned);
+				digits = buffer + 31;
+				*digits = 0;
+				if (!number)
+					*--digits = '0';
+				else {
+					while (number) {
+						*--digits = '0' + (number & 7);
+						number >>= 3;
 					}
 				}
-			}
-			goto next;
-longCase:
-			length = 'l';
-			goto next;
-shortCase:
-			length = 'h';
-			goto next;
-octal:
-			number = NUMBER(unsigned);
-			digits = buffer + 31;
-			*digits = 0;
-			if (!number)
-				*--digits = '0';
-			else {
-				while (number) {
-					*--digits = '0' + (number & 7);
-					number >>= 3;
+				PRINT_DIGITS;
+				break;
+			case 'x':
+				number = NUMBER(unsigned);
+				digits = buffer + 31;
+				*digits = 0;
+				if (!number)
+					*--digits = '0';
+				else {
+					while (number) {
+						digit = number & 15;
+						if (digit < 10)
+							*--digits = digit + '0';
+						else
+							*--digits = digit + ('a' - 10);
+						number >>= 4;
+					}
 				}
-			}
-			PRINT_DIGITS(_putchar);
-			goto advance;
-hex:
-			/* Reuse the comparison register for the character in the delay slot.
-			   Decrement the output pointer before narrowing the character. */
-			__asm__(".macro sltu d,n,c\n.purgem sltu\nsltu $2,\\n,\\c\n"
-				".macro bne a,b,lab\n.purgem bne\nbne $2,\\b,\\lab\n.endm\n"
-				".macro andi out,in,mask\n.purgem andi\n"
-				".macro addu dst,p,step\n.purgem addu\naddu \\dst,\\p,\\step\n"
-				"andi \\out,\\in,\\mask\n.endm\n.endm\n.endm");
-			number = NUMBER(unsigned);
-			digits = buffer + 31;
-			*digits = 0;
-			if (!number)
-				*--digits = '0';
-			else {
-				while (number) {
-					register unsigned long long digit __asm__("$3") = number & 15;
-					register unsigned long long code __asm__("$2") = digit + '0';
-
-					if (digit >= 10)
-						code = digit + ('a' - 10);
-					*--digits = code;
-					number >>= 4;
+				PRINT_DIGITS;
+				break;
+			case 'd':
+				decimal = NUMBER(signed);
+				digits = buffer + 31;
+				*digits = 0;
+				if (!decimal)
+					*--digits = '0';
+				else {
+					if (decimal < 0) {
+						decimal = -decimal;
+						_putchar('-');
+					}
+					while (decimal) {
+						*--digits = '0' + decimal % 10;
+						decimal /= 10;
+					}
 				}
-			}
-			PRINT_DIGITS(_putchar);
-			goto advance;
-decimalCase:
-			decimal = NUMBER(signed);
-			digits = buffer + 31;
-			*digits = 0;
-			if (!decimal)
-				*--digits = '0';
-			else {
-				if (decimal < 0) {
-					decimal = -decimal;
-					putSign('-');
+				PRINT_DIGITS;
+				break;
+			case 'u':
+				number = NUMBER(unsigned);
+				digits = buffer + 31;
+				*digits = 0;
+				if (!number)
+					*--digits = '0';
+				else {
+					while (number) {
+						*--digits = '0' + number % 10;
+						number /= 10;
+					}
 				}
-				while (decimal) {
-					*--digits = '0' + decimal % 10;
-					decimal /= 10;
+				PRINT_DIGITS;
+				break;
+			case 'e':
+			case 'f':
+				value = NEXT(float);
+				if (value == 0)
+					_putchar('0');
+				else
+					printfloat(value);
+				break;
+			case 's':
+				str = NEXT(char *);
+				if (!*str) {
+					_putchar('(');
+					_putchar('n');
+					_putchar('u');
+					_putchar('l');
+					_putchar('l');
+					_putchar(')');
+				} else {
+					digits = str;
+					do {
+						_putchar(*digits++);
+					} while (*digits);
 				}
+				break;
+			case 'c':
+				decimal = NEXT(char);
+				_putchar(decimal);
+				break;
 			}
-			PRINT_DIGITS(_putchar);
-			goto advance;
-unsignedCase:
-			number = NUMBER(unsigned);
-			digits = buffer + 31;
-			*digits = 0;
-			if (!number)
-				*--digits = '0';
-			else {
-				while (number) {
-					*--digits = '0' + number % 10;
-					number /= 10;
-				}
-			}
-			PRINT_DIGITS(_putchar);
-			goto advance;
-
-floating:
-			value = NEXT(float);
-			if (!value)
-				putZero('0');
-			else
-				printfloat(value);
-			goto advance;
-string:
-			str = NEXT(char *);
-			current = *str;
-			digits = str;
-			if (!current) {
-				putEmpty('(');
-				putEmpty('n');
-				putEmpty('u');
-				putEmpty('l');
-				putEmpty('l');
-				putEmpty(')');
-			} else {
-				/* Test the signed byte and reload only on a taken branch. */
-				__asm__(".macro lbu d,slot\n.purgem lbu\nlb \\d,\\slot\n.endm");
-				do {
-					_putchar(*digits++);
-				} while (*(volatile unsigned char *)digits);
-			}
-			goto advance;
-character:
-			decimal = NEXT(char);
-			_putchar(decimal);
-			goto advance;
-		} else {
-			void (*emit)(int) = putLiteral;
-			emit(codeIndex);
-			/* The format byte is fetched even for the final terminator. */
-			__asm__(".macro bnel c,z,lab\n.purgem bnel\nbne \\c,\\z,\\lab\n.endm");
-		}
-advance:
-		fmt++;
-test:
-		current = *fmt;
-		if (!current)
-			break;
+		} else
+			_putchar(code);
 	}
-	return current;
 }
 #undef PRINT_DIGITS
 #undef NUMBER
