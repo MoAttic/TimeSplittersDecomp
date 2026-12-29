@@ -354,7 +354,7 @@ int sjeGsExecLoadImage(void *packet, void *data) {
 
 void imageLoadFromMem(char *, EmImage *);
 void imageLoad(char *, EmImage *);
-void sceDmaGetChan(int);
+void *sceDmaGetChan(int);
 void sceGsSetDefLoadImage(void *, short, short, short, short, short, short, short);
 void FlushCache(int);
 int WaitSema(int);

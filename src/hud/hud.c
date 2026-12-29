@@ -1203,7 +1203,7 @@ void hudMeterGfx(int x, int y, int w, int h, u32 col, float startFrac, float end
     dlFillRectangle(x1, y, x + w - 1, y + h - 1, 0x28282864U);
 }
 int dlSetZB(int);
-void dlSetBlend(int);
+int dlSetBlend(int);
 int gameModeDisplayRank(void);
 int gunIsLeftGunVisible(int *, int *);
 
@@ -1223,7 +1223,7 @@ void hudGfx(void)
 {
     HudParms *hp = &hudparms[currentplayer->id];
     int font, zb;
-    register int *menu __asm__("$3");
+    int *menu;
     if (lvlevelnum == 6 || gamestate != 3)
         return;
     font = textSelect(ilinkGetNumLocalPlayers() >= 3);

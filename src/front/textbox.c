@@ -5,7 +5,7 @@
 #include "../../include/textbox_layout.h"
 void stringeditSet(int idx);
 int joyNewBut(int idx);
-void soundStart(int id, int arg);
+int soundStart(int id, int arg);
 int textSelect(int font);
 int textWidth(char *text);
 #include "../../include/gui.h"

@@ -18,7 +18,7 @@ typedef struct {
 #include "../../include/timer.h"
 void newrndseed(int seed);
 int ilinkGetNumLocalPlayers(void);
-void soundStart(int sound, int vol);
+int soundStart(int sound, int vol);
 int sceMtapInit(void);
 int sceMtapPortOpen(int port);
 int scePadInit(int mode);

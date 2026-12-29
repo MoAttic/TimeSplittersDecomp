@@ -78,10 +78,10 @@ typedef struct {
 void soundRestart(void);
 void soundLoad(int snd);
 
-void sceSifInitIopHeap(void);
+int sceSifInitIopHeap(void);
 int sceSifAllocIopHeap(int size);
 void exit(int code);
-void sceSdRemoteInit(void);
+int sceSdRemoteInit(void);
 int sceSdRemote(int mode, int cmd, ...);
 int sceSdTransToIOP(void *src, int dst, int size, int flag);
 void preloadAddFile(u32 name, int flag);

@@ -2664,11 +2664,11 @@ int bgHittestDistGlass(const float origin[3], const float delta[3], float length
 
 unsigned int newrnd(void);
 int soundStart(int sound, float *position);
-void particleNewGlass(int mode, unsigned int flags, int texture, int material,
-                      const GlassVertex *first, const GlassVertex *second,
-                      const GlassVertex *third, const GlassVertex *fourth,
-                      const float uv[2], const float direction[3], const float tint[3],
-                      const float normal[3], float intensity);
+void *particleNewGlass(int mode, unsigned int flags, int texture, int material,
+                       const GlassVertex *first, const GlassVertex *second,
+                       const GlassVertex *third, const GlassVertex *fourth,
+                       const float uv[2], const float direction[3], const float tint[3],
+                       const float normal[3], float intensity);
 
 /**
  * Shatters a pane.

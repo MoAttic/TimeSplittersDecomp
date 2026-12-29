@@ -963,7 +963,7 @@ int textSelect(int);
 void textSize(int *, int *, char *);
 void textOutline(int, int, char *, int, int);
 void textPrint(int *, int *, char *, int);
-void dlSetBlend(int);
+int dlSetBlend(int);
 void dlSelectTextureKick(int);
 void dlTextureRectangle(int, int, int, int, int, int, int, int, int);
 #endif

@@ -23,7 +23,7 @@ int bulletGetGroupType(int type);
 void addhead(int idx, int group);
 void addtail(int idx, int group);
 unsigned int newrnd(void);
-void soundDelayStartEx(int sfx, float *pos, int delay, int);
+int soundDelayStartEx(int sfx, float *pos, int delay, int);
 
 
 /**

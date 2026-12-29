@@ -14,7 +14,7 @@
 
 void dlDrawLine(int x1, int y1, int x2, int y2, int col);
 void dlFillRectangleFloat(int rgba, float x1, float y1, float x2, float y2);
-void dlSetBlend(int blend);
+int dlSetBlend(int blend);
 void mmDrawGrid(void);
 void mmDrawRooms(void);
 void mmDrawLasso(void);

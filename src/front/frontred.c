@@ -1,7 +1,7 @@
 #include "../../include/frontred.h" /* TimeSplitters (USA) v2.00, front/frontred.c. */
 #include "../../include/boss.h"
 #include "../../include/joy.h"
-void dlSetBlend(int mode);
+int dlSetBlend(int mode);
 
 #ifdef VERSION_US_1_1
 LevelEntry levels[6] = {

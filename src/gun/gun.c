@@ -1927,7 +1927,7 @@ void gunPlayerFire(GunHandState *hand, GunViewState *view, int mode, int alt, in
 int curAnim(ChrShotProp *, int);
 int moveFindRoom(float *, float, float);
 double sqrt(double);
-void propDamage(ChrShotProp *, ChrShotProp *, float *, int, float *, float *, int, int, float);
+void propDamage(ChrShotProp *, float, ChrShotProp *, float *, int, float *, float *, int, int);
 #define SHOT_LEN2(a) ((a)[0] * (a)[0] + (a)[1] * (a)[1] + (a)[2] * (a)[2])
 #define SHOT_RAND (newrnd() * (1.0f / 4294967296.0f))
 
@@ -2012,8 +2012,8 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
                     break;
                 }
                 for (i = 0; i < count; i++) {
-                    propDamage((Prop *)chr->target, prop, pos, -1, 0, 0, 0, 0,
-                               damage->damage * scale * (1 - chr->miss));
+                    propDamage((Prop *)chr->target, damage->damage * scale * (1 - chr->miss), prop, pos,
+                               -1, 0, 0, 0, 0);
                     offscreenshots++;
                 }
                 hand->shotTimer = (int)curgameparms[27] / 40.0f * 8 * SHOT_RAND;
@@ -3218,12 +3218,12 @@ void gunUpdate(GunViewState *v, int left) {
                                     }
                                 }
                                 if (GUN_ABS(anglediff(owner->yawMin, hit->yawMin)) < 60.0f) {
-                                    propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.8f);
+                                    propDamage(hit, 0.8f, owner, hitPos, 1, end, hitDir, 0, 0);
                                 } else {
-                                    propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.5f);
+                                    propDamage(hit, 0.5f, owner, hitPos, 1, end, hitDir, 0, 0);
                                 }
                             } else {
-                                propDamage(hit, owner, hitPos, 1, end, hitDir, 0, 0, 0.4f);
+                                propDamage(hit, 0.4f, owner, hitPos, 1, end, hitDir, 0, 0);
                             }
                         }
                         body->shotPos[0] = end[0];

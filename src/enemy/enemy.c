@@ -25,8 +25,8 @@ void doorUnlock(int door);
 void bgPortalEnableFromRooms(int r1, int r2);
 int padGetLinkNum(int p1, int p2);
 void linkEnable(int link);
-void soundStart(int sound, int *pos);
-void soundDelayStartEx(int sfx, float *pos, int delay, int);
+int soundStart(int sound, int *pos);
+int soundDelayStartEx(int sfx, float *pos, int delay, int);
 void specialfxFreeSpawn(int *p);
 void chrClearGuns(EnemyChr *chr);
 void enemySetMoveMode(Enemy *e, int mode);
@@ -2856,20 +2856,20 @@ float enemyReactTime(Enemy *e) {
 void enemyAttackObject(Enemy *);
 void enemyTimeSplitterAttack(Enemy *);
 void enemyPlayActivationSound(Enemy *);
-int moveTest(int, float *, float *, float *, int, int, float, float);
+int moveTest(int, float *, float *, float, float, float *, int, int);
 void extractAnimRootData(Enemy *, int, float *, float *, float *, int);
 void matrixTransRotY(float *, float, float, float, float);
 void sceVu0MulMatrix(float *, float *, float *);
 Enemy *propSwipeTest(Enemy *, float *, float *, float *, float *, float *);
 /* As in gun.c, the EE passes damage in f12 independently of the integer arguments. */
-void propDamage(Enemy *, Enemy *, float *, int, float *, float *, int, int, float);
+void propDamage(Enemy *, float, Enemy *, float *, int, float *, float *, int, int);
 
 #define VICTIM ((Enemy *)c->target)
 #define CLOSE_RANGE firerange[c->hands[1].type].nearDist
 #define FAR_RANGE firerange[c->hands[1].type].farDist
 #define CHANCE (newrnd() * (1.0f / 4294967296.0f))
 #define ATTACK_MODE INST(e)->skel->idx
-#define STEP_TEST moveTest(c - chrinfo, e->pos, &c->testPoint[0], 0, 0, 0, 1.8f, currentplayer->radius)
+#define STEP_TEST moveTest(c - chrinfo, e->pos, &c->testPoint[0], 1.8f, currentplayer->radius, 0, 0, 0)
 
 /**
  * Run the attack state against the target.
@@ -3284,7 +3284,7 @@ void attack(Enemy *e) {
                 dir[0] *= distance;
                 dir[1] *= distance;
                 dir[2] *= distance;
-                propDamage(other, e, hit, 1, end, dir, 0, 0, 0.3f);
+                propDamage(other, 0.3f, e, hit, 1, end, dir, 0, 0);
             }
             c->shotPos[0] = end[0];
             c->shotPos[1] = end[1];
@@ -3692,7 +3692,7 @@ void chrRespawn(EnemyChr *);
 int lvCheckCreateFlags(int);
 int lvGetRandomAiSpawn(EnemyChr *);
 int campingPad(int);
-int moveTest(int, float *, float *, float *, int, int, float, float);
+int moveTest(int, float *, float *, float, float, float *, int, int);
 float moveFindFloor(float *, int *, void **, float, float);
 int specialfxIsSpace(int, float *, int);
 int specialfxGetBestSpawnType(int, float *, int);
@@ -3979,7 +3979,7 @@ void spawn(Enemy *e) {
     from[0] = e->pos[0];
     from[1] = e->pos[1];
     from[2] = e->pos[2];
-    moveTest(index, e->pos, from, to, 0, 1, 1.8f, currentplayer->radius);
+    moveTest(index, e->pos, from, 1.8f, currentplayer->radius, to, 0, 1);
     {
         float height = 1.8f;
         float radius = currentplayer->radius;
@@ -3987,7 +3987,7 @@ void spawn(Enemy *e) {
         register float *a __asm__("$5") = from;
         register float *b __asm__("$6") = to;
         __asm__("" : "+f"(height), "+f"(radius) : "r"(n), "r"(a), "r"(b));
-        moveTest(n, a, b, 0, 0, 1, height, radius);
+        moveTest(n, a, b, height, radius, 0, 0, 1);
     }
     e->previousPos[0] = e->pos[0] = to[0];
     e->previousPos[1] = e->pos[1] = to[1];

@@ -35,7 +35,7 @@ void *memAlloc(int size, int align);
 int isRoomVisibleByAnyPlayer(int room);
 void obInstSetOverrideStates(void *ob, int, int, int, int);
 int newrnd(void);
-void specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
+void *specialfxNewSpawn(int type, float *pos, int rnd, int, Prop *p);
 
 /**
  * Number of pickup position quads in use; starts at 999999.
@@ -7737,9 +7737,9 @@ attributes:
         }
     }
 }
-void particleNewExplosion(int room, int kind, const float *position, int hitPart,
+void *particleNewExplosion(int room, int kind, const float *position, int hitPart,
         const float *direction, const float *normal, Prop *source, Prop *target);
-void particleNewBurst(int room, int kind, const float *position, int mode, float angle);
+void *particleNewBurst(int room, int kind, const float *position, int mode, float angle);
 void decalRemoveDecalsFromProp(Prop *p);
 
 /**
@@ -7865,7 +7865,7 @@ void baseDamage(Prop *p, float damage, Prop *source, const float *position, int 
     center[1] = p->boundsCenter[1] + p->pos[1];
     center[2] = p->boundsCenter[2] + p->pos[2];
     if (p->id == 201) {
-        register int gameMode __asm__("$2");
+        int gameMode;
         soundStart(24, 0);
         soundDelayStartEx(25, 0, 10, 0);
         particleNewExplosion(0, 2, center, hitPart, direction, normal, source, 0);
@@ -7874,7 +7874,7 @@ void baseDamage(Prop *p, float damage, Prop *source, const float *position, int 
             particleNewBurst(0, 19, center, 1, p->pos[1]);
         }
     } else if (p->id == 202) {
-        register int gameMode __asm__("$2");
+        int gameMode;
         soundStart((unsigned int)newrnd() % 6 + 98, center);
         particleNewExplosion(0, 5, center, hitPart, direction, normal, source, 0);
         gameMode = curgameparms[18];

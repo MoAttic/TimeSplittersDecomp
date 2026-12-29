@@ -1493,7 +1493,7 @@ void enemyAddToWeaponList(void *, int);
 void enemyAddToHealthList(void *, int);
 void enemyAddToDropList(void *, int);
 void enemyAddToBagList(void *, int);
-void doorNewInVolume(int, int, int);
+void *doorNewInVolume(int, int, int);
 void *carPropNew(int, int, int, int, int, int, int);
 void enemyAddToEscortList(void *);
 void *remotePropNew(int, float *, float, float *, float, int, float, float, float, float, int, int);
