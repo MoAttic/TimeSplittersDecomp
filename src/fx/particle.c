@@ -2226,7 +2226,7 @@ __asm__("particleStart $16");
  */
 void particleExplosionGfx(void *group, int colour, float *mat)
 {
-    register float *matrix __asm__("$23") = mat;
+    float *matrix = mat;
     ExplosionGroup *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;

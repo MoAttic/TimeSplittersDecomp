@@ -142,7 +142,8 @@ void decalReset(void) {
  * @behavior Picks 500, 400, 265 or 200 slots for 1 to 4 players, allocates and zeroes them, then calls decalRestart.
  */
 void decalReset(void) {
-    register unsigned int bytes __asm__("$2");
+    unsigned int bytes;
+
     switch (lvnumplayers) {
     case 1:
     default: s_MaxNumDecals = 500; break;
