@@ -5692,7 +5692,6 @@ void rotateChr(Enemy *);
  */
 void enemyAmbushWallRight(Enemy *e) {
     EnemyChr *c = CHR(e);
-    Enemy *target;
     float angle, dx, dy, dz, dist, y;
     double height;
     enemySetMoveMode(e, 8);
@@ -5724,8 +5723,7 @@ void enemyAmbushWallRight(Enemy *e) {
         }
         return;
     case 1:
-        target = (Enemy *)c->target;
-        height = e->pos[1] - target->pos[1];
+        height = e->pos[1] - ((Enemy *)c->target)->pos[1];
         if (height < 0.0) height = 0.0 - height;
         if (height < 2.0) {
             setAnim(e, 457, 0.0f, 1.0f);
@@ -5739,7 +5737,7 @@ void enemyAmbushWallRight(Enemy *e) {
             c->facing = angle;
             e->yawMin = angle;
             e->yaw = angle;
-        } else if (checkInFrontOfPad(c->curpad, target->pos, 0.0f)) {
+        } else if (checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             c->stateSeconds = 0.0f;
             c->prevBehavior = c->behavior;
@@ -5749,19 +5747,12 @@ void enemyAmbushWallRight(Enemy *e) {
     case 2:
         if (INST(e)->a.frame > 0.86f && INST(e)->a.frame < 1.0f && !(c->stateFlags & 2)) c->stateFlags |= 6;
         if (curAnimComplete(INST(e))) {
-            target = (Enemy *)c->target;
-            dx = e->pos[0] - target->pos[0];
-            dy = e->pos[1] - target->pos[1];
-            dz = e->pos[2] - target->pos[2];
+            dx = e->pos[0] - ((Enemy *)c->target)->pos[0];
+            dy = e->pos[1] - ((Enemy *)c->target)->pos[1];
+            dz = e->pos[2] - ((Enemy *)c->target)->pos[2];
             {
                 /* Keep the target in a saved register across the sqrtf fallback. */
-                float sum = dx * dx + dy * dy + dz * dz;
-                __asm__(""
-                        :
-                        :
-                        : "$5", "$2", "$3", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15",
-                          "$24", "$25", "$16");
-                dist = sqrtf(sum);
+                dist = sqrtf(dx * dx + dy * dy + dz * dz);
             }
             if (!checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f) &&
                 ((newrnd() * (1.0f / 4294967296.0f)) < 0.8f || dist > 6.0f)) {
@@ -5850,7 +5841,6 @@ void enemyAmbushWallRight(Enemy *e) {
  */
 void enemyAmbushWallLeft(Enemy *e) {
     EnemyChr *c = CHR(e);
-    Enemy *target;
     float angle, dx, dy, dz, dist, y;
     double height;
     enemySetMoveMode(e, 8);
@@ -5882,8 +5872,7 @@ void enemyAmbushWallLeft(Enemy *e) {
         }
         return;
     case 1:
-        target = (Enemy *)c->target;
-        height = e->pos[1] - target->pos[1];
+        height = e->pos[1] - ((Enemy *)c->target)->pos[1];
         if (height < 0.0) height = 0.0 - height;
         if (height < 2.0) {
             setAnim(e, 455, 0.0f, 1.0f);
@@ -5897,7 +5886,7 @@ void enemyAmbushWallLeft(Enemy *e) {
             c->facing = angle;
             e->yawMin = angle;
             e->yaw = angle;
-        } else if (checkInFrontOfPad(c->curpad, target->pos, 0.0f)) {
+        } else if (checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f)) {
             setAnim(e, 3, 0.0f, 1.0f);
             c->stateSeconds = 0.0f;
             c->prevBehavior = c->behavior;
@@ -5907,19 +5896,12 @@ void enemyAmbushWallLeft(Enemy *e) {
     case 2:
         if (INST(e)->a.frame > 0.86f && INST(e)->a.frame < 1.0f && !(c->stateFlags & 2)) c->stateFlags |= 6;
         if (curAnimComplete(INST(e))) {
-            target = (Enemy *)c->target;
-            dx = e->pos[0] - target->pos[0];
-            dy = e->pos[1] - target->pos[1];
-            dz = e->pos[2] - target->pos[2];
+            dx = e->pos[0] - ((Enemy *)c->target)->pos[0];
+            dy = e->pos[1] - ((Enemy *)c->target)->pos[1];
+            dz = e->pos[2] - ((Enemy *)c->target)->pos[2];
             {
                 /* Keep the target in a saved register across the sqrtf fallback. */
-                float sum = dx * dx + dy * dy + dz * dz;
-                __asm__(""
-                        :
-                        :
-                        : "$5", "$2", "$3", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15",
-                          "$24", "$25", "$16");
-                dist = sqrtf(sum);
+                dist = sqrtf(dx * dx + dy * dy + dz * dz);
             }
             if (!checkInFrontOfPad(c->curpad, ((Enemy *)c->target)->pos, 0.0f) &&
                 ((newrnd() * (1.0f / 4294967296.0f)) < 0.8f || dist > 6.0f)) {
