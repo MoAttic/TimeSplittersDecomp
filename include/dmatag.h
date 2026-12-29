@@ -14,8 +14,8 @@
 typedef struct {
     /** Number of quadwords (16 bytes) the DMA transfers for this tag. */
     u16 qwc;
-    /** Bits 16 to 23 of the tag, which the DMA controller reserves; not written through this type. */
-    u8 pad2;
+    /** Bits 16 to 23 of the tag, the mark field of the SDK tag; not written through this type. */
+    u8 mark;
     /**
      * Byte holding the DMA tag ID. The display list code writes 48 (0x30, ref) to send data at next, and 96 (0x60, ret)
      * to end a redirected list.
@@ -27,7 +27,7 @@ typedef struct {
      * Upper two words of the quadword tag. The DMA controller ignores them unless tag transfer is on, which would send
      * them to the VIF; bossMake turns it off on the VIF1 channel. Not read or written through this type.
      */
-    u32 pad8[2];
+    u32 p[2];
 } DmaTag;
 
 /**
@@ -38,14 +38,14 @@ typedef struct {
 typedef struct {
     /** Quadword count of the packet at next. */
     u16 qwc;
-    /** Bits 16 to 23 of the tag, reserved by the DMA controller as in DmaTag; not written through this type. */
-    u8 pad2;
+    /** Bits 16 to 23 of the tag, the mark field of the SDK tag; not written through this type. */
+    u8 mark;
     /** DMA tag ID byte, at the same place as DmaTag id (48 is a ref tag). */
     u8 id;
     /** Pointer to the packet data, normally a memdbAlloc block. */
     void *next;
     /** Upper two words of the quadword tag, as in DmaTag; not read or written through this type. */
-    u32 pad8[2];
+    u32 p[2];
 } DmaTagPtr;
 
 #endif

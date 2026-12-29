@@ -117,9 +117,7 @@ typedef struct {
     int x16;
     /** Track samples inside the loaded file, placed at a 16-byte boundary by loadAnimation. */
     float *data;
-    /** Last two words of the 32 byte record. The loader and sampler do not read or write them. */
-    int pad18[2];
-} EadTrack;
+} __attribute__((aligned(16))) EadTrack;
 
 /**
  * Header view of a loaded animation file as stored in the pAnimations table.

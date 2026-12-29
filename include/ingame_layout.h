@@ -135,9 +135,7 @@ typedef struct {
     GameVar *var;
     /** Id of the item focused by up, down, left and right in that order; 0 means no move. */
     u16 dir[4];
-    /** The extra words of MenusMenuItem, which no code reads or writes; they keep the item at 32 bytes. */
-    u8 pad18[8];
-} ControlItem;
+} __attribute__((aligned(16))) ControlItem;
 
 /**
  * Scrolling list block inside an in game menu: item count, visible row count, per player scroll position and the items.
@@ -180,9 +178,7 @@ typedef struct {
     u16 scale;
     /** Y origin of the menu in pixels. */
     u16 y;
-    /** The second and third words of the MenusMenu origin, which no code reads. */
-    int pad8[2];
-} SetupMenu;
+} __attribute__((aligned(16))) SetupMenu;
 
 /**
  * A challenge definition, from which the in game challenge page reads its title and description.

@@ -1,6 +1,8 @@
 #ifndef VFPRINTF_LAYOUT_H
 #define VFPRINTF_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * The leading members of a C library stream as the formatted output code uses them.
  * @behavior A view of a stream owned by stdio. __sbprintf also builds a temporary one on the stack with a 1024 byte
@@ -31,8 +33,8 @@ typedef struct {
 	int (*read)(void *, char *, int);
 	/** Write function, used when the buffer is flushed. */
 	int (*write)(void *, const char *, int);
-	/** Not accessed through this view; keeps data at byte 84. */
-	char pad[44];
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
 	/** Owning reentrancy structure; vfprintf fills it from _impure_ptr when null. */
 	struct VfprintfReent *data;
 } VfprintfFILE;
@@ -42,8 +44,10 @@ typedef struct {
  * @behavior Reached through a stream's data pointer by vfprintf, which calls __sinit when the flag is clear.
  */
 struct VfprintfReent {
-	/** Not accessed through this view; keeps sdidinit at byte 56. */
-	char pad[56];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Nonzero once the standard streams are set up. */
 	int sdidinit;
 };

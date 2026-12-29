@@ -1,14 +1,18 @@
 #ifndef UNGETC_LAYOUT_H
 #define UNGETC_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Newlib reentrancy structure seen for the stdio initialised flag.
  * @behavior ungetc reaches it through a stream's data pointer or _impure_ptr and calls __sinit on it when needed. Owned
  * by the C library.
  */
 struct UngetcReent {
-	/** Reentrancy members before the flag; not accessed. */
-	char pad[56];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Nonzero once the standard streams have been set up. */
 	int sdidinit;
 };

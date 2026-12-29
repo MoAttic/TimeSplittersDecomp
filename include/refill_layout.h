@@ -1,14 +1,18 @@
 #ifndef REFILL_LAYOUT_H
 #define REFILL_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * View of the newlib reentrancy structure exposing whether standard I/O has been initialised.
  * @behavior A stream's data member points to it, defaulting to _impure_ptr; __srefill calls __sinit when needed.
  * Streams do not own it.
  */
 struct RefillReent {
-	/** Reentrancy fields ahead of the flag, not accessed through this type. */
-	char pad[56];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Nonzero once __sinit has set up the standard streams. */
 	int sdidinit;
 };

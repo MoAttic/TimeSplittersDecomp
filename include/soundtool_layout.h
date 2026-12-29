@@ -23,8 +23,7 @@ typedef struct {
     u16 x;
     /** Y origin of the layout; also places the envelope box. */
     u16 y;
-    int pad[2];
-} SoundtoolMenu;
+} __attribute__((aligned(16))) SoundtoolMenu;
 
 /**
  * One sound tool menu item: label, position, focus id, behaviour flags, linked data and navigation neighbours.
@@ -53,8 +52,7 @@ typedef struct {
     u16 left;
     /** Id focused when moving right. */
     u16 right;
-    int pad[2];
-} SoundtoolMenuItem;
+} __attribute__((aligned(16))) SoundtoolMenuItem;
 
 /**
  * A laid out box of a sound tool page, rebuilt each frame by stdMenumake and makebox inside the front end box storage;

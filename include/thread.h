@@ -6,12 +6,30 @@
  * @behavior iWakeupThread puts one on its stack, has iReferThreadStatus fill it and reads priority.
  */
 struct thread_status {
-	/** Status words before the priority; not read. */
-	int reserved[6];
+	/** Thread state. */
+	int status;
+	/** Entry function. */
+	void *entry;
+	/** Stack base. */
+	void *stack;
+	/** Stack size in bytes. */
+	int stackSize;
+	/** Global pointer of the thread. */
+	void *gpReg;
+	/** Priority at creation. */
+	int initPriority;
 	/** Priority of the queried thread, passed to RotateThreadReadyQueue. */
 	int priority;
-	/** Remaining status words; reserve room for the kernel to write. */
-	int rest[5];
+	/** Thread attributes. */
+	unsigned int attr;
+	/** Thread option word. */
+	unsigned int option;
+	/** Kind of wait. */
+	int waitType;
+	/** Object waited on. */
+	int waitId;
+	/** Pending wakeup requests. */
+	int wakeupCount;
 };
 
 extern int _iWakeupThread(int thread);

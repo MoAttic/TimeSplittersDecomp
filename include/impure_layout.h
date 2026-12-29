@@ -1,6 +1,8 @@
 #ifndef IMPURE_LAYOUT_H
 #define IMPURE_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Head link of the stdio stream block chain as embedded in the static C library state.
  * @behavior Exists only as the sglue member of impure_data, zero initialised there. The stream code accesses the same
@@ -37,17 +39,10 @@ struct reent {
 	int category;
 	/** Current locale name, initially "C"; setlocale replaces the pointer. */
 	const char *locale;
-	/**
-	 * Holds newlib members from offset 56, including the stdio initialised flag and cleanup hook that the stream code
-	 * uses, up to offset 88.
-	 */
-	char pad1[32];
-	/** Initialised to 1. newlib_reent.h names the word at this offset _unused_rand; not accessed through this type. */
-	int rand_lo;
-	/** Initially 0. newlib_reent.h names the word at this offset _strtok_last; not accessed through this type. */
-	int rand_hi;
-	/** Further newlib members, zero initialised; not accessed through this type. */
-	char pad2[376];
+	/** The members from __sdidinit to _cvtbuf. */
+	struct __reent_state state;
+	/** The members from _new to _sig_func. The first word, _new._reent._unused_rand, starts as 1. */
+	struct __reent_tail tail;
 	/** First link of the stream block chain. */
 	struct ImpureGlue sglue;
 	/** Storage for the three standard streams, 88 bytes each. */

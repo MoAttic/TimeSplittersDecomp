@@ -36,9 +36,33 @@ typedef struct {
 	unsigned char FNameCopy[64];
 	/** Icon file name shown while deleting; same as FNameNormal here. */
 	unsigned char FNameDel[64];
-	/** Reserved; left 0. */
+	/**
+	 * Reserved; left 0.
+	 * @readers makeIconSys
+	 */
 	unsigned char Reserve3[512];
 } sceMcIconSys;
+
+/**
+ * Time of a memory card directory entry, as sceMcGetDir returns it.
+ * @behavior Member type of CardDirEntry.
+ */
+typedef struct {
+	/** Reserved byte of the SDK layout. */
+	unsigned char reserve;
+	/** Seconds. */
+	unsigned char sec;
+	/** Minutes. */
+	unsigned char min;
+	/** Hours. */
+	unsigned char hour;
+	/** Day of month. */
+	unsigned char day;
+	/** Month. */
+	unsigned char month;
+	/** Year. */
+	unsigned short year;
+} CardDateTime;
 
 /**
  * One memory card directory entry as returned by sceMcGetDir.
@@ -46,12 +70,20 @@ typedef struct {
  * then checks which icon files are present with the right size. Only the first result count entries are valid.
  */
 typedef struct {
-	/** Creation and modification times; not read. */
-	char timestamps[16];
+	/** Creation time. */
+	CardDateTime create;
+	/** Last modification time. */
+	CardDateTime modify;
 	/** File size in bytes. */
 	int size;
-	/** File attribute and reserved bytes; not read. */
-	char attributes[12];
+	/** Attribute bits. */
+	unsigned short attribute;
+	/** First reserved word of the SDK layout. */
+	unsigned short reserve1;
+	/** Second reserved word. */
+	unsigned int reserve2;
+	/** PDA application number. */
+	unsigned int pdaAplNo;
 	/** File name as a terminated string. */
 	char name[32];
 } CardDirEntry;

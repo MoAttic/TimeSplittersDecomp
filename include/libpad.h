@@ -60,12 +60,10 @@ struct pad_data {
 	struct pad_frame *frames;
 	/** IOP address returned by the open call; _send_to_iop copies the command block there. */
 	void *destination;
-	/** Not read or written through this type; places command at byte offset 32. */
-	char reserved[12];
 	/**
 	 * Command block. scePadPortOpen clears its first 16 bytes, and _send_to_iop increments word 0 and transfers 20 bytes.
 	 */
-	int command[16];
+	int command[16] __attribute__((aligned(32)));
 };
 
 struct pad_data;

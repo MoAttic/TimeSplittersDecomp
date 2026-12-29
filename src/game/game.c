@@ -110,7 +110,7 @@ StoryEntry storydata[9] = {
 #define TEAM_NAME(textId, text, colour) {text, colour}
 #define MODE_NAME(textId, text) (int)text
 #else
-#define TEAM_NAME(textId, text, colour) {textId, 0, colour}
+#define TEAM_NAME(textId, text, colour) {textId, colour}
 #define MODE_NAME(textId, text) textId
 #endif
 /**

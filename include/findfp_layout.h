@@ -1,6 +1,8 @@
 #ifndef FINDFP_LAYOUT_H
 #define FINDFP_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * newlib stdio stream record as initialised and allocated by findfp.c.
  * @behavior The three standard streams live in the reentrancy structure and further ones in glue blocks. std and __sfp
@@ -83,14 +85,16 @@ struct glue {
 struct FindfpReent {
 	/** errno value; __sfp stores 12 (out of memory) when it cannot grow the stream list. */
 	int err;
-	/** Not accessed through this type. */
-	char pad[52];
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Nonzero once __sinit has run. */
 	int sdidinit;
 	/** Exit-time cleanup hook; __sinit sets _cleanup_r, which flushes every stream. */
 	void (*cleanup)(struct FindfpReent *);
-	/** Not accessed through this type; other views of the structure use parts of it, such as DtoaReent.result. */
-	char pad2[408];
+	/** Number conversion members. */
+	struct __reent_conversion conversion;
+	/** Helper state, exit functions and signal table. */
+	struct __reent_tail tail;
 	/** First link of the stream list. */
 	struct glue sglue;
 	/** Standard input, output and error streams, on descriptors 0, 1 and 2. */

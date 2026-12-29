@@ -1,6 +1,8 @@
 #ifndef MPREC_LAYOUT_H
 #define MPREC_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * The variable length big number block that mprec.c allocates, computes with and recycles.
  * @behavior _Balloc takes a block from the free list of size class k or calloc's one, with sign and wds cleared; _Bfree
@@ -31,8 +33,18 @@ struct MprecBigint {
  * @hazard The free list array has 16 entries and _Balloc and _Bfree do not check k against it.
  */
 struct MprecReent {
-	/** Earlier members of _reent; not accessed through this view. */
-	char pad[72];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
+	/** Nonzero once __sinit has set up the standard streams. */
+	int sdidinit;
+	/** Exit cleanup function for the streams. */
+	void (*cleanup)(struct MprecReent *);
+	/** Last number to text result. */
+	struct MprecBigint *result;
+	/** Size class of result. */
+	int result_k;
 	/** Chain of cached powers 625, 625 squared and so on, built by _pow5mult; null until first needed. */
 	struct MprecBigint *powers;
 	/** Array of 16 free block lists indexed by size class, calloc'ed by the first _Balloc; null before that. */

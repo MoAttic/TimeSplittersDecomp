@@ -1,6 +1,8 @@
 #ifndef FFLUSH_LAYOUT_H
 #define FFLUSH_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Newlib stdio stream as fflush sees it: buffer position, mode flags, buffer extent and the write callback that drains
  * it.
@@ -39,8 +41,8 @@ typedef struct {
 	int (*read)(void *, char *, int);
 	/** Callback that writes up to the given number of bytes and returns the count written, or 0 or less on failure. */
 	int (*write)(void *, const char *, int);
-	/** Unaccessed bytes that place data at byte offset 84. */
-	char pad[44];
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
 	/**
 	 * Owning reentrancy structure. fflush fills it with fflush_impure_ptr when null, then runs __sinit if that structure
 	 * is not initialised.
@@ -54,8 +56,10 @@ typedef struct {
  * _fwalk to flush every stream and to __sinit on first use. It is never allocated or freed through this type.
  */
 struct FflushReent {
-	/** Unaccessed bytes that place sdidinit at byte offset 56. */
-	char pad[56];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Nonzero once __sinit has set up the standard streams. */
 	int sdidinit;
 };

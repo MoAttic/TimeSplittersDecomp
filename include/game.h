@@ -17,8 +17,6 @@ typedef struct {
 #else
     /** Language string id of the name. */
     short textid;
-    /** Alignment after textid. */
-    short pad;
 #endif
     /** Packed team colour. */
     int colour;
@@ -32,7 +30,7 @@ typedef struct {
  */
 typedef struct {
     /** Pad index given when the bag was added. */
-    int pad;
+    int navPad;
     /** The bag prop; flags bit 0 set while it is in play. */
     BagProp *prop;
 } BagSpawn;

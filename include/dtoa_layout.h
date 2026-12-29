@@ -1,6 +1,8 @@
 #ifndef DTOA_LAYOUT_H
 #define DTOA_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Arbitrary-precision integer of the floating-point to string conversion, with a variable-length word array.
  * @behavior Allocated by _Balloc from the reentrancy structure's free lists and returned with _Bfree. _dtoa_r also uses
@@ -31,8 +33,14 @@ struct DtoaBigint {
  * to or free the result.
  */
 struct DtoaReent {
-	/** Not accessed through this type. */
-	char pad[64];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
+	/** Nonzero once __sinit has set up the standard streams. */
+	int sdidinit;
+	/** Exit cleanup function for the streams. */
+	void (*cleanup)(struct DtoaReent *);
 	/** Block holding the last returned digit string, or null. */
 	struct DtoaBigint *result;
 	/** Size class of result. */

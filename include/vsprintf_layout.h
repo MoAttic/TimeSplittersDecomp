@@ -1,6 +1,8 @@
 #ifndef VSPRINTF_LAYOUT_H
 #define VSPRINTF_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Stack stream that makes vfprintf write into a caller's string.
  * @behavior vsprintf builds it, runs vfprintf and terminates the string at p. It exists only for that call.
@@ -21,8 +23,16 @@ typedef struct {
 	char *base;
 	/** Buffer size, set to 0x7fffffff. */
 	int size;
-	/** Stream members not set by vsprintf. */
-	char pad[60];
+	/** Negated buffer size of a line buffered stream. */
+	int lbfsize;
+	/** Argument of the stream functions. */
+	void *cookie;
+	/** Read function. */
+	int (*read)(void *, char *, int);
+	/** Write function. */
+	int (*write)(void *, const char *, int);
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
 	/** Reentrancy structure pointer. */
 	void *data;
 } VsprintfFILE;

@@ -1,6 +1,8 @@
 #ifndef FVWRITE_LAYOUT_H
 #define FVWRITE_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * View of the newlib stdio stream object as the buffered vector write routine uses it.
  * @behavior __sfvwrite receives a caller-owned stream, usually the FILE behind vfprintf, and updates its buffer
@@ -29,8 +31,8 @@ typedef struct {
 	int (*read)(void *, char *, int);
 	/** Write callback; a result of 0 or less sets the error flag. */
 	int (*write)(void *, const char *, int);
-	/** Not accessed; keeps data at its offset. */
-	char pad[44];
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
 	/** Reentrancy record of the stream; not accessed through this type. */
 	struct _reent *data;
 } FvwriteFILE;

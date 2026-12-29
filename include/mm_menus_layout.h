@@ -45,9 +45,7 @@ typedef struct {
     void *data;
     /** Id of the item to focus on up, down, left and right; 0 means no move. */
     u16 dir[4];
-    /** No map editor code reads these words and the static tables leave them zero; their meaning is unknown. */
-    int pad[2];
-} EditorMenuEntry;
+} __attribute__((aligned(16))) EditorMenuEntry;
 
 /**
  * View of one open front end page slot as the map editor menu callbacks see it: definition, focused item and the boxes
@@ -326,9 +324,7 @@ typedef struct {
     int count;
     /** x: Horizontal origin of the menu. y: Vertical origin of the menu. */
     u16 x, y;
-    /** No map editor code reads these words and the static headers leave them zero; their meaning is unknown. */
-    int pad[2];
-} MenuLayout;
+} __attribute__((aligned(16))) MenuLayout;
 
 /**
  * A 12 byte block used to copy the default map name by structure assignment.

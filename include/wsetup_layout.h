@@ -1,13 +1,17 @@
 #ifndef WSETUP_LAYOUT_H
 #define WSETUP_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * View of the newlib reentrancy record that exposes the stdio initialised flag.
  * @behavior Reached from a stream or _impure_ptr; __swsetup calls __sinit when the flag is clear.
  */
 struct WsetupReent {
-	/** Not accessed through this type. */
-	char pad[56];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
 	/** Non-zero once the standard streams have been initialised. */
 	int sdidinit;
 };

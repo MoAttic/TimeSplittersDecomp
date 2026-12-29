@@ -1,6 +1,8 @@
 #ifndef FWALK_LAYOUT_H
 #define FWALK_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * Stdio stream record as the stream walker sees it: only the flag word, with the full record size preserved.
  * @behavior _fwalk steps through arrays of these inside each FwalkGlue block and passes every stream in use to its
@@ -8,12 +10,32 @@
  * @invariant The size MUST stay equal to the full newlib FILE record, because _fwalk indexes arrays by it.
  */
 typedef struct {
-	/** Stream members before the flags; not accessed. */
-	char pad[12];
+	/** Current position in the buffer. */
+	unsigned char *p;
+	/** Unread bytes left for reading. */
+	int r;
+	/** Free space left for writing. */
+	int w;
 	/** Newlib stream flags; zero means the slot is free and is skipped. */
 	short flags;
-	/** Remaining stream members; not accessed. */
-	char pad2[74];
+	/** File descriptor. */
+	short file;
+	/** Start of the stream buffer. */
+	unsigned char *base;
+	/** Buffer size in bytes. */
+	int size;
+	/** Negated buffer size of a line buffered stream. */
+	int lbfsize;
+	/** Argument of the stream functions. */
+	void *cookie;
+	/** Read function. */
+	int (*read)(void *, char *, int);
+	/** Write function. */
+	int (*write)(void *, const char *, int);
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
+	/** Owning reentrancy structure. */
+	void *data;
 } FwalkFILE;
 
 /**
@@ -35,8 +57,18 @@ struct FwalkGlue {
  * @behavior The argument type of _fwalk, called by the stdio flush and cleanup routines. Owns nothing.
  */
 struct FwalkReent {
-	/** Reentrancy members before the stream chain; not accessed through this type. */
-	char pad[472];
+	/** The errno value. */
+	int err;
+	/** Standard streams and locale members. */
+	struct __reent_streams streams;
+	/** Nonzero once __sinit has set up the standard streams. */
+	int sdidinit;
+	/** Exit cleanup function for the streams. */
+	void (*cleanup)(struct FwalkReent *);
+	/** Number conversion members. */
+	struct __reent_conversion conversion;
+	/** Helper state, exit functions and signal table. */
+	struct __reent_tail tail;
 	/** First block of the stream chain. */
 	struct FwalkGlue sglue;
 };

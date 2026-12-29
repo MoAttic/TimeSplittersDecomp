@@ -1,6 +1,8 @@
 #ifndef SPRINTF_LAYOUT_H
 #define SPRINTF_LAYOUT_H
 
+#include "newlib_reent.h"
+
 /**
  * A temporary string output stream that lets sprintf drive vfprintf into a caller's buffer.
  * @behavior A stack local of the two functions in sprintf.c, passed to vfprintf as its file argument and discarded on
@@ -23,8 +25,16 @@ typedef struct {
 	char *base;
 	/** Buffer size; set to 0x7fffffff. */
 	int size;
-	/** Other members of the library file structure; left uninitialised. */
-	char pad[60];
+	/** Negated buffer size of a line buffered stream. */
+	int lbfsize;
+	/** Argument of the stream functions. */
+	void *cookie;
+	/** Read function. */
+	int (*read)(void *, char *, int);
+	/** Write function. */
+	int (*write)(void *, const char *, int);
+	/** Members from _seek to _offset. */
+	struct __sFILE_tail tail;
 	/** Reentrancy structure used by the stream: the caller's in the reentrant form, otherwise _impure_ptr. */
 	void *data;
 } SprintfFILE;

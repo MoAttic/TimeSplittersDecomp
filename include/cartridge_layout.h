@@ -14,7 +14,7 @@ typedef struct {
      * Base orientation of the casing, built at spawn from the source rotation and the view matrix with translation
      * zeroed.
      */
-    float matrix[16];
+    float matrix[16] __attribute__((aligned(16)));
     /** Owned world prop of the casing, deleted with propDelete. Null in a free slot. */
     Prop *prop;
     /**
@@ -30,7 +30,7 @@ typedef struct {
      * flags: Prop flags applied at activation. Bit 0 is set, and bits 24 to 27 select the viewports of the four players
      * that draw the casing. pad: Not read or written; rounds the record size.
      */
-    int flags, pad;
+    int flags;
 } Cartridge;
 
 /**
@@ -48,8 +48,6 @@ typedef struct {
     int next;
     /** Number of live casings. */
     int num;
-    /** Not read or written; cleared with the rest of the ring. */
-    int pad[2];
 } CartridgeGroup;
 
 /**

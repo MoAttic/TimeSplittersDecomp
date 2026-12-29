@@ -21,20 +21,38 @@ typedef struct {
 	const char *base;
 	/** Input length. */
 	int size;
-	/** Line buffering size and cookie of a FILE; not set by sscanf. */
-	char pad[8];
+	/** Line buffering size of a FILE; not set by sscanf. */
+	int lbfsize;
+	/** Stream function argument of a FILE; not set by sscanf. */
+	void *cookie;
 	/** Set to eofread, which returns 0 so that running out of string is end of file. */
 	int (*read)(void *, char *, int);
-	/** Write, seek and close callbacks of a FILE; not set. */
-	char reserved[12];
+	/** Write function; not set. */
+	int (*write)(void *, const char *, int);
+	/** Seek function; not set. */
+	long (*seek)(void *, long, int);
+	/** Close function; not set. */
+	int (*close)(void *);
 	/** Pushback buffer pointer (FILE ubase), initially null. */
 	char *unget;
-	/** Other pushback state; not set by sscanf. */
-	char unused[16];
+	/** Pushback buffer size; not set. */
+	int ungetSize;
+	/** Saved position during pushback; not set. */
+	char *up;
+	/** Saved read count during pushback; not set. */
+	int ur;
+	/** Small pushback buffer; not set. */
+	unsigned char ubuf[3];
+	/** One byte buffer; not set. */
+	unsigned char nbuf[1];
 	/** Line buffer pointer (FILE lbase), initially null. */
 	char *line;
-	/** Line buffer size, block size and offset of a FILE; not set. */
-	char tail[12];
+	/** Line buffer size; not set. */
+	int lineSize;
+	/** Block size; not set. */
+	int blksize;
+	/** File offset; not set. */
+	int offset;
 	/** Current reentrancy structure. */
 	void *data;
 } SscanfFILE;
