@@ -1,7 +1,7 @@
 #ifndef UNGETC_LAYOUT_H
 #define UNGETC_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Newlib reentrancy structure seen for the stdio initialised flag.

@@ -1,7 +1,7 @@
 #ifndef REFILL_LAYOUT_H
 #define REFILL_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * View of the newlib reentrancy structure exposing whether standard I/O has been initialised.

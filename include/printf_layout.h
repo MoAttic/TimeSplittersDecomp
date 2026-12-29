@@ -1,7 +1,7 @@
 #ifndef PRINTF_LAYOUT_H
 #define PRINTF_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * The printf front end's view of a stdio stream, exposing only its owning reentrancy pointer.

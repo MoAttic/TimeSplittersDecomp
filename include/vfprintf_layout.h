@@ -1,7 +1,7 @@
 #ifndef VFPRINTF_LAYOUT_H
 #define VFPRINTF_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * The leading members of a C library stream as the formatted output code uses them.

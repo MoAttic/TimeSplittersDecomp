@@ -1,7 +1,7 @@
 #ifndef FVWRITE_LAYOUT_H
 #define FVWRITE_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * View of the newlib stdio stream object as the buffered vector write routine uses it.

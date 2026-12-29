@@ -1,7 +1,7 @@
 #ifndef DTOA_LAYOUT_H
 #define DTOA_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Arbitrary-precision integer of the floating-point to string conversion, with a variable-length word array.

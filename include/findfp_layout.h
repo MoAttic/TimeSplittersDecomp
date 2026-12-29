@@ -1,7 +1,7 @@
 #ifndef FINDFP_LAYOUT_H
 #define FINDFP_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * newlib stdio stream record as initialised and allocated by findfp.c.

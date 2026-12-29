@@ -1,7 +1,7 @@
 #ifndef WSETUP_LAYOUT_H
 #define WSETUP_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * View of the newlib reentrancy record that exposes the stdio initialised flag.

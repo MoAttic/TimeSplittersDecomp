@@ -1,7 +1,7 @@
 #ifndef FWALK_LAYOUT_H
 #define FWALK_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Stdio stream record as the stream walker sees it: only the flag word, with the full record size preserved.

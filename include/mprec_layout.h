@@ -1,7 +1,7 @@
 #ifndef MPREC_LAYOUT_H
 #define MPREC_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * The variable length big number block that mprec.c allocates, computes with and recycles.

@@ -1,7 +1,7 @@
 #ifndef MAKEBUF_LAYOUT_H
 #define MAKEBUF_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * View of the C library reentrancy structure that reaches its exit cleanup hook.

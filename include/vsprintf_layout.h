@@ -1,7 +1,7 @@
 #ifndef VSPRINTF_LAYOUT_H
 #define VSPRINTF_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Stack stream that makes vfprintf write into a caller's string.

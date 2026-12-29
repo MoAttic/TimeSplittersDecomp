@@ -1,7 +1,7 @@
 #ifndef FFLUSH_LAYOUT_H
 #define FFLUSH_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Newlib stdio stream as fflush sees it: buffer position, mode flags, buffer extent and the write callback that drains

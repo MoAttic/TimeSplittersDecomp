@@ -1,7 +1,7 @@
 #ifndef IMPURE_LAYOUT_H
 #define IMPURE_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * Head link of the stdio stream block chain as embedded in the static C library state.

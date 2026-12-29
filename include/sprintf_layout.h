@@ -1,7 +1,7 @@
 #ifndef SPRINTF_LAYOUT_H
 #define SPRINTF_LAYOUT_H
 
-#include "newlib_reent.h"
+#include "newlib_layout.h"
 
 /**
  * A temporary string output stream that lets sprintf drive vfprintf into a caller's buffer.
