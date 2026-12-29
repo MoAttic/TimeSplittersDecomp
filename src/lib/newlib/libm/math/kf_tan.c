@@ -59,7 +59,6 @@ float __kernel_tanf(float x, float y, int iy)
 			if (iy != 1)
 				return -one / x;
 			/* The barrier keeps the compiler from moving this return into the branch delay slot. */
-			__asm__ volatile("");
 			return x;
 		}
 	}

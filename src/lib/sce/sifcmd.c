@@ -382,7 +382,7 @@ struct header {
 int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *dst, int len)
 {
 	volatile struct transfer list[2];
-	register struct header *head __asm__("$19");
+	struct header *head;
 	int count;
 	volatile int *field;
 	volatile int *baseAttr;
@@ -506,10 +506,8 @@ int _sceSifCmdIntrHdlr(void)
 		out = copy;
 		do {
 			quadword data = *src;
-			__asm__("" : "+r"(data));
 			count--;
 			src++;
-			__asm__("" : "+r"(count), "+r"(src));
 			*out = data;
 			out++;
 		} while (count);

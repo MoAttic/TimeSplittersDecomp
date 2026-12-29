@@ -1,4 +1,4 @@
-"""Download the two EE compilers into ROOT/toolchain, each checked against its pinned SHA256.
+"""Download the EE compilers and wibo into ROOT/toolchain, each checked against its pinned SHA256.
 
     python3 -I tools/toolchain.py ROOT
 
@@ -12,6 +12,9 @@ ee-gcc-990721  ee-gcc2.9-990721 builds the Sony library units that toolchain.sdk
                alone.
 
 Both archives hold 32 bit Linux programs, which need the i386 C library and no runner.
+
+ee-gcc-991111  ee-gcc2.9-991111 builds only the units that toolchain.previous of cakeunbake.toml still names. The archive
+               holds Windows programs, which wibo runs on x86_64 Linux. Both go with the last of those units.
 """
 import hashlib
 import io
@@ -27,7 +30,11 @@ COMPILERS = (
      "ed684fd98f89d36b0121caab311052089103e3b36241fcef4338cc9ea41c75b8"),
     ("ee-gcc-990721", RELEASES + "ee-gcc2.9-990721.tar.xz",
      "ad2ea68afff2be25d21a1d51a75e8a0eea8f259018e6580622355cd01b95676b"),
+    ("ee-gcc-991111", RELEASES + "ee-gcc2.9-991111.tar.gz",
+     "9ebbb042eb1e5d33d772293c5e9286a54dbec29865a3d7fbb398c97436f33583"),
 )
+WIBO_URL = "https://github.com/decompals/wibo/releases/download/1.3.0/wibo-x86_64"
+WIBO_SHA256 = "450e321223362a4c09ddc8606f9d6a5722965c290661be20012a4933740dd3c3"
 
 
 def fetch(url, sha256):
@@ -40,6 +47,7 @@ def fetch(url, sha256):
 def main():
     root = os.path.abspath(sys.argv[1])
     archives = [(name, fetch(url, sha256)) for name, url, sha256 in COMPILERS]
+    runner = fetch(WIBO_URL, WIBO_SHA256)
     for name, archive in archives:
         dest = os.path.join(root, "toolchain", name)
         # A folder of another release goes, so that no file of it stays beside the pinned one.
@@ -49,6 +57,12 @@ def main():
         with tarfile.open(fileobj=io.BytesIO(archive)) as t:
             t.extractall(dest, filter="data")
         print("toolchain: %s" % dest)
+    wibo = os.path.join(root, "toolchain", "wibo")
+    # @PersistentWrite: the units of toolchain.previous are compiled through this program
+    with open(wibo, "wb") as f:
+        f.write(runner)
+    os.chmod(wibo, 0o755)
+    print("toolchain: %s" % wibo)
 
 
 if __name__ == "__main__":

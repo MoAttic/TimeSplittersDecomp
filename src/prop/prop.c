@@ -5985,7 +5985,6 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
                     goto random;
                 }
 unit:
-                __asm__ volatile("");
                 radiusNormal[0] = dx / distance;
                 radiusNormal[1] = dz / distance;
                 goto normalDone;

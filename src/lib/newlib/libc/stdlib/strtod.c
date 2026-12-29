@@ -485,10 +485,6 @@ retfree:
 	_Bfree(ptr, bs);
 	_Bfree(ptr, bd0);
 	_Bfree(ptr, delta);
-	__asm__ volatile(""
-			 :
-			 : "g"(slot0), "g"(slot1), "g"(slot2), "g"(slot3), "g"(slot4), "g"(slot5),
-			   "g"(slot6));
 
 ret:
 	if (se)

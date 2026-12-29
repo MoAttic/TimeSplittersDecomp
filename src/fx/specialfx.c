@@ -807,7 +807,6 @@ void specialfxTimeSplitterRadiusGfx(int idx)
     dlSetZB(zb);
 }
 
-/* The EE schedules the perspective divide before the sqrt NaN branch. */
 /**
  * Draws the time splitter hand effect.
  *

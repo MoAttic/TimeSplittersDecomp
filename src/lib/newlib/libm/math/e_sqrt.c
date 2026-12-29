@@ -74,7 +74,6 @@ double __ieee754_sqrt(double input)
 	int ix0, s0, q, m, t, i;
 	int half_root, bias;
 
-	__asm__("" : "=m"(frame_slot));
 	EXTRACT_WORDS(ix0, ix1, input);
 
 	if ((ix0 & 0x7ff00000) == 0x7ff00000)

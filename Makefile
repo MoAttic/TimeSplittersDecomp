@@ -115,6 +115,15 @@ endif
 SDK_OBJS := $(filter $(foreach u,$(SDK_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
 $(SDK_OBJS): private CC := $(SDK_CC)
 
+# The units that toolchain.previous of cakeunbake.toml still builds with the release before.
+PREVIOUS_CC := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["previous"]["cc"]))')
+PREVIOUS_UNITS := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["previous"]["units"]))')
+ifneq ($(.SHELLSTATUS),0)
+$(error Cannot read the units of the previous compiler)
+endif
+PREVIOUS_OBJS := $(filter $(foreach u,$(PREVIOUS_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
+$(PREVIOUS_OBJS): private CC := $(PREVIOUS_CC)
+
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)

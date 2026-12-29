@@ -872,6 +872,12 @@ PGroup *particleNewTracer(int owner, float *pos, float *vec, int mask)
     return g;
 }
 /**
+ * Float constants of glassSetQuad, which its assembly body loads at fixed offsets from the global
+ * pointer. Their order and count MUST NOT change.
+ */
+float glassSetQuadLiterals[] __attribute__((section(".lit4"))) = { 0.01f, 0.1f, 0.1f, 0.1f, 0.35f, 0.2f };
+
+/**
  * Creates a trail group that emits particles behind a moving point.
  * @behavior Takes a type 6 slot with no particles. particleTrailTick emits them at the origin, which the owner moves
  * with particleUpdatePos.
@@ -936,6 +942,7 @@ PGroup *particleNewManual(void *owner, int index, float *pos)
             "particleSlots sw\nparticleSlots lw")
 #define END_PARTICLE_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem particleSlots")
 
+PARTICLE_SLOTS(SLOT(32, 36) SLOT(36, 32));
 /**
  * Creates a burst of textured particles flying from one point.
  * @behavior Takes a type 4 slot and gives each particle the info velocity plus a random variation. The count and
@@ -997,6 +1004,7 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
     } while (i < g->count);
     return g;
 }
+END_PARTICLE_SLOTS;
 /**
  * Creates a continuous emitter such as a fountain.
  * @behavior Takes a type 5 slot with no particles. particleStreamTick fills its ring of 100 particles over time.
@@ -1026,144 +1034,14 @@ PGroup *particleNewStream(int owner, int index, float *pos, int flag, float heig
     g->groundHeight = height;
     return g;
 }
-float sqrtf(float);
-void matrixTrans(float *m, float x, float y, float z);
+__asm__(".include \"asm/fn/glassSetQuad.s\"");
 
-#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
-/* Component k of the pane at the pane coordinates m, less what corner d misses of the parallelogram. */
-#define PANE_POINT(k, m) \
-    (a[k] + du[k] * m[0] + dv[k] * m[1] \
-     - ((c[k] + du[k] - d[k]) * m[1] + (b[k] + dv[k] - d[k]) * m[0]))
-#define PANE_VERTEX(out, m) \
-    out[0] = PANE_POINT(0, m); \
-    out[1] = PANE_POINT(1, m); \
-    out[2] = PANE_POINT(2, m)
-#define SHARD_NUDGE(out, m) \
-    out[0] = m[0] + offset[0] * 0.01f; \
-    out[1] = m[1] + offset[1] * 0.01f
-#define SHARD_VERTEX(n, p) \
-    xyz->v[i][n][0] = p[0] - centre[0]; \
-    xyz->v[i][n][1] = p[1] - centre[1]; \
-    xyz->v[i][n][2] = p[2] - centre[2]; \
-    xyz->v[i][n][3] = 1.0f
-/* Blend texture component k of the four corners. */
-#define SHARD_BLEND(n, k, m) \
-    left = a[k + 3] * (1.0f - m[0]) + b[k + 3] * m[0]; \
-    right = c[k + 3] * (1.0f - m[0]) + d[k + 3] * m[0]; \
-    st->v[i][n][k] = left * (1.0f - m[1]) + right * m[1]
-#define SHARD_TEXTURE(n, m) \
-    SHARD_BLEND(n, 0, m); \
-    SHARD_BLEND(n, 1, m); \
-    SHARD_BLEND(n, 2, m); \
-    st->v[i][n][3] = 1.0f
-#define SHARD_FLAT_TEXTURE(n, m) \
-    st->v[i][n][0] = a[3] + across[0] * m[0] + down[0] * m[1]; \
-    st->v[i][n][1] = a[4] + across[1] * m[0] + down[1] * m[1]; \
-    st->v[i][n][2] = 1.0f; \
-    st->v[i][n][3] = 1.0f
-#define SHARD_CLEAR(field) \
-    data->field[i][0] = 0; \
-    data->field[i][1] = 0; \
-    data->field[i][2] = 0
-/**
- * Fills one shard of a breaking pane: its corners, texture coordinates and motion.
- * @behavior Places the corners around the centre of the first three, writes the centre as the shard's matrix and sends
- * the shard along the impact with a speed that falls with the distance from the hit. Texture coordinates blend all four
- * pane corners when the data mode is set, else only the edges from corner a.
- * @param matrix Matrices of the group, one per shard.
- * @param xyz Corner positions relative to the shard centre.
- * @param st Texture coordinates of the corners.
- * @param data Motion, colour and mode of the group.
- * @param i Shard number, 0 to 79.
- * @param a First pane corner: x, y, z and three texture components. b, c and d are the other corners.
- * @param du Edge from corner a to corner b.
- * @param dv Edge from corner a to corner c.
- * @param p First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
- * @param hit Impact point in pane coordinates.
- * @param dir Impact direction, length 1.
- * @param offset Direction of the wedge in pane coordinates. The corners move along it by a hundredth.
- * @param delay Nonzero lets one shard in eight hang for 0.5 to 0.7 seconds with no motion.
- * @param flags Bit 0x200 turns the delay off.
- * @param speed Shard speed in world units per second.
- */
+float sqrtf(float);
+
 void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData *data,
                   int i, float *a, float *b, float *c, float *d, float *du, float *dv,
                   float *p, float *q, float *r, float *s, float *hit, float *dir,
-                  float *offset, int delay, int flags, float speed)
-{
-    float middle[2], pp[2], qq[2], rr[2], ss[2];
-    float first[3], second[3], third[3], fourth[3], centre[3];
-    float across[2], down[2], away[2], tilt[2];
-    float ratio, near, force, turn, left, right;
-
-    middle[0] = (p[0] + q[0] + r[0]) / 3.0f;
-    middle[1] = (p[1] + q[1] + r[1]) / 3.0f;
-    SHARD_NUDGE(pp, p);
-    SHARD_NUDGE(qq, q);
-    SHARD_NUDGE(rr, r);
-    SHARD_NUDGE(ss, s);
-    PANE_VERTEX(centre, middle);
-    matrixTrans(matrix[i], centre[0], centre[1], centre[2]);
-    PANE_VERTEX(first, pp);
-    PANE_VERTEX(second, qq);
-    PANE_VERTEX(third, rr);
-    PANE_VERTEX(fourth, ss);
-    SHARD_VERTEX(0, first);
-    SHARD_VERTEX(1, second);
-    SHARD_VERTEX(2, third);
-    SHARD_VERTEX(3, fourth);
-    if (data->mode) {
-        SHARD_TEXTURE(0, p);
-        SHARD_TEXTURE(1, q);
-        SHARD_TEXTURE(2, r);
-        SHARD_TEXTURE(3, s);
-    } else {
-        across[0] = b[3] - a[3];
-        across[1] = b[4] - a[4];
-        down[0] = c[3] - a[3];
-        down[1] = c[4] - a[4];
-        SHARD_FLAT_TEXTURE(0, p);
-        SHARD_FLAT_TEXTURE(1, q);
-        SHARD_FLAT_TEXTURE(2, r);
-        SHARD_FLAT_TEXTURE(3, s);
-    }
-    away[0] = middle[0] - hit[0];
-    away[1] = middle[1] - hit[1];
-    ratio = sqrtf(away[0] * away[0] + away[1] * away[1]) / sqrtf(2.0f);
-    near = (1.0f - ratio) * (1.0f - ratio) * (1.0f - ratio);
-    force = near * 14.0f * speed;
-    data->velocity[i][0] = dir[0] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
-    data->velocity[i][1] = dir[1] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
-    data->velocity[i][2] = dir[2] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
-    SHARD_CLEAR(rotation);
-    data->age[i] = -(ratio * 0.35f);
-    tilt[0] = 1.0f - away[0];
-    if (away[0] < 0)
-        tilt[0] = -1.0f - away[0];
-    tilt[1] = 1.0f - away[1];
-    if (away[1] < 0)
-        tilt[1] = -1.0f - away[1];
-    turn = speed * 18.0f * near;
-    tilt[0] *= turn;
-    tilt[1] *= turn;
-    data->spin[i][0] = tilt[1] * dir[1] + tilt[1] * dir[2];
-    data->spin[i][1] = tilt[0] * dir[0] + tilt[0] * dir[2];
-    data->spin[i][2] = tilt[1] * dir[0] + tilt[0] * dir[1];
-    if (delay && !(flags & 0x200) && !(newrnd() & 7)) {
-        data->age[i] = -(GLASS_RANDOM * 0.2f + 0.5f);
-        SHARD_CLEAR(velocity);
-        SHARD_CLEAR(rotation);
-        SHARD_CLEAR(spin);
-    }
-}
-#undef PANE_POINT
-#undef PANE_VERTEX
-#undef SHARD_NUDGE
-#undef SHARD_VERTEX
-#undef SHARD_BLEND
-#undef SHARD_TEXTURE
-#undef SHARD_FLAT_TEXTURE
-#undef SHARD_CLEAR
+                  float *offset, int delay, int flags, float speed);
 
 double atan2(double, double);
 
@@ -1176,6 +1054,7 @@ double atan2(double, double);
 #define GLASS_MAX(x,y) ((x) > (y) ? (x) : (y))
 #define GLASS_LOW(k) (GLASS_MIN(a[k], GLASS_MIN(b[k], GLASS_MIN(c[k], d[k]))) - ((k) == 1 ? 6 : 3))
 #define GLASS_HIGH(k) (GLASS_MAX(a[k], GLASS_MAX(b[k], GLASS_MAX(c[k], d[k]))) + 3)
+#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
 #define GLASS_JITTER(n,k) \
     edge[n][k] = hit[k] + (GLASS_RANDOM - 0.5f) * 0.1f; \
     if (edge[n][k] <= 0 || edge[n][k] >= 1) edge[n][k] = hit[k]
@@ -1431,6 +1310,7 @@ __asm__(".purgem glassFirst\n.purgem glassLast");
 #undef GLASS_RANDOM
 
 #define PARTICLE_JITTER() (newrnd() * 2.3283064e-10f - 0.5f)
+PARTICLE_SLOTS(SLOT(4, 8) SLOT(8, 12) SLOT(12, 4));
 /**
  * Emits new trail particles for one frame.
  * @behavior Frees the group when its rate is 0 and no particle is left alive. Otherwise appends one particle, or as
@@ -1463,6 +1343,7 @@ void particleTrailTick(TrailGroup *g)
         g->count++;
     }
 }
+END_PARTICLE_SLOTS;
 /**
  * Does nothing for a manual group.
  * @behavior The owner of a manual group moves its particles itself.
@@ -1511,6 +1392,7 @@ void particleBurstTick(BurstGroup *g) {
 #define PARTICLE_FPS 60.0f
 #endif
 
+PARTICLE_SLOTS(SLOT(0, 8) SLOT(4, 0) SLOT(8, 4));
 /**
  * Emits and moves the particles of a stream group.
  * @behavior Frees the group when its rate is 0 and the newest particle has expired. Otherwise writes new particles into
@@ -1556,10 +1438,12 @@ void particleStreamTick(StreamGroup *g)
         ((ParticleArrays *)g->pos)->point[j][2] += g->velocity[j][2] * dt;
     }
 }
+END_PARTICLE_SLOTS;
 #undef PARTICLE_JITTER
 void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
 
 #ifdef VERSION_US_1_1
+PARTICLE_SLOTS(SLOT(4, 12) SLOT(8, 16) SLOT(12, 20) SLOT(16, 4) SLOT(20, 8));
 #endif
 #ifdef VERSION_EU
 #define GLASS_DRAG 0.96f
@@ -1628,6 +1512,7 @@ void particleGlassTick(GlassGroup *g)
     }
 }
 #ifdef VERSION_US_1_1
+END_PARTICLE_SLOTS;
 #endif
 #undef GLASS_DRAG
 
@@ -3820,6 +3705,12 @@ static __inline__ void glassRef(void *addr, int count)
     *(float *)p++ = v[1]; \
     *(float *)p++ = v[2]
 
+PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
+               SLOT(72, 84) SLOT(76, 88) SLOT(80, 92) SLOT(84, 96)
+               SLOT(88, 100) SLOT(92, 104) SLOT(96, 108) SLOT(100, 112)
+               SLOT(104, 116) SLOT(108, 120) SLOT(112, 56) SLOT(116, 124)
+               SLOT(120, 128) SLOT(124, 68) SLOT(128, 132) SLOT(132, 136)
+               SLOT(136, 72));
 /**
  * Draws the shards of a glass group.
  * @behavior For each shard, combines its world matrix with the player view matrix and queues the matrix, texture and
@@ -3830,16 +3721,16 @@ static __inline__ void glassRef(void *addr, int count)
 void particleGlassGfx(void *group, float *m)
 {
     GlassGroup *g = group;
-    GlassGroup *xyz = g->child;
-    GlassGroup *st = xyz->child;
-    GlassGroup *meta = st->child;
     float (*matrices)[16] = g->matrix;
+    register GlassGroup *xyz __asm__("$16") = g->child;
+    GlassGroup *st = xyz->child;
+    register GlassGroup *meta __asm__("$12") = st->child;
     GlassQuads *points = (void *)xyz->matrix;
     GlassQuads *textures = (void *)st->matrix;
-    GlassData *data = (GlassData *)meta->matrix;
+    register GlassData *data __asm__("$23") = (GlassData *)meta->matrix;
     int i;
     for (i = 0; i < data->count; i++) {
-        float *matrix = memdbAlloc(64);
+        register float *matrix __asm__("$16") = memdbAlloc(64);
         unsigned int *p;
         sceVu0MulMatrix(matrix, currentplayer->view, matrices[i]);
         p = memdbAlloc(144);
@@ -3878,6 +3769,7 @@ void particleGlassGfx(void *group, float *m)
         glassRef(startucode[data->program], 1);
     }
 }
+END_PARTICLE_SLOTS;
 #undef GLASS_VERTEX
 #undef SLOT
 #undef PARTICLE_SLOTS

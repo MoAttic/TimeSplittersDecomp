@@ -86,7 +86,6 @@ float __ieee754_asinf(float x)
 		return (x - x) / (x - x); /* asin(|x|>1) is NaN */
 	}
 	/* A barrier, so the compiler leaves the branch slot above to the assembler. */
-	__asm__("");
 	if (ix < 0x3f000000) { /* |x|<0.5 */
 		if (ix < 0x32000000) { /* if |x| < 2**-27 */
 			if (huge + x > one)

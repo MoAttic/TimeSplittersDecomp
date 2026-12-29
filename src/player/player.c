@@ -2268,7 +2268,6 @@ void playerselectanim(float forward, float side, float turn) {
             b = side * 0.8f;
             if (b < 0) b = 0 - b;
             if (a > b) {
-                __asm__("" : : : "memory");
                 ANIM_PLAYER->moveAngle = atan(-side / forward) * 180 / 3.1415927f;
                 axis = 2;
                 p->yawMin = ANIM_PLAYER->turn[0];
@@ -2305,7 +2304,6 @@ void playerselectanim(float forward, float side, float turn) {
             extractAnimRoot(p, &start, &end, &frames, axis);
             distance = fabs(end - start);
             if (distance) {
-                __asm__("" : : : "memory");
                 curAnimSpeed((int *)p->ob, speed * frames / (distance * ANIM_FPS) / 1.05f);
             }
             else curAnimSpeed((int *)p->ob, speed + 0.75f);

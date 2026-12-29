@@ -56,7 +56,7 @@ __asm__(".macro ld link,slot\n.purgem ld\n"
  */
 void deci2Putchar(int c)
 {
-	register int index __asm__("$3");
+	int index;
 	char *buffer;
 	unsigned int high;
 
@@ -212,12 +212,12 @@ __asm__(".macro daddu zero,a,b\n.purgem daddu\n"
 void printfloat(real_bits value)
 {
 	register int exponent __asm__("$17") = 0;
-	register real_bits ten __asm__("$18") = 0;
+	real_bits ten = 0;
 	real_bits limit;
 	real_bits scale;
 	unsigned int formatPage;
 	unsigned int expPage;
-	register const char *format __asm__("$4");
+	const char *format;
 	__asm__("" : "+r"(ten));
 
 	limit = ten;
@@ -346,7 +346,7 @@ __asm__(".macro b test\n.purgem b\nb \\test\n.macro daddu pad,z,nil\n.purgem dad
  */
 int _printf(const char *format, char *input)
 {
-	register const char *fmt __asm__("$19") = format;
+	const char *fmt = format;
 	char *args = input;
 	char buffer[32];
 	char *digits;
@@ -449,7 +449,6 @@ octal:
 				*--digits = '0';
 			else {
 				while (number) {
-					__asm__ volatile("" : : : "memory");
 					*--digits = '0' + (number & 7);
 					number >>= 3;
 				}

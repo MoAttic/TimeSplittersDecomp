@@ -1375,7 +1375,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         sqr = a00 + 2.0 * b0 + c;
                     } else {
                         s = -b0 / a00;
-                        __asm__ volatile ("");
                         sqr = b0 * s + c;
                     }
                 }
@@ -1510,7 +1509,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
                         t = 1.0f;
                         sqr = a11 + 2.0 * b1 + c;
                     } else {
-                        __asm__ ("" : "+f"(a11));
                         t = -b1 / a11;
                         sqr = b1 * t + c;
                     }
@@ -1527,7 +1525,6 @@ float hitTestDistanceLineSegmentToLineSegmentSquared(float p0[3], float p1[3],
             } else if (-b0 <= a00) {
                 t = 0.0f;
                 s = -b0 / a00;
-                __asm__ volatile ("");
                 sqr = b0 * s + c;
             } else {
                 b1 = -(diff[0] * d1[0] + diff[1] * d1[1] + diff[2] * d1[2]);

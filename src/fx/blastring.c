@@ -19,7 +19,7 @@ void blastringReset(void)
  *
  * @behavior Initialises br[0] with radii 1 and 2 about the X axis at 90 degrees and increments numrings.
  * @bug Always fills br[0]; further calls count slots that were never filled.
- * @note Two register pins and two barriers hold the original instruction order.
+ * @note One register pin and two barriers hold the original instruction order.
  */
 void blastringNew(void)
 {
@@ -52,19 +52,6 @@ float sinf(float angle);
 float cosf(float angle);
 void *memdbAlloc(int bytes);
 void dlSetClipTag(int id);
-
-/* The EE compiler assigns the same temporary pointers to different stack
-   slots. Keep each load paired with its store in the original frame. */
-#define SLOT(from, to) \
-    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
-    "ringSlots \\op\n.exitm\n.endif\n"
-#define RING_SLOTS(map) \
-    __asm__(".macro ringSlots op\n" \
-            ".macro \\op reg,addr\n.purgem \\op\n" map \
-            "\\op \\reg,\\addr\nringSlots \\op\n.endm\n.endm\n" \
-            "ringSlots sw\nringSlots lw")
-#define END_RING_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem ringSlots")
-
 
 /**
  * Ages and draws the active blast rings around the first player.
@@ -172,9 +159,6 @@ void blastringGfx(void)
 		dlSetClipTag(1);
 	}
 }
-#undef SLOT
-#undef RING_SLOTS
-#undef END_RING_SLOTS
 
 /**
  * Ends the blast ring effect.

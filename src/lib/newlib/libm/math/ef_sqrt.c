@@ -82,7 +82,6 @@ float __ieee754_sqrtf(float x)
 				goto positive;
 			result = (x - x) / (x - x);
 		}
-		__asm__("" : "+f"(result));
 		return result;
 	}
 positive:

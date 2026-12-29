@@ -86,7 +86,6 @@ float __ieee754_acosf(float x)
 		return (x - x) / (x - x); /* acos(|x|>1) is NaN */
 	}
 	/* A barrier, so the compiler leaves the branch slot above to the assembler. */
-	__asm__("");
 	if (ix < 0x3f000000) { /* |x| < 0.5 */
 		if (ix <= 0x23000000)
 			return pio2_hi + pio2_lo; /* if|x|<2**-57*/
