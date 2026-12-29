@@ -1747,17 +1747,7 @@ Parameters:
 void statisticsPageDraw(PageInfo *page);
 ```
 
-Shows a player's lifetime statistics and favorite character.
-
-Behavior:
-
-- Picks the totals for the selected player and type, finds the most used character and draws the selected category.
-
-Parameters:
-
-- `page`: Statistics page.
-
-Note: On equal use the later character wins.
+No docblock yet.
 
 ### statisticsPageDrawInfo
 
