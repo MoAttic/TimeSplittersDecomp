@@ -14,34 +14,24 @@ RoomLightInitial *roomlightinitial __attribute__((section(".sdata"))) = 0;
  * Restarts the room light system and clears every light.
  * @behavior Sets each room light from roomlightinitial, or to constant full white without one, and clears each
  * room's slice of the override block.
- * @note A register pin, two barriers and one addu remain in the override clearing loop: they reload the model and the
- * table on every pass, which plain C hoists out of the loop.
  */
 void roomlightRestart(void)
 {
 	int i;
 	int j;
 	int count = 0;
-	int rooms;
-	i = 0;
-	if (bgNumRooms <= 0)
-		return;
-	do {
+
+	for (i = 0; i < bgNumRooms; i++) {
 		RoomLight *light = &roomlights[i + 1];
-		RoomProp *rp;
-		register RoomLightData *data __asm__("$7");
-		RoomProp **props = roomprops;
-		RoomLightInitial *initial = roomlightinitial;
-		Override *base = overrides;
-		rp = props[i + 1];
-		if (initial) {
-			RoomLightInitial *init = &initial[i];
-			light->mode = init->mode;
-			light->speed = init->speed;
-			light->phase = init->phase;
+		RoomProp *rp = roomprops[i + 1];
+
+		if (roomlightinitial) {
+			light->mode = roomlightinitial[i].mode;
+			light->speed = roomlightinitial[i].speed;
+			light->phase = roomlightinitial[i].phase;
 			light->mask = 0xf0f0f;
-			light->col1 = init->col1;
-			light->col2 = init->col2;
+			light->col1 = roomlightinitial[i].col1;
+			light->col2 = roomlightinitial[i].col2;
 		} else {
 			light->mode = 0;
 			light->speed = 0.0f;
@@ -50,40 +40,17 @@ void roomlightRestart(void)
 			light->col1 = 0xffffffff;
 			light->col2 = 0xffffffff;
 		}
-		data = (RoomLightData *)rp->ob;
-		data->overridePtrs = base + count * 2;
-		count += data->model->numparts;
-		{
-			int limit;
-			j = 0;
-			if (data->model->numparts * 2 > 0) {
-				rooms = bgNumRooms;
-				do {
-					Override *o;
-					int size = 24;
-					Override *list;
-					ObModel *model;
-					__asm__("" : "+m"(data->model), "+m"(data->overridePtrs));
-					model = data->model;
-
-					size = j * size;
-					__asm__("" : "+r"(size));
-					list = data->overridePtrs;
-					limit = model->numparts * 2;
-					__asm__("" : "+r"(limit), "+r"(size));
-					__asm__("addu %0,%1,%2" : "=r"(o) : "r"(size), "r"(list));
-					o->mode = 0;
-					o->speed = 0;
-					o->phase = 0;
-					o->col1 = 0;
-					o->col2 = 0;
-					o->col3 = 0;
-				} while (++j < limit);
-			} else {
-				rooms = bgNumRooms;
-			}
+		rp->ob->overridePtrs = overrides + count * 2;
+		count += rp->ob->model->numparts;
+		for (j = 0; j < rp->ob->model->numparts * 2; j++) {
+			((ObGeometry *)rp->ob->overridePtrs)[j].packets = 0;
+			((ObGeometry *)rp->ob->overridePtrs)[j].xyz = 0;
+			((ObGeometry *)rp->ob->overridePtrs)[j].st = 0;
+			((ObGeometry *)rp->ob->overridePtrs)[j].rgba = 0;
+			((ObGeometry *)rp->ob->overridePtrs)[j].indices = 0;
+			((ObGeometry *)rp->ob->overridePtrs)[j].normals = 0;
 		}
-	} while (++i < rooms);
+	}
 }
 
 /**
