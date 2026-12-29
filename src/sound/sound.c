@@ -461,17 +461,17 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
     *right = range;
     if (pos && lvnumplayers == 1 && ((SoundPlayer *)currentplayer)->viewMatrix) {
         float dx;
-        register float pan __asm__("$f3");
+        float pan;
         matrixVecRotAligned((float (*)[4])((SoundPlayer *)currentplayer)->viewMatrix, delta);
         d = sqrtf(delta[0] * delta[0] + delta[2] * delta[2]);
         dx = delta[0];
         pan = dx / d;
-        __asm__("" : : "f"(pan), "f"(dx));
         if (pan > 0.0f) {
+            if (dx < 0)
+                dx = 0;
             *left = range * (1.0f - pan);
         } else {
-            register float adjustment __asm__("$f0") = pan * range;
-            *right = adjustment + range;
+            *right = pan * range + range;
         }
     }
     *left = (*left * gv_soundvolume[0]) >> 4;
