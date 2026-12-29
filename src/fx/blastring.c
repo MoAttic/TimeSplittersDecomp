@@ -19,31 +19,20 @@ void blastringReset(void)
  *
  * @behavior Initialises br[0] with radii 1 and 2 about the X axis at 90 degrees and increments numrings.
  * @bug Always fills br[0]; further calls count slots that were never filled.
- * @note One register pin and two barriers hold the original instruction order.
  */
 void blastringNew(void)
 {
-	float one = 1.0f;
-	int count;
-	BlastRing *ring;
-	register float angle;
-	register float two __asm__("$f2");
-	__asm__("" : : "f"(one));
-	ring = br;
-	count = numrings;
-	two = 2.0f;
-	angle = 90.0f;
-	__asm__("" : : "f"(two), "f"(angle));
-	ring->inner = one;
-	numrings = count + 1;
-	ring->outer = two;
-	ring->growth = one;
-	ring->age.bits = 0;
-	ring->angle = angle;
-	ring->speed.bits = 0;
-	ring->axis.init.x = one;
-	ring->axis.init.y = 0;
-	ring->axis.init.z = 0;
+	BlastRing *ring = br;
+	ring->inner = 1.0f;
+	numrings++;
+	ring->outer = 2.0f;
+	ring->growth = 1.0f;
+	ring->age = 0.0f;
+	ring->angle = 90.0f;
+	ring->speed = 0.0f;
+	ring->axis[0] = 1.0f;
+	ring->axis[1] = 0.0f;
+	ring->axis[2] = 0.0f;
 }
 
 void matrixroll(float *matrix, float *axis, float angle);
@@ -73,18 +62,18 @@ void blastringGfx(void)
 		float step;
 		unsigned int *p;
 		int colour;
-		matrixroll(matrix, br[i].axis.v, br[i].angle);
-		br[i].angle += br[i].speed.value;
+		matrixroll(matrix, br[i].axis, br[i].angle);
+		br[i].angle += br[i].speed;
 		while (br[i].angle > 360.0f)
 			br[i].angle -= 360.0f;
 #ifdef VERSION_EU
-		br[i].age.value += updateframesf / 50.0f;
+		br[i].age += updateframesf / 50.0f;
 #else
-		br[i].age.value += updateframesf / 60.0f;
+		br[i].age += updateframesf / 60.0f;
 #endif
-		if (br[i].age.value > 1.0f)
+		if (br[i].age > 1.0f)
 			numrings = 0;
-		br[i].inner = br[i].age.value * 3.0f;
+		br[i].inner = br[i].age * 3.0f;
 		br[i].outer = br[i].inner + 1.0f;
 		degrees = 0.0f;
 		step = 22.5f;

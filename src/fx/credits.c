@@ -667,9 +667,9 @@ void creditsBgReset(void)
 
 	for (i = 0; i < 54; i++) {
 		for (j = 0; j < 3; j++) {
-			tunnel[i].channels.data[j * 3 + 0] = 155 + (newrnd() % 100);
-			tunnel[i].channels.data[j * 3 + 1] = 155 + (newrnd() % 100);
-			tunnel[i].channels.data[j * 3 + 2] = 155 + (newrnd() % 100);
+			tunnel[i].channels[j][0] = 155 + (newrnd() % 100);
+			tunnel[i].channels[j][1] = 155 + (newrnd() % 100);
+			tunnel[i].channels[j][2] = 155 + (newrnd() % 100);
 		}
 	}
 
@@ -802,17 +802,17 @@ void getCreditTunnelSection(TunnelPoint *out, int dist)
     /* The original writes the interpolated depth twice. */
     out->pos[2] = tunnel[a].pos[2] + t * delta[2];
     {
-        int blue = (int)&out->channels.data[2];
-        int green = (int)&out->channels.data[1];
-        int red = (int)&out->channels.data[0];
+        int blue = (int)&out->channels[0][2];
+        int green = (int)&out->channels[0][1];
+        int red = (int)&out->channels[0][0];
         i = 0;
         do {
-            colour[0] = tunnel[b].channels.data[i] - tunnel[a].channels.data[i];
-            colour[1] = tunnel[b].channels.data[i + 1] - tunnel[a].channels.data[i + 1];
-            colour[2] = tunnel[b].channels.data[i + 2] - tunnel[a].channels.data[i + 2];
-            *(int *)red = (tunnel[a].channels.data[i] + t * colour[0]) * 0.5f;
-            *(int *)green = (tunnel[a].channels.data[i + 1] + t * colour[1]) * 0.5f;
-            *(int *)blue = (tunnel[a].channels.data[i + 2] + t * colour[2]) * 0.5f;
+            colour[0] = tunnel[b].channels[0][i] - tunnel[a].channels[0][i];
+            colour[1] = tunnel[b].channels[0][i + 1] - tunnel[a].channels[0][i + 1];
+            colour[2] = tunnel[b].channels[0][i + 2] - tunnel[a].channels[0][i + 2];
+            *(int *)red = (tunnel[a].channels[0][i] + t * colour[0]) * 0.5f;
+            *(int *)green = (tunnel[a].channels[0][i + 1] + t * colour[1]) * 0.5f;
+            *(int *)blue = (tunnel[a].channels[0][i + 2] + t * colour[2]) * 0.5f;
             red += 3 * sizeof(int);
             green += 3 * sizeof(int);
             blue += 3 * sizeof(int);
@@ -820,39 +820,6 @@ void getCreditTunnelSection(TunnelPoint *out, int dist)
         } while (blue < (int)(out + 1) + 2 * (int)sizeof(int));
     }
 }
-
-/* The EE loads red before the colour index multiply and overlaps the
-   remaining colour operations with the vertex address calculations.
-   Save the compiler's operands until their independent load is issued. */
-__asm__(".macro quadHold op,name,next\n"
-        ".ifc \\op,lw\n.purgem lw\n.endif\n"
-        ".macro \\op args:vararg\n.purgem \\op\n"
-        ".ifb \\name\n\\op \\args\n.else\n"
-        ".macro \\name\n\\op \\args\n.purgem \\name\n.endm\n"
-        ".endif\n\\next\n.endm\n.endm\n"
-        ".macro mtlo base\n.purgem mtlo\nmtlo \\base\n"
-        "quadHold mtlo indexBase,quadIndex\n.endm\n"
-        ".macro quadIndex\n"
-        "quadHold lw layer,quadDepth\nquadHold s.s depth,quadWeight\n"
-        "quadHold madd offset\nquadHold addu vertex\n.endm\n"
-        ".macro quadDepth\nquadHold lw texcoord,quadTexture\n.endm\n"
-        ".macro quadWeight\nquadHold s.s weight\n.endm\n"
-        ".macro quadTexture\nquadHold lw table,quadRed\n.endm\n"
-        ".macro quadRed\nquadHold lw,,quadResume\n.endm\n"
-        ".macro quadResume\nindexBase\nlayer\ndepth\ntexcoord\n"
-        ".set push\n.set arch=r5900\noffset\n.set pop\nweight\ntable\nvertex\n"
-        "quadHold l.s sine\nquadHold lw,,quadAlpha\n.endm\n"
-        ".macro quadAlpha\nsine\nquadHold li alpha\nquadHold lw,,quadColour\n.endm\n"
-        ".macro quadColour\nalpha\nquadHold or opacity\nquadHold addu,,quadPack\n.endm\n"
-        ".macro quadPack\nopacity\nquadHold or rgb\nquadHold addu,,quadOutput\n.endm\n"
-        ".macro quadOutput\nrgb\nquadHold lw,,quadRadius\n.endm\n"
-        ".macro quadRadius\nquadHold lw green\nquadHold mul.s,,quadPosition\n.endm\n"
-        ".macro quadPosition\ngreen\nquadHold addu,,quadNext\n.endm\n"
-        ".macro quadNext\nquadHold addu,,quadEnd\n.endm\n"
-        ".macro quadEnd\nquadHold lw red,quadTail\nquadHold addu blue\n"
-        "quadHold add.s,,quadFinish\n.endm\n"
-        ".macro quadTail\nquadHold lw colour\n.endm\n"
-        ".macro quadFinish\nred\nblue\ncolour\n.endm\n");
 
 /**
  * Builds one quad of a tunnel slice for all three layers.
@@ -911,21 +878,14 @@ void creditsSetQuad(TunnelData *td, int sliceA, int sliceB, int quad)
         td->st[i][quad][2].w = 1;
         td->st[i][quad][3].q = 1;
         td->st[i][quad][3].w = 1;
-        td->col[i][quad][0] = a.channels.rgb[i].red |
-            (a.channels.rgb[i].green << 8) | (a.channels.rgb[i].blue << 16) | 0x7f000000;
+        td->col[i][quad][0] = a.channels[i][0] |
+            (a.channels[i][1] << 8) | (a.channels[i][2] << 16) | 0x7f000000;
         td->col[i][quad][1] = td->col[i][quad][0];
-        td->col[i][quad][2] = b.channels.rgb[i].red |
-            (b.channels.rgb[i].green << 8) | (b.channels.rgb[i].blue << 16) | 0x7f000000;
+        td->col[i][quad][2] = b.channels[i][0] |
+            (b.channels[i][1] << 8) | (b.channels[i][2] << 16) | 0x7f000000;
         td->col[i][quad][3] = td->col[i][quad][2];
     }
 }
-
-__asm__(".purgem quadHold\n.purgem quadIndex\n.purgem quadDepth\n"
-        ".purgem quadWeight\n.purgem quadTexture\n.purgem quadRed\n"
-        ".purgem quadResume\n.purgem quadAlpha\n.purgem quadColour\n"
-        ".purgem quadPack\n.purgem quadOutput\n.purgem quadRadius\n"
-        ".purgem quadPosition\n.purgem quadNext\n.purgem quadEnd\n"
-        ".purgem quadTail\n.purgem quadFinish\n");
 
 /**
  * Scrolls the texture coordinates and fades a tunnel slice.

@@ -73,25 +73,8 @@ typedef struct {
      * multiplier.
      */
     float pos[3];
-    /** Three RGB colours, one per tunnel layer. */
-    /**
-     * Layer colours of a tunnel point, addressable as nine words or as three RGB triples.
-     * @behavior The interpolation and randomising code index data; the quad builder reads rgb. Both names cover the
-     * same storage.
-     */
-    union {
-        /** Flat view: red, green, blue for layer 0, then layers 1 and 2. */
-        int data[9];
-        /** Per-layer view, indexed by layer. */
-        /**
-         * Red, green and blue components of one tunnel layer colour.
-         * @behavior Read by creditsSetQuad, which packs the three components into a vertex colour word.
-         */
-        struct {
-            /** Red, green and blue levels, each in the low byte. */
-            int red, green, blue;
-        } rgb[3];
-    } channels;
+    /** Red, green and blue level of each layer, each in the low byte. */
+    int channels[3][3];
 } TunnelPoint;
 
 /**
