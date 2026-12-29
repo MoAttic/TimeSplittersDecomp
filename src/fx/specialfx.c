@@ -1244,22 +1244,13 @@ void specialfxRotateSpawnTick(int idx) {
  * @param idx Slot in fxgroups. MUST name a live effect of this kind.
  */
 void specialfxBlastSpawnTick(int idx) {
-    SpecialFxProp *p = fxgroups[idx].props[0];
-    if (p) {
-        float phase = fxgroups[idx].time / 1.5f;
-        float *data;
-        register double pi __asm__("$20");
-        register double scale __asm__("$21");
-        register double half __asm__("$22");
-        /* Keep the double constants after the divide and out of the call delay slot. */
-        __asm__("li.d %0,3.141592653589793\n\tli.d %1,325.949310302734375\n\tli.d %2,0.5"
-                : "=r"(pi), "=r"(scale), "=r"(half) : "f"(phase) : "memory");
-        data = (float *)p->door;
-        data[11] = g_SinTable[(int)(phase * pi * scale + half) & 2047];
+    if (fxgroups[idx].props[0]) {
+        float *data = (float *)fxgroups[idx].props[0]->door;
+        data[11] = g_SinTable[(int)((fxgroups[idx].time / 1.5f) * 3.141592653589793 * 325.949310302734375 + 0.5) & 2047];
         if (fxgroups[idx].time < 0.75f)
             data[12] = 1.0f;
         else
-            data[12] = g_SinTable[(int)((fxgroups[idx].time / 1.5f) * pi * scale + half) & 2047];
+            data[12] = g_SinTable[(int)((fxgroups[idx].time / 1.5f) * 3.141592653589793 * 325.949310302734375 + 0.5) & 2047];
         if (fxgroups[idx].time > 1.5f) {
             specialPropDelete(fxgroups[idx].props[0]);
             fxgroups[idx].props[0] = 0;
