@@ -7,6 +7,23 @@
 
 struct gs_params *sceGsGetGParam(void);
 
+/**
+ * The 128-bit tag that heads a GIF packet.
+ * @behavior Overlays the two 64-bit halves of the tag: the transfer control word and the register descriptor list.
+ */
+struct gif_tag {
+	unsigned long long nloop : 15, /**< number of register loops or image quadwords */
+		eop : 1, /**< set on the last tag of the packet */
+		: 16,
+		: 14,
+		pre : 1, /**< set to write prim to the PRIM register */
+		prim : 11, /**< PRIM value used when pre is set */
+		flg : 2, /**< data format: 0 PACKED, 1 REGLIST, 2 IMAGE */
+		nreg : 4; /**< number of register descriptors */
+	unsigned long long regs0 : 4, /**< first register descriptor */
+		: 60;
+};
+
 #ifdef OBJECT_0
 /* The library stamp has no terminator. */
 static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
@@ -110,211 +127,82 @@ void sceGsResetPath(void)
 #ifdef OBJECT_2
 #include "../../../include/sce_gs.h"
 
-/* Interleave the sign extensions and saves of the EE argument registers. */
-__asm__(".macro sll r3,a3,b3\n.purgem sll\nsll \\r3,\\a3,\\b3\n.macro sll r2,a2,b2\n"
-	".purgem sll\nsll \\r2,\\a2,\\b2\n.macro sll r1,a1,b1\n.purgem sll\n"
-	"sll \\r1,\\a1,\\b1\n.macro sll r0,a0,b0\n.purgem sll\nsll \\r0,\\a0,\\b0\n"
-	".macro sll d,s,n\n.purgem sll\n.macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\n"
-	"sll \\d,\\s,\\n\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.macro sra d2,s2,n2\n"
-	".purgem sra\nsra \\d2,\\s2,\\n2\n.macro sra d1,s1,n1\n.purgem sra\n"
-	"sra \\d1,\\s1,\\n1\n.macro sra d0,s0,n0\n.purgem sra\nsra \\d0,\\s0,\\n0\n"
-	".macro sra dst,src,amt\n.purgem sra\n.macro sd data,addr\n.purgem sd\n"
-	".macro sll out,base,bits\n.purgem sll\n.macro sd saved,loc\n.purgem sd\n"
-	"sd \\saved,\\loc\n.macro sd last,offset\n.purgem sd\nsd \\last,\\offset\n"
-	"sra \\dst,\\src,\\amt\nsd \\data,\\addr\nsll \\out,\\base,\\bits\ndaddu $22,$5,$0\n"
-	".macro daddu env,arg,z\n.purgem daddu\ndaddu \\env,\\arg,\\z\n"
-	".macro daddu fmt,color,zero\n.purgem daddu\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-	".endm\n.endm\n.endm\n.endm\n.endm");
+/** The frame buffer base that heads the DISPFB and FRAME registers. */
+struct frame_base {
+	unsigned long long page : 9, /**< base in units of 2048 words */
+		: 55;
+};
+
+/**
+ * The block that sceGsSetDefDBuff builds and sceGsSwapDBuff sends.
+ * @behavior Each buffer has its display registers, then a GIF packet of draw registers and an optional clear.
+ */
+struct double_buffer {
+	gs_word display0[2]; /**< PMODE and SMODE2 of the first buffer */
+	struct frame_base display_base0; /**< DISPFB of the first buffer */
+	gs_word display_rest0[2]; /**< DISPLAY and BGCOLOR of the first buffer */
+	gs_word display1[2]; /**< PMODE and SMODE2 of the second buffer */
+	struct frame_base display_base1; /**< DISPFB of the second buffer */
+	gs_word display_rest1[2]; /**< DISPLAY and BGCOLOR of the second buffer */
+	struct gif_tag tag0; /**< tag of the first draw packet */
+	struct frame_base draw_base0; /**< FRAME value of the first draw environment */
+	gs_word draw_rest0[15]; /**< the other draw registers of the first buffer */
+	gs_word clear0[12]; /**< clear packet of the first buffer */
+	struct gif_tag tag1; /**< tag of the second draw packet */
+	gs_word draw1[16]; /**< draw registers of the second buffer */
+	gs_word clear1[12]; /**< clear packet of the second buffer */
+};
 
 /**
  * Builds a double buffer: two display environments, two draw environments and their optional
  * clear packets.
  * @behavior Fills 70 64-bit words: two display environments (5 words each), then for each
  * buffer a GIF tag, a draw environment (16 words) and a clear packet (12 words). Every
- * argument after arg_env is truncated to a signed 16-bit value. Each tag is a PACKED A+D tag
- * with EOP and 14 loops when arg_clear is nonzero, else 8. Clear packets are written only when
- * arg_clear is nonzero and paint black with depth 0 over the screen area centred on 2048,2048.
+ * argument after env is truncated to a signed 16-bit value. Each tag is a PACKED A+D tag
+ * with EOP and 14 loops when clear is nonzero, else 8. Clear packets are written only when
+ * clear is nonzero and paint black with depth 0 over the screen area centred on 2048,2048.
  * When the output is non-interlaced, or interlaced in frame mode, the first draw environment
  * targets the second buffer and the second display environment shows it; in other modes both
  * use page 0. Draw environment bits that sceGsSetDefDrawEnv only modifies keep their old
  * values.
- * @param arg_env The draw environment block; it MUST be 8-byte aligned and at least 560 bytes
- * @param arg_format frame buffer pixel storage format
- * @param arg_width buffer width in pixels; MUST be greater than 0
- * @param arg_height buffer height in lines
- * @param arg_test depth test method 1 to 3, or 0 to disable depth writes and always pass
- * @param arg_depth depth buffer storage format
- * @param arg_clear nonzero to append the clear packets
- * @note The register pins, empty assembly barriers, assembler macros and movn statements reproduce
- * the retail register allocation and instruction order. They are not hardware requirements.
+ * @param env The draw environment block; it MUST be 8-byte aligned and at least 560 bytes
+ * @param format frame buffer pixel storage format
+ * @param width buffer width in pixels; MUST be greater than 0
+ * @param height buffer height in lines
+ * @param test depth test method 1 to 3, or 0 to disable depth writes and always pass
+ * @param depth depth buffer storage format
+ * @param clear nonzero to append the clear packets
  */
-void sceGsSetDefDBuff(gs_word *arg_env, int arg_format, int arg_width, int arg_height,
-		       int arg_test, int arg_depth, int arg_clear)
+void sceGsSetDefDBuff(gs_word *env, short format, short width, short height, short test, short depth, short clear)
 {
-	register gs_word *env __asm__("$18");
-	register int wide __asm__("$23");
-	int tall;
-	register int format __asm__("$22");
-	int width;
-	int height;
-	register int test __asm__("$21");
-	int depth;
-	int clear;
-	register int color __asm__("$5");
-	register int ztest __asm__("$8");
-	volatile int w, h, c;
-	struct gs_params *params;
-	int savedW;
-	register int savedH __asm__("$6");
-	int result;
-	int colorArg;
+	struct double_buffer *buffers = (struct double_buffer *)env;
+	struct gs_params *params = sceGsGetGParam();
 	int pages;
 
-	color = (unsigned)arg_format << 16;
-	ztest = (unsigned)arg_test << 16;
-	tall = (unsigned)arg_height << 16;
-	wide = (unsigned)arg_width << 16;
-	__asm__("" : "+r"(wide), "+r"(tall));
-	clear = (unsigned)arg_clear << 16;
-	__asm__("" : "+r"(color), "+r"(ztest), "+r"(tall), "+r"(wide), "+r"(clear));
-	height = tall >> 16;
-	__asm__("" : "+r"(height));
-	width = wide >> 16;
-	clear >>= 16;
-	__asm__("" : "+r"(clear), "+r"(width));
-	color >>= 16;
-	__asm__("" : "+r"(color));
-	depth = (unsigned)arg_depth << 16;
-	__asm__("" : "+r"(height), "+r"(width), "+r"(clear), "+r"(color), "+r"(depth));
-	format = color;
-	env = arg_env;
-	__asm__("" : "+r"(env));
-	test = ztest >> 16;
-	depth >>= 16;
-	__asm__("" : "+r"(format), "+r"(env), "+r"(test), "+r"(depth));
-	__asm__ volatile("" : : "r"(test), "r"(depth) : "memory");
-	w = width;
-	h = height;
-	c = clear;
-	params = sceGsGetGParam();
-	sceGsSetDefDispEnv(env, format, width, height, 0, 0);
-	sceGsSetDefDispEnv(env + 5, format, width, height, 0, 0);
-	sceGsSetDefDrawEnv(env + 12, format, width, height, test, depth);
-	sceGsSetDefDrawEnv(env + 42, format, width, height, test, depth);
+	sceGsSetDefDispEnv(buffers->display0, format, width, height, 0, 0);
+	sceGsSetDefDispEnv(buffers->display1, format, width, height, 0, 0);
+	sceGsSetDefDrawEnv((gs_word *)&buffers->draw_base0, format, width, height, test, depth);
+	sceGsSetDefDrawEnv(buffers->draw1, format, width, height, test, depth);
 	if (clear) {
-		int x = 2048;
-		register int y __asm__("$17");
-		register int half __asm__("$2");
-		__asm__ volatile("" : "+r"(tall));
-		y = tall >> 17;
-		y = x - y;
-		__asm__ volatile("" : "+r"(y));
-		half = wide >> 17;
-		x -= half;
+		sceGsSetDefClear(buffers->clear0, test, 2048 - (width >> 1), 2048 - (height >> 1), width, height, 0, 0, 0, 0, 0);
+		sceGsSetDefClear(buffers->clear1, test, 2048 - (width >> 1), 2048 - (height >> 1), width, height, 0, 0, 0, 0, 0);
+	}
+	*(quadword *)&buffers->tag0 = 0;
+	*(quadword *)&buffers->tag1 = 0;
+	buffers->tag0.nloop = clear ? 14 : 8;
+	buffers->tag0.eop = 1;
+	buffers->tag0.nreg = 1;
+	buffers->tag0.regs0 = 14;
+	buffers->tag1.nloop = clear ? 14 : 8;
+	buffers->tag1.eop = 1;
+	buffers->tag1.nreg = 1;
+	buffers->tag1.regs0 = 14;
+	pages = sceGszbufaddr(format, width, height);
+	if ((params->interlace == 1 && params->frame == 1) || params->interlace == 0) {
+		short second = pages >> 1;
 
-		/* Interleave the clear arguments with the stack stores. */
-		__asm__(".macro addu out,base,off\n.purgem addu\n.macro sw v,slot\n.purgem sw\n"
-			"sw \\v,\\slot\naddu \\out,\\base,\\off\n.macro daddu d,a,z\n.purgem daddu\n"
-			".macro sw value,addr\n.purgem sw\nsw \\value,\\addr\ndaddu \\d,\\a,\\z\n.endm\n"
-			".endm\n.endm\n.endm");
-		sceGsSetDefClear(env + 28, test, x, y, width, height, 0, 0, 0, 0, 0);
-		sceGsSetDefClear(env + 58, test, x, y, width, height, 0, 0, 0, 0, 0);
-	}
-	{
-		/* Write one packed GIF tag for each draw environment. */
-		register gs_word header, other __asm__("$6");
-		gs_word reg, reg2;
-		register gs_word loops __asm__("$2"), loops2 __asm__("$3");
-		int count;
-		gs_word ad, mask;
-		quadword empty = 0;
-
-		mask = ~32767ULL;
-		*(quadword *)(env + 10) = empty;
-		ad = 14;
-		*(quadword *)(env + 40) = empty;
-		loops2 = 8;
-		header = env[10];
-		loops = 8;
-		__asm__ volatile("" : "+r"(header), "+r"(loops) : : "memory");
-		other = env[40];
-		header &= mask;
-		reg = env[11];
-		other &= mask;
-		reg2 = env[41];
-		count = c;
-		__asm__ volatile("movn %0,%1,%2" : "+r"(loops) : "r"(ad), "r"(count));
-		__asm__ volatile("movn %0,%1,%2" : "+r"(loops2) : "r"(ad), "r"(count));
-		header |= loops;
-		other |= loops2;
-		loops = 0x8000;
-		loops2 = ~0ULL >> 4;
-		other |= loops;
-		__asm__ volatile("" : "+r"(other));
-		header |= loops;
-		mask = ~15ULL;
-		loops = 1ULL << 60;
-		reg &= mask;
-		__asm__ volatile("" : "+r"(reg));
-		header &= loops2;
-		header |= loops;
-		__asm__ volatile("" : "+r"(header), "+r"(reg));
-		reg |= ad;
-		env[10] = header;
-		__asm__ volatile("" ::: "memory");
-		reg2 &= mask;
-		env[11] = reg;
-		__asm__ volatile("" ::: "memory");
-		other &= loops2;
-		other |= loops;
-		__asm__ volatile("" : "+r"(other));
-		reg2 |= ad;
-		savedW = w;
-		colorArg = format;
-		__asm__ volatile("" : "+r"(colorArg) : : "memory");
-		env[40] = other;
-		savedH = h;
-		env[41] = reg2;
-	}
-	result = sceGszbufaddr(colorArg, savedW, savedH);
-	{
-		struct gs_params *p = params;
-		register struct gs_params *q __asm__("$5");
-		gs_word state;
-		gs_word target = 0x100000001ULL;
-		gs_word filter;
-		pages = result;
-		state = *(gs_word *)p;
-		filter = 0xffff0000ffffULL;
-		if ((state & filter) != target) {
-			q = params;
-			__asm__("" : "+r"(q));
-			if (q->interlace)
-				return;
-		}
-	}
-	{
-		gs_word disp;
-		gs_word draw;
-		register gs_word mask __asm__("$5");
-		int offset;
-		pages >>= 1;
-		disp = env[7];
-		draw = env[12];
-		offset = (unsigned)pages << 16;
-		mask = ~511ULL;
-		__asm__("" : "+r"(disp), "+r"(draw), "+r"(offset), "+r"(mask));
-		offset >>= 16;
-		draw &= mask;
-		offset &= 511;
-		disp &= mask;
-		__asm__ volatile("" : "+r"(disp));
-		pages &= 511;
-		__asm__("or %0,%0,%1" : "+r"(disp) : "r"(offset));
-		draw = draw | pages;
-		env[12] = draw;
-		__asm__ volatile("" ::: "memory");
-		env[7] = disp;
+		buffers->display_base1.page = second;
+		buffers->draw_base0.page = pages >> 1;
 	}
 }
 
@@ -531,23 +419,6 @@ const char gif[] __attribute__((aligned(8))) = "sceGsSyncPath: GIF does not term
 typedef unsigned long long gs_word;
 
 const char imageTooLarge[] = "sceGsSetDefLoadImage: too big size\r\n";
-
-/**
- * The 128-bit tag that heads a GIF packet.
- * @behavior Overlays the two 64-bit halves of the tag: the transfer control word and the register descriptor list.
- */
-struct gif_tag {
-	unsigned long long nloop : 15, /**< number of register loops or image quadwords */
-		eop : 1, /**< set on the last tag of the packet */
-		: 16,
-		: 14,
-		pre : 1, /**< set to write prim to the PRIM register */
-		prim : 11, /**< PRIM value used when pre is set */
-		flg : 2, /**< data format: 0 PACKED, 1 REGLIST, 2 IMAGE */
-		nreg : 4; /**< number of register descriptors */
-	unsigned long long regs0 : 4, /**< first register descriptor */
-		: 60;
-};
 
 /**
  * The GIF packet that sets up a host to local image transfer.
