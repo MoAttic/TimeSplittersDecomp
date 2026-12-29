@@ -563,29 +563,6 @@ int textHeight(const char *s) {
 	return h;
 }
 
-/* The EE loads the glyph stride before clearing the two vertical offsets.
-   Keep the US 1.1 half-line spill between the load and the clears. */
-__asm__(".macro textOffsets\n"
-	".macro daddu dst,src,zero\n.purgem daddu\n"
-	".ifc \\dst,$23\n"
-#ifdef VERSION_US_1_1
-	".macro sw half,slot\n.purgem sw\n"
-#endif
-	".macro daddu row,base,z\n.purgem daddu\n"
-	".macro li stride,size\n.purgem li\n"
-	"li \\stride,\\size\n"
-#ifdef VERSION_US_1_1
-	"sw \\half,\\slot\n"
-#endif
-	"daddu \\dst,\\src,\\zero\n"
-	"daddu \\row,\\base,\\z\n"
-	".endm\n.endm\n"
-#ifdef VERSION_US_1_1
-	".endm\n"
-#endif
-	".else\ndaddu \\dst,\\src,\\zero\ntextOffsets\n.endif\n"
-	".endm\n.endm\ntextOffsets");
-
 /**
  * Measures the width and height of a string in the current font.
  * @behavior Walks the text with the metrics of curfont and fontflags and writes the extents to w
@@ -603,95 +580,87 @@ void textSize(int *w, int *h, const char *str)
 	const unsigned char *s = (const unsigned char *)str;
 	int x = 0;
 	int width = 0, height = 0;
-#ifdef VERSION_US_1_1
-	int y, extra;
-#else
-	register int y __asm__("$22"), extra __asm__("$23");
-#endif
+	int lines = 0, marks = 0;
 	FontChar *entries = curfont->entries;
 	int shift = fontflags & 1;
-	int line = curfont->height >> shift, half;
+	int line = curfont->height >> shift;
 
 	if (!s) {
 		*w = 0;
 		*h = 0;
 		return;
 	}
-	if (*s) {
-		y = extra = 0;
-		half = line >> 1;
-		do {
-			FontChar *glyph;
-			int c = *s;
+	for (; *s; s++) {
+		FontChar *glyph;
+		int c = *s;
 #ifndef VERSION_US_1_1
-			int ch;
+		int ch;
 #endif
-			int bottom;
+		int bottom;
 
-			switch ((unsigned char)*s) {
-			case '\n':
-#ifndef VERSION_US_1_1
-				__asm__("" : : "r"(sizeof(FontChar)));
-#endif
-				x = 0;
-				y += line;
-				break;
-			case '`':
-				extra += half;
-				break;
-			case '^': {
-				int tex = texnum_text_gfx[(unsigned char)*++s - '1'];
-				x += ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].width >> shift;
-				{
-					/* Widened to int first, so that halving is an arithmetic shift. */
-					int iconHeight = ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height;
-					bottom = y + extra + ((iconHeight >> 1) >> shift);
-				}
-				if (bottom > height)
-					height = bottom;
-				if (x - 1 > width)
-					width = x - 1;
-				break;
+		switch ((unsigned char)*s) {
+		case '\n':
+			x = 0;
+			lines++;
+			break;
+		case '`':
+			marks++;
+			break;
+		case '^': {
+			int tex = texnum_text_gfx[(unsigned char)*++s - '1'];
+			x += ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].width >> shift;
+			{
+				/* Widened to int first, so that halving is an arithmetic shift. */
+				int iconHeight = ((EmImage *)((TextTexBuf *)thistexbuf)->texs)[tex].height;
+				bottom = lines * line + marks * (line >> 1) + ((iconHeight >> 1) >> shift);
 			}
-			default:
+			if (bottom > height)
+				height = bottom;
+			if (x - 1 > width)
+				width = x - 1;
+			break;
+		}
+		default:
 #ifndef VERSION_US_1_1
-				if (*s & 0x80)
-					ch = ascii8to7[*s & 0x7f];
-				else
-					ch = c;
-				if ((*s & 0x80) && ch == ' ')
+			if (*s & 0x80)
+				ch = ascii8to7[*s & 0x7f];
+			else
+				ch = c;
+			if (*s & 0x80) {
+				if (ch == ' ')
 					glyph = &entries[capsinfo[asciicaps[*s & 0x7f] - 1].ch - 32];
 				else
 					glyph = &entries[ch - 32];
-#else
-				glyph = &entries[*s - 32];
-#endif
-				if (fontflags & 2) {
-					switch ((unsigned char)*s) {
-					case '.':
-					case ':':
-						x += 5;
-						break;
-					case '/':
-						x += 6;
-						break;
-					default:
-						x += curfont->linesize >> shift;
-						break;
-					}
-				} else {
-					x += (glyph->x2 + getXOffset((const char *)s)) >> shift;
-				}
-				if (x - 1 > width)
-					width = x - 1;
-				bottom = y + extra + ((glyph->yoff + glyph->y2) >> shift);
-				if (bottom > height)
-					height = bottom;
-				break;
+			} else {
+				glyph = &entries[ch - 32];
 			}
-		} while (*++s);
+#else
+			glyph = &entries[*s - 32];
+#endif
+			if (fontflags & 2) {
+				switch ((unsigned char)*s) {
+				case '.':
+				case ':':
+					x += 5;
+					break;
+				case '/':
+					x += 6;
+					break;
+				default:
+					x += curfont->linesize >> shift;
+					break;
+				}
+			} else {
+				x += (glyph->x2 + getXOffset((const char *)s)) >> shift;
+			}
+			if (x - 1 > width)
+				width = x - 1;
+			bottom = lines * line + marks * (line >> 1) + ((glyph->yoff + glyph->y2) >> shift);
+			if (bottom > height)
+				height = bottom;
+			break;
+		}
 	}
 	*w = width;
 	*h = height;
 }
-__asm__(".purgem textOffsets");
