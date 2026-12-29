@@ -1301,51 +1301,26 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
  * @note The vertex sum is accumulated and then discarded.
  */
 void obCalcChunkBounds(ObGeometry *geometry, ObVifChunk *chunk, struct ObBounds *bounds) {
-    register int first __asm__("$3") = chunk->firstPacket;
-    float lo[4], hi[4], sum[4];
-    register int (*packet)[4] __asm__("$5") = geometry->packets + first;
+    int (*packet)[4] = geometry->packets + chunk->firstPacket;
     float (*vertex)[3] = geometry->xyz + chunk->start;
-    int flags;
-    register int count __asm__("$3");
-    int end;
-    int i;
-    float *high;
-    float *total;
-    register int last __asm__("$2");
-
+    float lo[4], hi[4], sum[4];
+    int count, i;
     lo[0] = lo[1] = lo[2] = 1.0e30f;
     hi[0] = hi[1] = hi[2] = -1.0e30f;
     sum[0] = sum[1] = sum[2] = 0.0f;
-    do {} while (0); /* Needed to match. */
-
-    high = hi;
-    total = sum;
-    __asm__("" : : "r"(bounds), "r"(vertex + 1));
-    do {
-        __asm__("lw %0,0(%2)\n\tli %1,-1" : "=r"(flags), "=r"(end) : "r"(packet));
-        count = (flags & 0x7fff) - 1;
-        packet++;
-        if (count != end) do {
-            register int next __asm__("$9") = count - 1;
-            float *c = total;
-            float *b = high;
-            float *a = lo;
-            float *v = *vertex;
-            for (i = 2; i >= 0; i--) {
-                if (*v < *a) *a = *v;
-                if (*v > *b) *b = *v;
-                *c += *v;
-                b++;
-                a++;
-                v++;
-                c++;
+    for (;; packet++) {
+        count = (*packet)[0] & 0x7fff;
+        while (count--) {
+            for (i = 0; i < 3; i++) {
+                if ((*vertex)[i] < lo[i]) lo[i] = (*vertex)[i];
+                if ((*vertex)[i] > hi[i]) hi[i] = (*vertex)[i];
+                sum[i] += (*vertex)[i];
             }
             vertex++;
-            count = next;
-            end = -1;
-        } while (count != end);
-        __asm__("andi %0,%1,0x8000" : "=r"(last) : "r"(flags));
-    } while (!last);
+        }
+        if ((*packet)[0] & 0x8000)
+            break;
+    }
     for (i = 0; i < 3; i++) {
         bounds->min[i] = lo[i];
         bounds->max[i] = hi[i];
