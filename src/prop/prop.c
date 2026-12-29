@@ -2176,15 +2176,9 @@ int propGetNewExtref(void) {
  * @behavior Deletes the object instance, detaches the prop, marks the slot free, returns head storage to its pool and
  *     removes the prop from its collision list.
  * @param p Prop.
- * @note Quirk: pins registers to keep the original store order.
  */
 void propDelete(Prop *p) {
-    /* Keep the original register assignment and store order under ee-gcc. */
-    register int type __asm__ ("$6");
-    int headType;
-    int deleted;
-    register unsigned int flags __asm__ ("$3");
-    unsigned int deleteMask;
+    int deleted = 1 << 31;
 
     if (p->ob != 0) {
         obInstDelete(p->ob);
@@ -2193,22 +2187,15 @@ void propDelete(Prop *p) {
     if (p->attached != 0) {
         propUnattach(p);
     }
-    flags = p->flags10;
-    deleteMask = 0x80000000;
-    deleted = -1;
-    type = p->type;
-    flags |= deleteMask;
-    headType = 2048;
-    __asm__ ("" : "+r" (deleted) : "r" (headType), "r" (type), "r" (flags));
-    p->extref = deleted;
-    __asm__ ("" : "+r" (flags) : "m" (p->extref));
-    p->flags10 = flags;
-    if (type == headType) {
+    p->extref = -1;
+    p->flags10 |= deleted;
+    if (p->type == 2048) {
         freehead((PropHead *)p->door);
     }
     num_deleted_props++;
     propRemovePropFromCollisionList(p);
 }
+
 /**
  * Removes a prop from the collision list its id uses.
  *
