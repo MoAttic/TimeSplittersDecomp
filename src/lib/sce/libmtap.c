@@ -1,5 +1,4 @@
 #include "../../../include/libmtap.h"
-#include "include/syscall.h"
 #include "../../../include/sce_sif.h"
 #include "../../../include/libgcc2.h"
 
@@ -18,39 +17,14 @@ int sif_buffer[32] __attribute__((section(".bss"), aligned(64))) = {0};
 /**
  * Debug print entry that produces no output here.
  *
- * @behavior MUST only run the variadic argument save of sceArgs.
+ * @behavior Ignores every argument.
  * @param fmt format string
  */
 void DPRINT(const char *fmt, ...)
 {
-	sceArgs(__builtin_next_arg(fmt));
 }
 
 #include "../../../include/sifrpc.h"
-
-/**
- * Binds one multitap RPC server.
- *
- * @behavior MUST retry until the server exists and exit(-1) when the bind request fails.
- * @param client RPC client block of at least 40 bytes
- * @param id server id
- */
-static inline void bindPort(char *client, int id)
-{
-	int delay;
-
-	for (;;) {
-		if (sceSifBindRpc(client, id, 0) < 0) {
-			DPRINT(mtap_bind_error);
-			exit(-1);
-		}
-		if (*(int *)(client + 36))
-			break;
-		delay = 0x10000;
-		while (delay--)
-			;
-	}
-}
 
 /**
  * Initialises the multitap library.
@@ -75,10 +49,50 @@ int sceMtapInit(void)
 		while (delay--)
 			;
 	}
-	bindPort(port_close, 0x80000902);
-	bindPort(get_connection, 0x80000903);
-	bindPort(get_slot_number, 0x800009fe);
-	bindPort(change_slot, 0x800009ff);
+	for (;;) {
+		if (sceSifBindRpc(port_close, 0x80000902, 0) < 0) {
+			DPRINT(mtap_bind_error);
+			exit(-1);
+		}
+		if (*(int *)(port_close + 36))
+			break;
+		delay = 0x10000;
+		while (delay--)
+			;
+	}
+	for (;;) {
+		if (sceSifBindRpc(get_connection, 0x80000903, 0) < 0) {
+			DPRINT(mtap_bind_error);
+			exit(-1);
+		}
+		if (*(int *)(get_connection + 36))
+			break;
+		delay = 0x10000;
+		while (delay--)
+			;
+	}
+	for (;;) {
+		if (sceSifBindRpc(get_slot_number, 0x800009fe, 0) < 0) {
+			DPRINT(mtap_bind_error);
+			exit(-1);
+		}
+		if (*(int *)(get_slot_number + 36))
+			break;
+		delay = 0x10000;
+		while (delay--)
+			;
+	}
+	for (;;) {
+		if (sceSifBindRpc(change_slot, 0x800009ff, 0) < 0) {
+			DPRINT(mtap_bind_error);
+			exit(-1);
+		}
+		if (*(int *)(change_slot + 36))
+			break;
+		delay = 0x10000;
+		while (delay--)
+			;
+	}
 	return 1;
 }
 
