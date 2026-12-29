@@ -3132,8 +3132,8 @@ void chrplayerPageDraw(PageInfo *page) {
             int x, y;
             char *s;
 #ifdef VERSION_US_1_1
-            s = (teamdata + playerteams[front->activePlayer])->name;
             selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
+            s = teamdata[playerteams[front->activePlayer]].name;
 #else
             s = languages[cur_language][teamdata[playerteams[front->activePlayer]].name];
             selected = (tickframenum & 32) ? 0x7f7f7f80 : 0x40787880;
