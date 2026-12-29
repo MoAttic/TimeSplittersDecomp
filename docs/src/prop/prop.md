@@ -599,8 +599,6 @@ Parameters:
 
 - `p`: Prop.
 
-Note: Quirk: pins registers to keep the original store order.
-
 ### propRemovePropFromCollisionList
 
 ```c
