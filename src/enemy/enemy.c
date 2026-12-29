@@ -1471,39 +1471,37 @@ void rotateChr(Enemy *e) {
     if (e->yawMin > 360.0f) e->yawMin -= 360.0f;
     if (e->yawMin < 0.0f) e->yawMin += 360.0f;
     {
-        Enemy *aimTarget = (Enemy *)c->target;
-        register Enemy *aimPoint __asm__("$5") = aimTarget;
-        if (aimTarget && c->targetVisible && c->behavior != 0x20000) {
-            switch (aimTarget->type) {
+        if (c->target && c->targetVisible && c->behavior != 0x20000) {
+            switch (((Enemy *)c->target)->type) {
             case 8: {
                 int id = c->hands[1].type;
                 if ((id == 8 || id == 11 || id == 13 || id == 25 || (unsigned)(id - 14) < 5) &&
-                    aimTarget->pos[1] < e->pos[1] - 0.1f) {
-                    vec[0] = aimPoint->pos[0] - c->shotOrigin[0];
-                    vec[1] = aimPoint->pos[1] - c->shotOrigin[1];
-                    vec[2] = aimPoint->pos[2] - c->shotOrigin[2];
+                    ((Enemy *)c->target)->pos[1] < e->pos[1] - 0.1f) {
+                    vec[0] = ((Enemy *)c->target)->pos[0] - c->shotOrigin[0];
+                    vec[1] = ((Enemy *)c->target)->pos[1] - c->shotOrigin[1];
+                    vec[2] = ((Enemy *)c->target)->pos[2] - c->shotOrigin[2];
                 } else {
-                    vec[0] = aimTarget->pos[0] - c->shotOrigin[0];
-                    vec[1] = CHR(aimTarget)->shotOrigin[1] - c->shotOrigin[1];
-                    vec[2] = aimTarget->pos[2] - c->shotOrigin[2];
+                    vec[0] = ((Enemy *)c->target)->pos[0] - c->shotOrigin[0];
+                    vec[1] = CHR(((Enemy *)c->target))->shotOrigin[1] - c->shotOrigin[1];
+                    vec[2] = ((Enemy *)c->target)->pos[2] - c->shotOrigin[2];
                 }
                 break;
             }
             case 1: case 64:
-                if ((unsigned)(aimTarget->id - 201) < 2) {
-                    vec[0] = aimPoint->pos[0] + aimPoint->boundsCenter[0] - c->shotOrigin[0];
-                    vec[1] = aimPoint->pos[1] - c->shotOrigin[1];
-                    vec[2] = aimPoint->pos[2] + aimPoint->boundsCenter[2] - c->shotOrigin[2];
+                if ((unsigned)(((Enemy *)c->target)->id - 201) < 2) {
+                    vec[0] = ((Enemy *)c->target)->pos[0] + ((Enemy *)c->target)->boundsCenter[0] - c->shotOrigin[0];
+                    vec[1] = ((Enemy *)c->target)->pos[1] - c->shotOrigin[1];
+                    vec[2] = ((Enemy *)c->target)->pos[2] + ((Enemy *)c->target)->boundsCenter[2] - c->shotOrigin[2];
                 } else {
-                    vec[0] = aimPoint->pos[0] + aimPoint->boundsCenter[0] - c->shotOrigin[0];
-                    vec[1] = aimPoint->pos[1] + aimPoint->boundsCenter[1] - c->shotOrigin[1];
-                    vec[2] = aimPoint->pos[2] + aimPoint->boundsCenter[2] - c->shotOrigin[2];
+                    vec[0] = ((Enemy *)c->target)->pos[0] + ((Enemy *)c->target)->boundsCenter[0] - c->shotOrigin[0];
+                    vec[1] = ((Enemy *)c->target)->pos[1] + ((Enemy *)c->target)->boundsCenter[1] - c->shotOrigin[1];
+                    vec[2] = ((Enemy *)c->target)->pos[2] + ((Enemy *)c->target)->boundsCenter[2] - c->shotOrigin[2];
                 }
                 break;
             case 256:
-                vec[0] = aimTarget->pos[0] - c->shotOrigin[0];
-                vec[1] = aimTarget->pos[1] + 0.5f - c->shotOrigin[1];
-                vec[2] = aimTarget->pos[2] - c->shotOrigin[2];
+                vec[0] = ((Enemy *)c->target)->pos[0] - c->shotOrigin[0];
+                vec[1] = ((Enemy *)c->target)->pos[1] + 0.5f - c->shotOrigin[1];
+                vec[2] = ((Enemy *)c->target)->pos[2] - c->shotOrigin[2];
                 break;
             }
             inv = 1.0f / sqrtf(vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2]);
