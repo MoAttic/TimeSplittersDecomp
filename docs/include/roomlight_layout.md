@@ -8,18 +8,6 @@ Source: `include/roomlight_layout.h`
 
 ## Data
 
-### struct LightBuffer
-
-```c
-struct LightBuffer
-```
-
-48-byte per part record of an instance's override table.
-
-Behavior:
-
-- Allocated for all room parts by roomlightReset; obInstLight stores the colour buffer it filled there.
-
 ### struct RoomLightBufferState
 
 ```c
@@ -66,19 +54,7 @@ One 24-byte half of a part's lighting override record.
 
 Behavior:
 
-- roomlightRestart zeroes two of these per room part; obInstLight later writes colour pointers through the LightBuffer view.
-
-### struct LightPart
-
-```c
-struct LightPart
-```
-
-80-byte model part record as room lighting reads it.
-
-Behavior:
-
-- The records precede the model header; read only.
+- roomlightRestart zeroes two of these per room part; obInstLight later writes colour pointers through ObGeometry, which has the same size.
 
 ## Functions
 

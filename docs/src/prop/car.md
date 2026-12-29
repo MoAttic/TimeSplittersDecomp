@@ -112,41 +112,19 @@ Parameters:
 
 - `p`: Vehicle prop to update.
 
-### vehicleDamage
-
-```c
-static __inline__ void vehicleDamage(CarObject *p, const float direction[3], float damage, float pi, float turnScale);
-```
-
-Pointer hazard: A zero direction divides by zero.
-
-Turns a vehicle away from a hit.
-
-Behavior:
-
-- Compares the hit direction with the body forward vector and adds damage times a factor between -1 and 1 times turnScale to the hit turn.
-
-Parameters:
-
-- `p`: Vehicle prop that was hit.
-- `direction`: Direction of the hit.
-- `damage`: Amount of damage dealt.
-- `pi`: Pi value of the calling handler; each handler keeps its own constant.
-- `turnScale`: Turn added per unit of damage.
-
-Note: The asm statement and the $4 pin hold the original code generation: they keep the address of the forward vector in a saved register and clear turn after the three angles.
-
 ### taxiDamage
 
 ```c
 void taxiDamage(CarObject *p, int source, int hit, int effect, int flags, const float direction[3], float damage);
 ```
 
+Pointer hazard: A zero direction divides by zero.
+
 Handles damage to a taxi.
 
 Behavior:
 
-- Calls vehicleDamage with a turn scale of 13.
+- Compares the hit direction with the body forward vector and adds damage times a factor between -1 and 1 times 13 to the hit turn.
 
 Parameters:
 
@@ -164,11 +142,13 @@ Parameters:
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags, const float direction[3], float damage);
 ```
 
+Pointer hazard: A zero direction divides by zero.
+
 Handles damage to a helicopter.
 
 Behavior:
 
-- Calls vehicleDamage with a turn scale of 20.
+- Compares the hit direction with the body forward vector and adds damage times a factor between -1 and 1 times 20 to the hit turn.
 
 Parameters:
 

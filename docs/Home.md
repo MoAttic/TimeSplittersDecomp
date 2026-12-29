@@ -95,7 +95,7 @@
 - [prop_layout](include/prop_layout.md): 27 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
-- [roomlight_layout](include/roomlight_layout.md): 6 types, 0 functions
+- [roomlight_layout](include/roomlight_layout.md): 4 types, 0 functions
 - [sdr_main](include/sdr_main.md): 1 type, 0 functions
 - [signon](include/signon.md): 1 type, 0 functions
 - [signon_layout](include/signon_layout.md): 9 types, 0 functions
@@ -164,7 +164,7 @@
   - [decal](src/fx/decal.md): 0 types, 23 functions
   - [imageproc](src/fx/imageproc.md): 0 types, 12 functions
   - [particle](src/fx/particle.md): 2 types, 55 functions
-  - [roomlight](src/fx/roomlight.md): 0 types, 8 functions
+  - [roomlight](src/fx/roomlight.md): 0 types, 9 functions
   - [specialfx](src/fx/specialfx.md): 0 types, 36 functions
   - [starfield](src/fx/starfield.md): 0 types, 8 functions
   - [weather](src/fx/weather.md): 0 types, 10 functions
@@ -218,7 +218,7 @@
 - player
   - [player](src/player/player.md): 1 type, 27 functions
 - prop
-  - [car](src/prop/car.md): 0 types, 8 functions
+  - [car](src/prop/car.md): 0 types, 7 functions
   - [prop](src/prop/prop.md): 0 types, 117 functions
   - [special](src/prop/special.md): 0 types, 58 functions
 - propsetup

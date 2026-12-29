@@ -834,12 +834,10 @@ Page: [refill_layout](../include/refill_layout.md)
 
 Page: [roomlight_layout](../include/roomlight_layout.md)
 
-- [roomlight_layout struct LightBuffer](../include/roomlight_layout.md#struct-lightbuffer): 48-byte per part record of an instance's override table.
 - [roomlight_layout struct RoomLightBufferState](../include/roomlight_layout.md#struct-roomlightbufferstate): The two words of an instance that start at ObInst.active: the double buffer state.
 - [roomlight_layout struct RoomLight](../include/roomlight_layout.md#struct-roomlight): Live animated light of one room.
 - [roomlight_layout struct RoomLightInitial](../include/roomlight_layout.md#struct-roomlightinitial): Starting light settings of one room of a tile level.
 - [roomlight_layout struct Override](../include/roomlight_layout.md#struct-override): One 24-byte half of a part's lighting override record.
-- [roomlight_layout struct LightPart](../include/roomlight_layout.md#struct-lightpart): 80-byte model part record as room lighting reads it.
 
 ## include/sdr_main.h
 

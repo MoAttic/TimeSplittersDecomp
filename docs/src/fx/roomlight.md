@@ -70,6 +70,24 @@ Parameters:
 - `col`: Tint colour.
 - `fac`: Blend factor.
 
+### chunkVertexCount
+
+```c
+static __inline__ int chunkVertexCount(ObVifChunk *chunk);
+```
+
+Counts the vertices that a list of draw chunks covers.
+
+Behavior:
+
+- Walks to the last chunk before the end mark and adds its first vertex and its vertex count.
+
+Parameters:
+
+- `chunk`: First chunk of the list.
+
+Returns: Number of vertices from the start of the vertex arrays.
+
 ### obInstLight
 
 ```c
@@ -84,7 +102,7 @@ Behavior:
 
 Parameters:
 
-- `object`: Object instance, read as a RoomLightSet.
+- `object`: Object instance, an ObInst.
 - `light`: Light to apply.
 
 ### roomlightGetRoomColourIntensity
