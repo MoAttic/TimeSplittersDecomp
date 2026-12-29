@@ -1310,7 +1310,8 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     }
     {
         int total = count;
-        numWalls = total * 4;
+        numWalls = 4;
+        numWalls = total * numWalls;
         {
             int wallParts = numWalls * 4;
             int floorParts = total * 4;
@@ -1331,7 +1332,7 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     for (i = 0; i < count; i++) {
         PropWallData **w = &((PropWallData **)bounds->walls)[i * 4];
         PropFloor **f = &bounds->floors[i];
-        int n, partIndex;
+        int partIndex;
 
         w[0] = (PropWallData *)data;
         data += sizeof(PropWallData);
@@ -1370,29 +1371,27 @@ splitParts:
         }
         min[0] = min[1] = min[2] = propOriginalMin[0];
         max[0] = max[1] = max[2] = propOriginalMaxStart();
-        n = model->numparts;
-        for (partIndex = 0; partIndex < n; partIndex++) {
+        for (partIndex = 0; partIndex < model->numparts; partIndex++) {
             int include = 0;
             switch (type) {
             case 512:
                 goto usePart;
             case 4:
-                include = partIndex == i;
+                /* This two step form and that of numWalls above only steer the register choice. The original wording is
+                 * not known. */
+                include = i;
+                include = partIndex == include;
                 break;
             case 256:
                 if (id != 310) {
                     include = id == 311;
-                } else {
-                    if (partIndex < 6) {
-                        if (!i) goto usePart;
-                    } else {
-                        if (i == 1) {
-                            __asm__("");
-                            include = 1;
-                        }
-                    }
+                    break;
                 }
-                break;
+                if (partIndex < 6) {
+                    if (!i) goto usePart;
+                    break;
+                }
+                if (i != 1) break;
             case 1:
             case 128:
 usePart:
