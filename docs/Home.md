@@ -163,7 +163,7 @@
   - [credits](src/fx/credits.md): 0 types, 18 functions
   - [decal](src/fx/decal.md): 0 types, 23 functions
   - [imageproc](src/fx/imageproc.md): 0 types, 12 functions
-  - [particle](src/fx/particle.md): 2 types, 54 functions
+  - [particle](src/fx/particle.md): 2 types, 55 functions
   - [roomlight](src/fx/roomlight.md): 0 types, 8 functions
   - [specialfx](src/fx/specialfx.md): 0 types, 36 functions
   - [starfield](src/fx/starfield.md): 0 types, 8 functions

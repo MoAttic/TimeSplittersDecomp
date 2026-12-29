@@ -1,11 +1,11 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.3661,
+    "fuzzy_match_percent": 97.8206,
     "total_code": "956756",
-    "matched_code": "767036",
+    "matched_code": "781848",
     "complete_code": "254484",
-    "matched_code_percent": 80.1705,
+    "matched_code_percent": 81.7186,
     "complete_code_percent": 26.5986,
     "total_data": "764504",
     "matched_data": "424379",
@@ -13,8 +13,8 @@
     "matched_data_percent": 55.5104,
     "complete_data_percent": 55.5104,
     "total_functions": 2618,
-    "matched_functions": 2400,
-    "matched_functions_percent": 91.673,
+    "matched_functions": 2408,
+    "matched_functions_percent": 91.9786,
     "total_units": 284,
     "complete_units": 215
   },
@@ -14076,11 +14076,11 @@
     {
       "name": "fx/particle.c.0",
       "measures": {
-        "fuzzy_match_percent": 90.8052,
+        "fuzzy_match_percent": 99.8095,
         "total_code": "48288",
-        "matched_code": "21464",
+        "matched_code": "36276",
         "complete_code": "0",
-        "matched_code_percent": 44.45,
+        "matched_code_percent": 75.1243,
         "complete_code_percent": 0.0,
         "total_data": "3948",
         "matched_data": "0",
@@ -14088,8 +14088,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 52,
-        "matched_functions": 37,
-        "matched_functions_percent": 71.1538,
+        "matched_functions": 45,
+        "matched_functions_percent": 86.5385,
         "total_units": 1,
         "complete_units": 0
       },
@@ -14297,7 +14297,7 @@
         {
           "name": "particleNewBurst",
           "size": "920",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2708008"
           }
@@ -14313,7 +14313,7 @@
         {
           "name": "glassSetQuad",
           "size": "4348",
-          "fuzzy_match_percent": 0.0,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2709176"
           }
@@ -14361,7 +14361,7 @@
         {
           "name": "particleGlassTick",
           "size": "932",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2721648"
           }
@@ -14377,7 +14377,7 @@
         {
           "name": "particleSparkGroupGfx",
           "size": "1936",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2723640"
           }
@@ -14409,7 +14409,7 @@
         {
           "name": "particleExplosionGfx",
           "size": "1764",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2728976"
           }
@@ -14417,7 +14417,7 @@
         {
           "name": "particleSmokeGfx",
           "size": "1668",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2730744"
           }
@@ -14425,7 +14425,7 @@
         {
           "name": "particleTracerGfx",
           "size": "1696",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2732416"
           }
@@ -14489,7 +14489,7 @@
         {
           "name": "particleGlassGfx",
           "size": "1548",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2744640"
           }
@@ -29440,11 +29440,11 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.0283,
+        "fuzzy_match_percent": 97.5534,
         "total_code": "828080",
-        "matched_code": "671204",
+        "matched_code": "686016",
         "complete_code": "183952",
-        "matched_code_percent": 81.0555,
+        "matched_code_percent": 82.8442,
         "complete_code_percent": 22.2143,
         "total_data": "753247",
         "matched_data": "416822",
@@ -29452,8 +29452,8 @@
         "matched_data_percent": 55.3367,
         "complete_data_percent": 55.3367,
         "total_functions": 1976,
-        "matched_functions": 1864,
-        "matched_functions_percent": 94.332,
+        "matched_functions": 1872,
+        "matched_functions_percent": 94.7368,
         "total_units": 132,
         "complete_units": 95
       }

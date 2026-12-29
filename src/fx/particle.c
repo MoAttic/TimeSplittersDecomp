@@ -1685,10 +1685,6 @@ void matrixVec3Mul4Aligned(float *m, float *in, float *out);
 
 void *memdbAlloc(int);
 
-#define PARTICLE_WORD(reg, value) { \
-    register unsigned int word __asm__(reg) = (value); \
-    *p++ = word; \
-}
 
 /* Write UV and XYZ using the depth selected by this effect. */
 #define PARTICLE_VERTEX(v, depth) PARTICLE_XYZ(v, depth, 5)
@@ -1945,7 +1941,7 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
                     { DmaTagPtr *next = packet + 1; gfxtag = next; }
                     *p++ = 0x8001;
                 }
-                PARTICLE_WORD("$3", 0x90ae4000);
+                *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
                 *p++ = format;
                 *p++ = colour | (alpha << 24);
@@ -1963,7 +1959,7 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
                 *p++ = colour | (alpha << 24);
-                PARTICLE_WORD("$6", 0x3f800000);
+                *p++ = 0x3f800000;
 #endif
                 *p++ = 1;
                 *p++ = 0;
@@ -1972,15 +1968,15 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
 #ifdef VERSION_US_1_1
                 *p++ = 64 << 20;
 #else
-                PARTICLE_WORD("$14", 64 << 20);
+                *p++ = 64 << 20;
 #endif
                 PARTICLE_VERTEX(c, a);
-                PARTICLE_WORD("$13", 128 << 4);
+                *p++ = 128 << 4;
                 PARTICLE_VERTEX(b, a);
                 *p++ = (128 << 4) | (64 << 20);
                 PARTICLE_VERTEX(d, a);
                 *p++ = 0x140007fc;
-                PARTICLE_WORD("$9", 0x11000000);
+                *p++ = 0x11000000;
                 *p++ = 0;
             }
         }
@@ -2454,7 +2450,7 @@ void particlePulseGfx(Pulse *g, float *m)
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
                 *p++ = colour | 0x7f000000;
-                PARTICLE_WORD("$6", 0x3f800000);
+                *p++ = 0x3f800000;
                 *p++ = 1;
                 *p++ = 0;
                 *p++ = 0;
@@ -2541,25 +2537,24 @@ void particleRayGfx(void *group, int input, float *matrix)
                 *p++ = 0xeeeeeeee;
                 *p++ = 14;
                 *p++ = colour | (alpha << 24);
-                PARTICLE_WORD("$6", 0x3f800000);
+                *p++ = 0x3f800000;
                 *p++ = 1;
                 *p++ = 0;
                 *p++ = 0;
                 PARTICLE_VERTEX(a, a);
-                PARTICLE_WORD("$12", 64 << 20);
+                *p++ = 64 << 20;
                 PARTICLE_VERTEX(c, b);
-                PARTICLE_WORD("$13", 64 << 4);
+                *p++ = 64 << 4;
                 PARTICLE_VERTEX(b, c);
                 *p++ = (64 << 4) | (64 << 20);
                 PARTICLE_VERTEX(d, d);
                 *p++ = 0x140007fc;
-                PARTICLE_WORD("$8", 0x11000000);
+                *p++ = 0x11000000;
                 *p++ = 0;
             }
         }
     }
 }
-#undef PARTICLE_WORD
 #define TAKE(op, args...) ".macro " #op " " #args "\n.purgem " #op "\n"
 #define PASS(op, name) TAKE(op, name:vararg) #op " \\" #name "\n"
 #define END ".endm\n"

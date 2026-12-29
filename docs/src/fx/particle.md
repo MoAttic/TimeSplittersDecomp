@@ -491,7 +491,7 @@ Returns: The new group.
 ### particleNewBurst
 
 ```c
-BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor);
+BurstGroup *particleNewBurst(int owner, int type, float *pos, int flag, float floor);
 ```
 
 Creates a burst of textured particles flying from one point.
@@ -506,10 +506,10 @@ Invariants:
 
 Parameters:
 
-- `in_owner`: Handle address to clear on free, or 0.
-- `in_type`: Index into particleinfos.
+- `owner`: Handle address to clear on free, or 0.
+- `type`: Index into particleinfos.
 - `pos`: Spawn point in world units.
-- `in_flag`: Non-zero makes particleBurstTick integrate the particles and bounce them off the floor.
+- `flag`: Non-zero makes particleBurstTick integrate the particles and bounce them off the floor.
 - `floor`: Floor height in world units.
 
 Returns: The new group.
@@ -536,6 +536,36 @@ Parameters:
 - `rate`: Particles per second for a single player.
 
 Returns: The new group.
+
+### glassSetQuad
+
+```c
+void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData *data, int i, float *a, float *b, float *c, float *d, float *du, float *dv, float *p, float *q, float *r, float *s, float *hit, float *dir, float *offset, int delay, int flags, float speed);
+```
+
+Fills one shard of a breaking pane: its corners, texture coordinates and motion.
+
+Behavior:
+
+- Places the corners around the centre of the first three, writes the centre as the shard's matrix and sends the shard along the impact with a speed that falls with the distance from the hit. Texture coordinates blend all four pane corners when the data mode is set, else only the edges from corner a.
+
+Parameters:
+
+- `matrix`: Matrices of the group, one per shard.
+- `xyz`: Corner positions relative to the shard centre.
+- `st`: Texture coordinates of the corners.
+- `data`: Motion, colour and mode of the group.
+- `i`: Shard number, 0 to 79.
+- `a`: First pane corner: x, y, z and three texture components. b, c and d are the other corners.
+- `du`: Edge from corner a to corner b.
+- `dv`: Edge from corner a to corner c.
+- `p`: First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
+- `hit`: Impact point in pane coordinates.
+- `dir`: Impact direction, length 1.
+- `offset`: Direction of the wedge in pane coordinates. The corners move along it by a hundredth.
+- `delay`: Nonzero lets one shard in eight hang for 0.5 to 0.7 seconds with no motion.
+- `flags`: Bit 0x200 turns the delay off.
+- `speed`: Shard speed in world units per second.
 
 ### particleNewGlass
 
@@ -662,7 +692,7 @@ Behavior:
 ### particleSparkGroupGfx
 
 ```c
-void particleSparkGroupGfx(void *group, int colour, float offset, float width, float *m);
+void particleSparkGroupGfx(Spark *g, int colour, float offset, float width, float *m);
 ```
 
 Draws a spark group as streaks.
@@ -673,7 +703,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Spark group.
+- `g`: Spark group.
 - `colour`: Packed 0xBBGGRR colour.
 - `offset`: Time in seconds from the head of a streak to its tail.
 - `width`: Streak width as a fraction of its screen length.
@@ -682,7 +712,7 @@ Parameters:
 ### particleGunSparkGroupGfx
 
 ```c
-void particleGunSparkGroupGfx(void *group, int colour, float offset, float width, float *m);
+void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, float *m);
 ```
 
 Draws a gun spark group as streaks.
@@ -693,7 +723,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Spark group.
+- `g`: Spark group.
 - `colour`: Packed 0xBBGGRR colour.
 - `offset`: Time in seconds from the head of a streak to its tail.
 - `width`: Streak width as a fraction of its screen length.
@@ -702,7 +732,7 @@ Parameters:
 ### particleSpriteSparkGroupGfx
 
 ```c
-void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix);
+void particleSpriteSparkGroupGfx(SpriteSpark *g, int colour, float *matrix);
 ```
 
 Draws a sprite spark group as textured quads.
@@ -713,7 +743,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Sprite spark group.
+- `g`: Sprite spark group.
 - `colour`: Packed 0xBBGGRR colour.
 - `matrix`: World to clip matrix.
 
@@ -736,7 +766,7 @@ Parameters:
 ### particleExplosionGfx
 
 ```c
-void particleExplosionGfx(void *group, int colour, float *mat);
+void particleExplosionGfx(ExplosionGroup *g, int colour, float *matrix);
 ```
 
 Draws the sprites of an explosion.
@@ -747,14 +777,14 @@ Behavior:
 
 Parameters:
 
-- `group`: Explosion group.
+- `g`: Explosion group.
 - `colour`: Packed 0xBBGGRR colour.
-- `mat`: World to clip matrix.
+- `matrix`: World to clip matrix.
 
 ### particleSmokeGfx
 
 ```c
-void particleSmokeGfx(void *group, int colour, float *matrix);
+void particleSmokeGfx(Smoke *g, int colour, float *matrix);
 ```
 
 Draws the puffs of a smoke group.
@@ -765,7 +795,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Smoke group.
+- `g`: Smoke group.
 - `colour`: Packed 0xBBGGRR colour.
 - `matrix`: World to clip matrix.
 
@@ -790,7 +820,7 @@ Parameters:
 ### particlePulseGfx
 
 ```c
-void particlePulseGfx(void *group, float *m);
+void particlePulseGfx(Pulse *g, float *m);
 ```
 
 Draws a pulse as a line of rotated sprites.
@@ -801,7 +831,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Pulse group.
+- `g`: Pulse group.
 - `m`: World to clip matrix.
 
 ### particleRayGfx
@@ -876,7 +906,7 @@ Parameters:
 ### particleManualGfx
 
 ```c
-void particleManualGfx(void *group, float *matrix);
+void particleManualGfx(ManualGroup *g, float *matrix);
 ```
 
 Draws the particles of a manual group.
@@ -887,7 +917,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Manual group.
+- `g`: Manual group.
 - `matrix`: World to clip matrix.
 
 ### particleRender
