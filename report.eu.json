@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8625,
+    "fuzzy_match_percent": 97.8706,
     "total_code": "979820",
-    "matched_code": "858544",
-    "complete_code": "318780",
-    "matched_code_percent": 87.6226,
-    "complete_code_percent": 32.5345,
+    "matched_code": "862788",
+    "complete_code": "324052",
+    "matched_code_percent": 88.0558,
+    "complete_code_percent": 33.0726,
     "total_data": "895924",
-    "matched_data": "576892",
-    "complete_data": "576892",
-    "matched_data_percent": 64.3907,
-    "complete_data_percent": 64.3907,
+    "matched_data": "577304",
+    "complete_data": "577304",
+    "matched_data_percent": 64.4367,
+    "complete_data_percent": 64.4367,
     "total_functions": 2669,
-    "matched_functions": 2526,
-    "matched_functions_percent": 94.6422,
+    "matched_functions": 2548,
+    "matched_functions_percent": 95.4665,
     "total_units": 297,
-    "complete_units": 242
+    "complete_units": 247
   },
   "units": [
     {
@@ -18802,35 +18802,35 @@
     {
       "name": "lib/sce/graphdev.c.5",
       "measures": {
-        "fuzzy_match_percent": 99.4949,
+        "fuzzy_match_percent": 100.0,
         "total_code": "792",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "792",
+        "complete_code": "792",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "400",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "400",
+        "complete_data": "400",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "sceGsSyncPath",
           "size": "788",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2942680"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -20734,22 +20734,22 @@
     {
       "name": "lib/sce/glue.c.0",
       "measures": {
-        "fuzzy_match_percent": 97.7679,
+        "fuzzy_match_percent": 100.0,
         "total_code": "896",
-        "matched_code": "708",
-        "complete_code": "0",
-        "matched_code_percent": 79.0179,
-        "complete_code_percent": 0.0,
+        "matched_code": "896",
+        "complete_code": "896",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "8",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "8",
+        "complete_data": "8",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 17,
-        "matched_functions": 16,
-        "matched_functions_percent": 94.1176,
+        "matched_functions": 17,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -20819,7 +20819,7 @@
         {
           "name": "sbrk",
           "size": "168",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2951896"
           }
@@ -20890,7 +20890,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -20900,28 +20900,28 @@
     {
       "name": "lib/sce/cache.c.0",
       "measures": {
-        "fuzzy_match_percent": 96.1538,
+        "fuzzy_match_percent": 100.0,
         "total_code": "624",
-        "matched_code": "40",
-        "complete_code": "0",
-        "matched_code_percent": 6.4103,
-        "complete_code_percent": 0.0,
+        "matched_code": "624",
+        "complete_code": "624",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "0",
         "matched_data": "0",
         "complete_data": "0",
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 6,
-        "matched_functions": 2,
-        "matched_functions_percent": 33.3333,
+        "matched_functions": 6,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "_sceSDC",
           "size": "164",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2952336"
           }
@@ -20929,7 +20929,7 @@
         {
           "name": "SyncDCache",
           "size": "116",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2952504"
           }
@@ -20945,7 +20945,7 @@
         {
           "name": "_sceIDC",
           "size": "164",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2952648"
           }
@@ -20953,7 +20953,7 @@
         {
           "name": "InvalidDCache",
           "size": "116",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2952816"
           }
@@ -20968,7 +20968,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -20978,28 +20978,28 @@
     {
       "name": "lib/sce/intr.c.0",
       "measures": {
-        "fuzzy_match_percent": 97.0874,
+        "fuzzy_match_percent": 100.0,
         "total_code": "824",
-        "matched_code": "192",
-        "complete_code": "0",
-        "matched_code_percent": 23.301,
-        "complete_code_percent": 0.0,
+        "matched_code": "824",
+        "complete_code": "824",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "0",
         "matched_data": "0",
         "complete_data": "0",
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 12,
-        "matched_functions": 6,
-        "matched_functions_percent": 50.0,
+        "matched_functions": 12,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "DisableIntc",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2952960"
           }
@@ -21007,7 +21007,7 @@
         {
           "name": "EnableIntc",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953064"
           }
@@ -21015,7 +21015,7 @@
         {
           "name": "DisableDmac",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953168"
           }
@@ -21023,7 +21023,7 @@
         {
           "name": "EnableDmac",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953272"
           }
@@ -21031,7 +21031,7 @@
         {
           "name": "SetAlarm",
           "size": "108",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953376"
           }
@@ -21039,7 +21039,7 @@
         {
           "name": "ReleaseAlarm",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2953488"
           }
@@ -21094,7 +21094,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -21294,9 +21294,9 @@
       "measures": {
         "fuzzy_match_percent": 98.4783,
         "total_code": "1840",
-        "matched_code": "716",
+        "matched_code": "1004",
         "complete_code": "0",
-        "matched_code_percent": 38.913,
+        "matched_code_percent": 54.5652,
         "complete_code_percent": 0.0,
         "total_data": "0",
         "matched_data": "0",
@@ -21304,8 +21304,8 @@
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 16,
-        "matched_functions": 13,
-        "matched_functions_percent": 81.25,
+        "matched_functions": 14,
+        "matched_functions_percent": 87.5,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21425,7 +21425,7 @@
         {
           "name": "_sceSifCmdIntrHdlr",
           "size": "288",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2959056"
           }
@@ -21452,9 +21452,9 @@
       "measures": {
         "fuzzy_match_percent": 98.6957,
         "total_code": "3680",
-        "matched_code": "1556",
+        "matched_code": "3196",
         "complete_code": "0",
-        "matched_code_percent": 42.2826,
+        "matched_code_percent": 86.8478,
         "complete_code_percent": 0.0,
         "total_data": "4",
         "matched_data": "0",
@@ -21462,8 +21462,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 22,
-        "matched_functions": 13,
-        "matched_functions_percent": 59.0909,
+        "matched_functions": 21,
+        "matched_functions_percent": 95.4545,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21471,7 +21471,7 @@
         {
           "name": "sceSifInitRpc",
           "size": "400",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2959520"
           }
@@ -21487,7 +21487,7 @@
         {
           "name": "_sceRpcGetPacket",
           "size": "164",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2959960"
           }
@@ -21591,7 +21591,7 @@
         {
           "name": "sceSifSetRpcQueue",
           "size": "120",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962048"
           }
@@ -21599,7 +21599,7 @@
         {
           "name": "sceSifRegisterRpc",
           "size": "144",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962168"
           }
@@ -21607,7 +21607,7 @@
         {
           "name": "sceSifRemoveRpc",
           "size": "124",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962312"
           }
@@ -21615,7 +21615,7 @@
         {
           "name": "sceSifRemoveRpcQueue",
           "size": "132",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962440"
           }
@@ -21623,7 +21623,7 @@
         {
           "name": "sceSifGetNextRequest",
           "size": "80",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962576"
           }
@@ -21631,7 +21631,7 @@
         {
           "name": "sceSifExecRequest",
           "size": "476",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2962656"
           }
@@ -21656,28 +21656,28 @@
     {
       "name": "lib/sce/filestub.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.6255,
+        "fuzzy_match_percent": 100.0,
         "total_code": "2136",
-        "matched_code": "2016",
-        "complete_code": "0",
-        "matched_code_percent": 94.382,
-        "complete_code_percent": 0.0,
+        "matched_code": "2136",
+        "complete_code": "2136",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "4",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "4",
+        "complete_data": "4",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 11,
-        "matched_functions": 10,
-        "matched_functions_percent": 90.9091,
+        "matched_functions": 11,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "new_iob",
           "size": "112",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2963200"
           }
@@ -21764,7 +21764,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -30255,22 +30255,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.7907,
+        "fuzzy_match_percent": 99.8496,
         "total_code": "135668",
-        "matched_code": "115996",
-        "complete_code": "108188",
-        "matched_code_percent": 85.4999,
-        "complete_code_percent": 79.7447,
+        "matched_code": "120240",
+        "complete_code": "113460",
+        "matched_code_percent": 88.6281,
+        "complete_code_percent": 83.6306,
         "total_data": "12864",
-        "matched_data": "10936",
-        "complete_data": "10936",
-        "matched_data_percent": 85.0124,
-        "complete_data_percent": 85.0124,
+        "matched_data": "11348",
+        "complete_data": "11348",
+        "matched_data_percent": 88.2152,
+        "complete_data_percent": 88.2152,
         "total_functions": 680,
-        "matched_functions": 609,
-        "matched_functions_percent": 89.5588,
+        "matched_functions": 631,
+        "matched_functions_percent": 92.7941,
         "total_units": 159,
-        "complete_units": 140
+        "complete_units": 145
       }
     }
   ]
