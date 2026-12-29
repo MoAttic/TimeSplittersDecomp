@@ -1012,42 +1012,29 @@ int lvCheckCreateFlagsChallenge(unsigned int flags);
  * @behavior Chooses at random among setup spawn pads whose create flags apply and whose mask holds
  *     the required bits, adding the team bit in team games, then steps past occupied pads.
  * @param chr address of the spawning character's info record.
- * @param input required spawn mask bits.
+ * @param flags required spawn mask bits.
  * @return pad number.
  * @note Without a spawn list or a match it returns any level pad. When every match is occupied it
  *     returns a random match.
  */
-int lvGetRandomPad(int chr, int input) {
-    register int flags __asm__("$19") = input;
-    register LvPreSetup *setup __asm__("$17") = lvGetLevelSetup(lvlevelnum);
+int lvGetRandomPad(int chr, int flags) {
+    LvPreSetup *setup = lvGetLevelSetup(lvlevelnum);
     int count, i, choice, first, pad;
     int *list;
-    __asm__("" : "+r"(setup));
+
     if (!setup || !setup->numextrefs)
         return (int)(numpads * (newrnd() * (1.0f / 4294967296.0f)));
     if ((curgameparms[20] & 0x20001) == 1)
         flags |= 1 << (*(int *)(chr + 24) + 1);
-    {
-        register int *out __asm__("$20");
-        count = 0;
-        list = (int *)tmparray;
-        i = 0;
-        if (setup->numextrefs > 0) {
-            unsigned off;
-            off = 0;
-            out = list;
-            do {
-                int ok;
-                if ((curgameparms[20] & 0x20) && (unsigned int)curgameparms[17] < 2)
-                    ok = lvCheckCreateFlagsChallenge(((SpawnPad *)(off + (unsigned)setup->extrefs))->kind);
-                else
-                    ok = lvCheckCreateFlags(((SpawnPad *)(off + (unsigned)setup->extrefs))->kind);
-                if (ok && (((SpawnPad *)(off + (unsigned)setup->extrefs))->mask & flags) == flags) {
-                    *out++ = i;
-                    count++;
-                }
-                off += sizeof(SpawnPad);
-            } while (++i < setup->numextrefs);
+    count = 0;
+    list = (int *)tmparray;
+    for (i = 0; i < setup->numextrefs; i++) {
+        if ((curgameparms[20] & 0x20) && (unsigned int)curgameparms[17] < 2) {
+            if (lvCheckCreateFlagsChallenge(setup->extrefs[i].kind) && (setup->extrefs[i].mask & flags) == flags)
+                list[count++] = i;
+        } else {
+            if (lvCheckCreateFlags(setup->extrefs[i].kind) && (setup->extrefs[i].mask & flags) == flags)
+                list[count++] = i;
         }
     }
     if (!count)
@@ -1060,10 +1047,8 @@ int lvGetRandomPad(int chr, int input) {
                 if (++choice == count)
                     choice = 0;
                 pad = -1;
-                if (choice == first) {
-                    choice = newrnd() % count;
-                    return setup->extrefs[list[choice]].padnum;
-                }
+                if (choice == first)
+                    return setup->extrefs[list[newrnd() % count]].padnum;
                 break;
             }
         }
