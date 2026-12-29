@@ -745,12 +745,6 @@ static inline int fxAngle(float radians)
 #define FX_BLEND 2
 #endif
 
-/* Keep the group base in the multiply scratch register. The EE interleaves
-   its address loads and the blend argument with the callee saves. */
-/* The blast passes address time and position from the same group base.
-   GCC folds the position offset into both relocations. */
-/* The EE puts the second angle divide before the sqrt branch.
-   The argument move occupies the branch delay slot. */
 /**
  * Draws the time splitter radius effect.
  *

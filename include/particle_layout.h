@@ -418,8 +418,10 @@ typedef struct {
     int poolType, type, flags;
     /** Age and lifetime in seconds. */
     float time, lifetime;
+    /** Address of the owner's handle, cleared on free, or null. */
+    void *owner;
     /** Handle address to clear on free and the number of particles. */
-    int owner, count;
+    int count;
     /** origin is the spawn point; floor is the height particles bounce on when bit 0 of flags is set. */
     float origin[3], floor;
     /** rate (0) and the view mask. */
@@ -459,8 +461,10 @@ typedef struct GlassGroup {
     int type, index, flags;
     /** age in seconds and life, 1.7 on the head and 0 on children. */
     float age, life;
-    /** owner is the handle address to clear on free (bg.c passes 0); state is set to 0 and not otherwise read. */
-    int owner, state;
+    /** Address of the owner's handle, cleared on free, or null. bg.c passes null. */
+    void *owner;
+    /** Set to 0 and not otherwise read. */
+    int state;
     /** Neither origin nor floor is written by the glass code. */
     float origin[3], floor;
     /** rate is 0; mask is the view mask. */

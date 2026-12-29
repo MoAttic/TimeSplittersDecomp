@@ -872,12 +872,6 @@ PGroup *particleNewTracer(int owner, float *pos, float *vec, int mask)
     return g;
 }
 /**
- * Float constants of glassSetQuad, which its assembly body loads at fixed offsets from the global
- * pointer. Their order and count MUST NOT change.
- */
-float glassSetQuadLiterals[] __attribute__((section(".lit4"))) = { 0.01f, 0.1f, 0.1f, 0.1f, 0.35f, 0.2f };
-
-/**
  * Creates a trail group that emits particles behind a moving point.
  * @behavior Takes a type 6 slot with no particles. particleTrailTick emits them at the origin, which the owner moves
  * with particleUpdatePos.
@@ -930,57 +924,31 @@ PGroup *particleNewManual(void *owner, int index, float *pos)
     return g;
 }
 
-/* The EE compiler assigns the same temporary pointers to different stack
-   slots. Keep each load paired with its store in the original frame. */
-#define SLOT(from, to) \
-    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
-    "particleSlots \\op\n.exitm\n.endif\n"
-#define PARTICLE_SLOTS(map) \
-    __asm__(".macro particleSlots op\n" \
-            ".macro \\op reg,addr\n.purgem \\op\n" map \
-            "\\op \\reg,\\addr\nparticleSlots \\op\n.endm\n.endm\n" \
-            "particleSlots sw\nparticleSlots lw")
-#define END_PARTICLE_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem particleSlots")
 
-PARTICLE_SLOTS(SLOT(32, 36) SLOT(36, 32));
 /**
  * Creates a burst of textured particles flying from one point.
  * @behavior Takes a type 4 slot and gives each particle the info velocity plus a random variation. The count and
  * lifetime come from particleinfos.
  * @invariant The scaled count of the info entry MUST NOT exceed 100; it is not checked.
- * @param in_owner Handle address to clear on free, or 0.
- * @param in_type Index into particleinfos.
+ * @param owner Handle address to clear on free, or 0.
+ * @param type Index into particleinfos.
  * @param pos Spawn point in world units.
- * @param in_flag Non-zero makes particleBurstTick integrate the particles and bounce them off the floor.
+ * @param flag Non-zero makes particleBurstTick integrate the particles and bounce them off the floor.
  * @param floor Floor height in world units.
  * @return The new group.
  */
-BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag, float floor)
+BurstGroup *particleNewBurst(int owner, int type, float *pos, int flag, float floor)
 {
-    int flag = in_flag;
-    register int type __asm__("$18") = in_type;
-    register int owner __asm__("$20") = in_owner;
     float range[3], half[3];
     int i;
-    ParticleInfo *info;
-    int offset;
     BurstGroup *g = getgroup(4);
-    /* Keep the header stores interleaved with the table lookup. */
-    offset = type * (int)sizeof(ParticleInfo);
-    __asm__("sw $0,%0\n\tsw %2,%1" : "=m"(g->time), "=m"(g->flags) : "r"(flag != 0), "r"(offset));
-    __asm__("sw %5,%2\n\t"
-            "daddu %0,$0,$0\n\t"
-            "sw $0,%3\n\t"
-            "addu %1,%6,%7\n\t"
-            "sw %8,%4"
-            : "=&r"(i), "=&r"(info), "=m"(g->type), "=m"(g->rate), "=m"(g->owner)
-            : "r"(type), "r"(particleinfos), "r"(offset), "r"(owner), "m"(g->flags));
-    {
-        register ParticleInfo *params __asm__("$2") = info;
-        __asm__("" : "+r"(params));
-        g->lifetime = info->lifetime;
-        g->count = particleGetNum(params->count);
-    }
+    g->time = 0;
+    g->flags = flag != 0;
+    g->type = type;
+    g->rate = 0;
+    g->owner = (void *)owner;
+    g->lifetime = particleinfos[type].lifetime;
+    g->count = particleGetNum(particleinfos[type].count);
     g->fade = particleinfos[g->type].fade;
     g->origin[0] = pos[0];
     g->origin[1] = pos[1];
@@ -992,7 +960,7 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
     half[0] = range[0] * 0.5f;
     half[1] = range[1] * 0.5f;
     half[2] = range[2] * 0.5f;
-    if (g->count > 0) do {
+    for (i = 0; i < g->count; i++) {
         g->pos[i][0] = pos[0];
         g->pos[i][1] = pos[1];
         g->pos[i][2] = pos[2];
@@ -1000,11 +968,9 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
         g->velocity[i][1] = particleinfos[g->type].velocity[1] + (newrnd() * 2.3283064e-10f * range[1] - half[1]);
         g->velocity[i][2] = particleinfos[g->type].velocity[2] + (newrnd() * 2.3283064e-10f * range[2] - half[2]);
         ((ParticleArrays *)g->offset)->offset[i] = (newrnd() * 2.3283064e-10f - 0.5f) * particleinfos[g->type].spread;
-        ++i;
-    } while (i < g->count);
+    }
     return g;
 }
-END_PARTICLE_SLOTS;
 /**
  * Creates a continuous emitter such as a fountain.
  * @behavior Takes a type 5 slot with no particles. particleStreamTick fills its ring of 100 particles over time.
@@ -1034,14 +1000,144 @@ PGroup *particleNewStream(int owner, int index, float *pos, int flag, float heig
     g->groundHeight = height;
     return g;
 }
-__asm__(".include \"asm/fn/glassSetQuad.s\"");
-
 float sqrtf(float);
+void matrixTrans(float *m, float x, float y, float z);
 
+#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
+/* Component k of the pane at the pane coordinates m, less what corner d misses of the parallelogram. */
+#define PANE_POINT(k, m) \
+    (a[k] + du[k] * m[0] + dv[k] * m[1] \
+     - ((c[k] + du[k] - d[k]) * m[1] + (b[k] + dv[k] - d[k]) * m[0]))
+#define PANE_VERTEX(out, m) \
+    out[0] = PANE_POINT(0, m); \
+    out[1] = PANE_POINT(1, m); \
+    out[2] = PANE_POINT(2, m)
+#define SHARD_NUDGE(out, m) \
+    out[0] = m[0] + offset[0] * 0.01f; \
+    out[1] = m[1] + offset[1] * 0.01f
+#define SHARD_VERTEX(n, p) \
+    xyz->v[i][n][0] = p[0] - centre[0]; \
+    xyz->v[i][n][1] = p[1] - centre[1]; \
+    xyz->v[i][n][2] = p[2] - centre[2]; \
+    xyz->v[i][n][3] = 1.0f
+/* Blend texture component k of the four corners. */
+#define SHARD_BLEND(n, k, m) \
+    left = a[k + 3] * (1.0f - m[0]) + b[k + 3] * m[0]; \
+    right = c[k + 3] * (1.0f - m[0]) + d[k + 3] * m[0]; \
+    st->v[i][n][k] = left * (1.0f - m[1]) + right * m[1]
+#define SHARD_TEXTURE(n, m) \
+    SHARD_BLEND(n, 0, m); \
+    SHARD_BLEND(n, 1, m); \
+    SHARD_BLEND(n, 2, m); \
+    st->v[i][n][3] = 1.0f
+#define SHARD_FLAT_TEXTURE(n, m) \
+    st->v[i][n][0] = a[3] + across[0] * m[0] + down[0] * m[1]; \
+    st->v[i][n][1] = a[4] + across[1] * m[0] + down[1] * m[1]; \
+    st->v[i][n][2] = 1.0f; \
+    st->v[i][n][3] = 1.0f
+#define SHARD_CLEAR(field) \
+    data->field[i][0] = 0; \
+    data->field[i][1] = 0; \
+    data->field[i][2] = 0
+/**
+ * Fills one shard of a breaking pane: its corners, texture coordinates and motion.
+ * @behavior Places the corners around the centre of the first three, writes the centre as the shard's matrix and sends
+ * the shard along the impact with a speed that falls with the distance from the hit. Texture coordinates blend all four
+ * pane corners when the data mode is set, else only the edges from corner a.
+ * @param matrix Matrices of the group, one per shard.
+ * @param xyz Corner positions relative to the shard centre.
+ * @param st Texture coordinates of the corners.
+ * @param data Motion, colour and mode of the group.
+ * @param i Shard number, 0 to 79.
+ * @param a First pane corner: x, y, z and three texture components. b, c and d are the other corners.
+ * @param du Edge from corner a to corner b.
+ * @param dv Edge from corner a to corner c.
+ * @param p First shard corner in pane coordinates from 0 to 1. q, r and s are the other corners.
+ * @param hit Impact point in pane coordinates.
+ * @param dir Impact direction, length 1.
+ * @param offset Direction of the wedge in pane coordinates. The corners move along it by a hundredth.
+ * @param delay Nonzero lets one shard in eight hang for 0.5 to 0.7 seconds with no motion.
+ * @param flags Bit 0x200 turns the delay off.
+ * @param speed Shard speed in world units per second.
+ */
 void glassSetQuad(float matrix[][16], GlassQuads *xyz, GlassQuads *st, GlassData *data,
                   int i, float *a, float *b, float *c, float *d, float *du, float *dv,
                   float *p, float *q, float *r, float *s, float *hit, float *dir,
-                  float *offset, int delay, int flags, float speed);
+                  float *offset, int delay, int flags, float speed)
+{
+    float middle[2], pp[2], qq[2], rr[2], ss[2];
+    float first[3], second[3], third[3], fourth[3], centre[3];
+    float across[2], down[2], away[2], tilt[2];
+    float ratio, near, force, turn, left, right;
+
+    middle[0] = (p[0] + q[0] + r[0]) / 3.0f;
+    middle[1] = (p[1] + q[1] + r[1]) / 3.0f;
+    SHARD_NUDGE(pp, p);
+    SHARD_NUDGE(qq, q);
+    SHARD_NUDGE(rr, r);
+    SHARD_NUDGE(ss, s);
+    PANE_VERTEX(centre, middle);
+    matrixTrans(matrix[i], centre[0], centre[1], centre[2]);
+    PANE_VERTEX(first, pp);
+    PANE_VERTEX(second, qq);
+    PANE_VERTEX(third, rr);
+    PANE_VERTEX(fourth, ss);
+    SHARD_VERTEX(0, first);
+    SHARD_VERTEX(1, second);
+    SHARD_VERTEX(2, third);
+    SHARD_VERTEX(3, fourth);
+    if (data->mode) {
+        SHARD_TEXTURE(0, p);
+        SHARD_TEXTURE(1, q);
+        SHARD_TEXTURE(2, r);
+        SHARD_TEXTURE(3, s);
+    } else {
+        across[0] = b[3] - a[3];
+        across[1] = b[4] - a[4];
+        down[0] = c[3] - a[3];
+        down[1] = c[4] - a[4];
+        SHARD_FLAT_TEXTURE(0, p);
+        SHARD_FLAT_TEXTURE(1, q);
+        SHARD_FLAT_TEXTURE(2, r);
+        SHARD_FLAT_TEXTURE(3, s);
+    }
+    away[0] = middle[0] - hit[0];
+    away[1] = middle[1] - hit[1];
+    ratio = sqrtf(away[0] * away[0] + away[1] * away[1]) / sqrtf(2.0f);
+    near = (1.0f - ratio) * (1.0f - ratio) * (1.0f - ratio);
+    force = near * 14.0f * speed;
+    data->velocity[i][0] = dir[0] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    data->velocity[i][1] = dir[1] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    data->velocity[i][2] = dir[2] * force + (GLASS_RANDOM - 0.5f) * 0.1f * ratio;
+    SHARD_CLEAR(rotation);
+    data->age[i] = -(ratio * 0.35f);
+    tilt[0] = 1.0f - away[0];
+    if (away[0] < 0)
+        tilt[0] = -1.0f - away[0];
+    tilt[1] = 1.0f - away[1];
+    if (away[1] < 0)
+        tilt[1] = -1.0f - away[1];
+    turn = speed * 18.0f * near;
+    tilt[0] *= turn;
+    tilt[1] *= turn;
+    data->spin[i][0] = tilt[1] * dir[1] + tilt[1] * dir[2];
+    data->spin[i][1] = tilt[0] * dir[0] + tilt[0] * dir[2];
+    data->spin[i][2] = tilt[1] * dir[0] + tilt[0] * dir[1];
+    if (delay && !(flags & 0x200) && !(newrnd() & 7)) {
+        data->age[i] = -(GLASS_RANDOM * 0.2f + 0.5f);
+        SHARD_CLEAR(velocity);
+        SHARD_CLEAR(rotation);
+        SHARD_CLEAR(spin);
+    }
+}
+#undef PANE_POINT
+#undef PANE_VERTEX
+#undef SHARD_NUDGE
+#undef SHARD_VERTEX
+#undef SHARD_BLEND
+#undef SHARD_TEXTURE
+#undef SHARD_FLAT_TEXTURE
+#undef SHARD_CLEAR
 
 double atan2(double, double);
 
@@ -1054,7 +1150,6 @@ double atan2(double, double);
 #define GLASS_MAX(x,y) ((x) > (y) ? (x) : (y))
 #define GLASS_LOW(k) (GLASS_MIN(a[k], GLASS_MIN(b[k], GLASS_MIN(c[k], d[k]))) - ((k) == 1 ? 6 : 3))
 #define GLASS_HIGH(k) (GLASS_MAX(a[k], GLASS_MAX(b[k], GLASS_MAX(c[k], d[k]))) + 3)
-#define GLASS_RANDOM (newrnd() * 2.3283064e-10f)
 #define GLASS_JITTER(n,k) \
     edge[n][k] = hit[k] + (GLASS_RANDOM - 0.5f) * 0.1f; \
     if (edge[n][k] <= 0 || edge[n][k] >= 1) edge[n][k] = hit[k]
@@ -1074,19 +1169,6 @@ double atan2(double, double);
 #else
 #define GLASS_LAST "$4"
 #endif
-__asm__(".macro glassLast\n.macro sw reg,addr\n.purgem sw\n"
-        ".ifnc \\addr,20(" GLASS_LAST ")\nsw \\reg,\\addr\nglassLast\n.exitm\n.endif\n"
-        ".macro sw age,place\n.purgem sw\n"
-        "sw \\age,\\place\nsw \\reg,\\addr\n.endm\n.endm\n.endm\n"
-        ".macro glassFirst\n.macro sw owner,slot\n.purgem sw\n"
-        ".ifnc \\slot,20($8)\nsw \\owner,\\slot\nglassFirst\n.exitm\n.endif\n"
-        ".macro sw state,a\n.purgem sw\n"
-        ".macro sw index,b\n.purgem sw\n"
-        ".macro sw rate,c\n.purgem sw\n"
-        ".macro sw age,d\n.purgem sw\nsw \\age,\\d\n"
-        ".macro sw fade,e\n.purgem sw\nsw \\fade,\\e\n"
-        "sw \\index,\\b\nsw \\rate,\\c\nsw \\state,\\a\nsw \\owner,\\slot\n"
-        "glassLast\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\nglassFirst");
 #undef GLASS_LAST
 /**
  * Breaks a pane into 80 spinning glass shards.
@@ -1134,10 +1216,10 @@ GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode,
     g->age = 0;
     g->life = 1.7f;
     g->fade = 0;
-    g->owner = owner;
-    g->state = 0;
     g->index = -1;
     g->rate = 0;
+    g->state = 0;
+    g->owner = (void *)owner;
 #ifdef VERSION_US_1_1
     g1->age = 0;
     g1->fade = 0;
@@ -1298,7 +1380,6 @@ GlassGroup *particleNewGlass(int owner, int flags, int texture, int mode,
     }
     return g;
 }
-__asm__(".purgem glassFirst\n.purgem glassLast");
 #undef GLASS_LOW
 #undef GLASS_HIGH
 #undef GLASS_FLAGS
@@ -1310,7 +1391,6 @@ __asm__(".purgem glassFirst\n.purgem glassLast");
 #undef GLASS_RANDOM
 
 #define PARTICLE_JITTER() (newrnd() * 2.3283064e-10f - 0.5f)
-PARTICLE_SLOTS(SLOT(4, 8) SLOT(8, 12) SLOT(12, 4));
 /**
  * Emits new trail particles for one frame.
  * @behavior Frees the group when its rate is 0 and no particle is left alive. Otherwise appends one particle, or as
@@ -1343,7 +1423,6 @@ void particleTrailTick(TrailGroup *g)
         g->count++;
     }
 }
-END_PARTICLE_SLOTS;
 /**
  * Does nothing for a manual group.
  * @behavior The owner of a manual group moves its particles itself.
@@ -1392,7 +1471,6 @@ void particleBurstTick(BurstGroup *g) {
 #define PARTICLE_FPS 60.0f
 #endif
 
-PARTICLE_SLOTS(SLOT(0, 8) SLOT(4, 0) SLOT(8, 4));
 /**
  * Emits and moves the particles of a stream group.
  * @behavior Frees the group when its rate is 0 and the newest particle has expired. Otherwise writes new particles into
@@ -1438,13 +1516,9 @@ void particleStreamTick(StreamGroup *g)
         ((ParticleArrays *)g->pos)->point[j][2] += g->velocity[j][2] * dt;
     }
 }
-END_PARTICLE_SLOTS;
 #undef PARTICLE_JITTER
 void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
 
-#ifdef VERSION_US_1_1
-PARTICLE_SLOTS(SLOT(4, 12) SLOT(8, 16) SLOT(12, 20) SLOT(16, 4) SLOT(20, 8));
-#endif
 #ifdef VERSION_EU
 #define GLASS_DRAG 0.96f
 #else
@@ -1460,12 +1534,10 @@ void particleGlassTick(GlassGroup *g)
 {
     float dt = updateframesf / PARTICLE_FPS;
     float (*matrices)[16] = g->matrix;
-    register GlassGroup *next __asm__("$3") = g->child;
+    GlassGroup *next = g->child;
     GlassData *d;
     int i, j;
-    __asm__("" : "+r"(next) : "f"(dt) : "$17");
     d = (GlassData *)next->child->child->matrix;
-    __asm__("" : : : "$17");
     for (i = 0; i < d->count; i++) {
         float x = g->matrix[i][12] + d->velocity[i][0] * dt;
         float y = g->matrix[i][13] + d->velocity[i][1] * dt;
@@ -1511,9 +1583,6 @@ void particleGlassTick(GlassGroup *g)
         }
     }
 }
-#ifdef VERSION_US_1_1
-END_PARTICLE_SLOTS;
-#endif
 #undef GLASS_DRAG
 
 void particleExplosionTick(ExplosionGroup *g);
@@ -1524,6 +1593,18 @@ int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
 #define MOVE_PARTICLE(v) ((v) * updateframesf)
 #endif
 
+#ifdef VERSION_EU
+/* The EU program keeps the switch table in $20 and the type table in $19. The compiler ties the two and picks the
+   other way round, so their address loads and uses trade registers here. */
+__asm__(".macro lui table,types:vararg\n.purgem lui\n"
+        ".macro sd saved,slot\n.purgem sd\n"
+        ".macro lui second,target:vararg\n.purgem lui\n"
+        "lui \\table,\\target\nsd \\saved,\\slot\nlui \\second,\\types\ntickBase\n.endm\n.endm\n.endm\n"
+        ".macro tickBase\n.macro addiu dst,base,low:vararg\n.purgem addiu\n"
+        ".ifc \\base,$20\naddiu \\dst,$19,\\low\ntickBase\n.exitm\n.endif\n"
+        ".ifc \\base,$19\naddiu \\dst,$20,\\low\n.purgem tickBase\n.exitm\n.endif\n"
+        "addiu \\dst,\\base,\\low\ntickBase\n.endm\n.endm");
+#endif
 /**
  * Ages every particle group and runs its per-type update.
  * @behavior Ends start delays, frees expired groups of types that do not respawn, refreshes the room visibility flags
@@ -1640,70 +1721,30 @@ void *memdbAlloc(int);
     ".macro " #name "\n.purgem " #name "\n" #op " \\" #name "\n.endm\n"
 #define END4 ".endm\n.endm\n.endm\n.endm\n"
 #ifdef VERSION_US_1_1
-/* Read the count before spilling colour. Keep the gravity product
-   in a temporary until both endpoints have been scaled. */
+/* The US 1.1 program loads the count before it spills the colour and starts the gravity products. */
 __asm__(HOLD(sw, spillColour)
         HOLD(add.s, tailAge)
-        ".macro mul.s out,age,gravity\n.purgem mul.s\n"
-        ".macro lw count,slot\n.purgem lw\n"
-        "lw \\count,\\slot\ntailAge\nspillColour\nmul.s $f1,\\age,\\gravity\n"
-        HOLD(mul.s, tailGravity)
-        ".macro mul.s fall,product,time\n.purgem mul.s\n"
-        "tailGravity\nmul.s \\fall,$f1,\\time\n"
-        END4 ".endm\n.endm\n");
-
-/* Spill the clip pointer instead of the Z velocity base. The second
-   position and clip vector also exchange saved registers. */
-__asm__(".macro sparkClip\n.macro addu dst,base,offset\n.purgem addu\n"
-        ".ifnc \\offset,948\naddu \\dst,\\base,\\offset\nsparkClip\n.exitm\n.endif\n"
-        HOLD(sw, spillX)
-        HOLD(sw, spillY)
-        ".macro addu clip,stack,pos\n.purgem addu\n"
-        "addu \\dst,\\stack,\\pos\nspillX\nspillY\naddu \\clip,\\base,\\offset\n"
-        ".macro addu second,sp,from\n.purgem addu\n"
-        ".macro addu result,frame,to\n.purgem addu\n"
-        "addu \\result,\\sp,\\from\naddu \\second,\\frame,\\to\n"
-        ".macro lw y,yslot\n.purgem lw\nlw \\y,\\yslot\n"
-        ".macro lw vel,slot\n.purgem lw\n"
-
-        ".macro l.s yVal,yp\n.purgem l.s\nl.s \\yVal,\\yp\n"
-        HOLD(daddu, matrixArg)
-        HOLD(l.s, loadX)
-        HOLD(daddu, positionArg)
-        ".macro l.s zVal,zp\n.purgem l.s\nloadX\nmatrixArg\nl.s \\zVal,\\zp\npositionArg\n"
-        ".macro daddu arg,ptr,zero\n.purgem daddu\n"
-        "lw \\arg,\\slot\n"
-        ".macro addu yPtr,yAddr,yIndex\n.purgem addu\naddu \\yPtr,\\yAddr,\\yIndex\n"
-        ".macro addu addr,zBase,index\n.purgem addu\n"
-        "addu \\addr,\\clip,\\index\n"
-        ".macro daddu nextArg,m,zr\n.purgem daddu\ndaddu \\nextArg,\\m,\\zr\n"
-        ".macro daddu input,vec,z\n.purgem daddu\n"
-        "daddu \\input,\\result,\\z\n"
-        ".macro daddu output,res,nil\n.purgem daddu\ndaddu \\output,\\second,\\nil\n"
-        END4 END4 END4 END4 END4 "sparkClip");
+        HOLD(mul.s, fallGravity)
+        ".macro lw count,slot\n.purgem lw\nlw \\count,\\slot\ntailAge\nspillColour\nfallGravity\n"
+        END4);
 #endif
-/* Only the loop back edge reloads the age in its delay slot. */
-__asm__(".macro spriteBranch\n.macro bne lhs,rhs,target\n.purgem bne\n"
-        ".ifc \\lhs,$2\nbnel \\lhs,\\rhs,\\target\n"
-        ".else\nbne \\lhs,\\rhs,\\target\nspriteBranch\n.endif\n.endm\n.endm\nspriteBranch");
 /**
  * Draws a spark group as streaks.
  * @behavior Computes both ends of each streak from the group age with gravity, clips them and queues the visible quads
  * in batches of 23. Alpha fades over 0.4 s.
- * @param group Spark group.
+ * @param g Spark group.
  * @param colour Packed 0xBBGGRR colour.
  * @param offset Time in seconds from the head of a streak to its tail.
  * @param width Streak width as a fraction of its screen length.
  * @param m World to clip matrix.
  */
-void particleSparkGroupGfx(void *group, int colour, float offset, float width, float *m)
+void particleSparkGroupGfx(Spark *g, int colour, float offset, float width, float *m)
 {
-    Spark *g = group;
     float from[4], to[4], u[4], v[4], a[4], b[4], c[4], d[4];
     float age = g->time;
     float tail = age + offset;
 #ifdef VERSION_US_1_1
-    register float fall __asm__("$f22") = -2.5f * age * age;
+    float fall = -2.5f * age * age;
 #else
     float fall = -2.5f * age * age;
 #endif
@@ -1718,7 +1759,8 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
 #endif
     int count = 0, i;
 
-    for (i = 0; i < g->count; i++, age = g->time) {
+    for (i = 0; i < g->count; i++) {
+        float age = g->time;
         from[0] = g->pos[0] + g->velocity[i][0] * age;
         from[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         from[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -1807,142 +1849,26 @@ void particleSparkGroupGfx(void *group, int colour, float offset, float width, f
     if (count)
         SPRITE_FLUSH(count);
 }
+
 #ifdef VERSION_US_1_1
-__asm__(".purgem sparkClip");
+/* The US 1.1 program loads the count before it spills the colour and starts the gravity products. */
+__asm__(HOLD(sw, spillColour)
+        HOLD(add.s, tailAge)
+        HOLD(mul.s, fallGravity)
+        ".macro lw count,slot\n.purgem lw\nlw \\count,\\slot\ntailAge\nspillColour\nfallGravity\n"
+        END4);
 #endif
-
-/* The EE loads the GIF register mask before the primitive.
-   Exchange their two temporaries through the corresponding stores. */
-__asm__(".macro particleHeader writer=particleWords,descriptor=2427322368,finish\n.macro li reg,value\n.purgem li\n"
-        ".ifnc \\value,\\descriptor\nli \\reg,\\value\nparticleHeader \\writer,\\descriptor,\\finish\n.exitm\n.endif\n"
-        ".macro lw tag,addr\n.purgem lw\n"
-        ".macro ori prim,src,low\n.purgem ori\n"
-        ".macro li mask,bits\n.purgem li\n"
-        "li \\reg,\\bits\nlw \\tag,\\addr\nli \\mask,\\value\n"
-        "ori \\mask,\\mask,\\low\n"
-        ".macro li format,code\n.purgem li\n"
-        ".macro sw ptr,slot\n.purgem sw\n"
-        ".macro ori dst,base,rest\n.purgem ori\n"
-        "ori \\reg,\\reg,\\rest\nsw \\ptr,\\slot\nli \\format,\\code\n"
-        ".macro particleWords\n.macro sw word,at\n.purgem sw\n"
-        ".ifc \\word,\\reg\nsw \\mask,\\at\n"
-        ".macro sw last,end\n.purgem sw\nsw \\reg,\\end\n.ifnb \\finish\n\\finish\n.endif\n.endm\n"
-        ".else\nsw \\word,\\at\nparticleWords\n.endif\n.endm\n.endm\n\\writer\n"
-        ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
-/* The EE interleaves the GIF descriptor and the first vertex. Keep
-   the compiler's operands and issue each operation once in that order. */
-#ifdef VERSION_US_1_1
-/* US 1.1 reads the count before spilling the colour. */
-__asm__(".macro sw colour,slot\n.purgem sw\n"
-        ".macro add.s dst,age,delay\n.purgem add.s\n"
-        ".macro mul.s fall,time,gravity\n.purgem mul.s\n"
-        ".macro lw count,group\n.purgem lw\n"
-        "lw \\count,\\group\nadd.s \\dst,\\age,\\delay\n"
-        "sw \\colour,\\slot\nmul.s \\fall,\\time,\\gravity\n"
-        ".endm\n.endm\n.endm\n.endm\n");
-/* Reload RGB before the primitive store and combine it with opacity
-   before writing the register mask. */
-__asm__(".macro sll out,in,shift\n.purgem sll\nsll \\out,\\in,\\shift\n"
-        ".macro li uv,val\n.purgem li\nli \\uv,\\val\n"
-        HOLD(addu, stepTag)
-        HOLD(li, one)
-        HOLD(sw, prim)
-        HOLD(li, uvCode)
-        ".macro lw rgb,slot\n.purgem lw\n"
-        HOLD(addu, stepPrim)
-        HOLD(sw, mask)
-        HOLD(li, xyzCode)
-        HOLD(addu, stepMask)
-        ".macro or rgba,col,opacity\n.purgem or\n"
-        "lw $5,\\slot\nstepTag\nprim\nuvCode\nstepPrim\nor \\rgba,$5,\\opacity\n"
-        "mask\none\nstepMask\nxyzCode\n"
-        END4 END4 END4);
-#else
-__asm__(".macro sparkWords\n"
-        ".macro sw tag,slot\n.purgem sw\nsw \\tag,\\slot\n"
-        ".macro sw prim,dest\n.purgem sw\n"
-        HOLD(li, xyz)
-        ".macro lw rgb,colourSlot\n.purgem lw\n"
-        HOLD(addu, stepPrim)
-        ".macro sw mask,maskSlot\n.purgem sw\n"
-        HOLD(sll, alphaShift)
-        HOLD(addu, stepMask)
-        ".macro or rgba,src,opacity\n.purgem or\n"
-        HOLD(l.s, loadX)
-        HOLD(li, one)
-        HOLD(sw, format)
-        HOLD(li, heightUV)
-        HOLD(addu, stepFormat)
-        HOLD(addu, nextTag)
-        HOLD(l.s, loadY)
-        HOLD(li, count)
-        HOLD(sw, putColour)
-        HOLD(li, widthUV)
-        HOLD(addu, stepColour)
-        HOLD(cvt.w.s, intX)
-        HOLD(mfc1, moveX)
-        HOLD(sw, putOne)
-        HOLD(cvt.w.s, intY)
-        HOLD(mfc1, moveY)
-        HOLD(addu, stepOne)
-        HOLD(sw, advanceTag)
-        HOLD(sw, putUV)
-        HOLD(sll, scaleX)
-        HOLD(addu, stepUV)
-        HOLD(sll, scaleY)
-        HOLD(sw, zeroU)
-        HOLD(addu, offsetX)
-        HOLD(addu, stepU)
-        HOLD(addu, offsetY)
-        HOLD(l.s, loadZ)
-        HOLD(sll, packY)
-        HOLD(sw, zeroV)
-        HOLD(andi, packX)
-        HOLD(addu, stepV)
-        HOLD(or, packXY)
-        HOLD(sw, zeroPad)
-        HOLD(cvt.w.s, intZ)
-        HOLD(mfc1, moveZ)
-        HOLD(addu, stepPad)
-        HOLD(li, cornerHi)
-        HOLD(sw, putXYZ)
-        HOLD(ori, cornerLo)
-        "xyz\nheightUV\nalphaShift\nnextTag\nlw $6,\\colourSlot\nwidthUV\n"
-        "sw \\mask,\\dest\nstepPrim\nor \\rgba,$6,\\opacity\nsw \\prim,\\maskSlot\n"
-        "one\nstepMask\nadvanceTag\nloadX\nformat\nstepFormat\nintX\nmoveX\n"
-        "loadY\ncount\nputColour\nstepColour\nintY\nmoveY\nputOne\nscaleX\nstepOne\n"
-        "offsetX\nputUV\nscaleY\nstepUV\noffsetY\nzeroU\npackY\nstepU\npackX\n"
-        "loadZ\npackXY\nzeroV\ncornerHi\nstepV\nintZ\nmoveZ\nzeroPad\ncornerLo\nstepPad\nputXYZ\n"
-        END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 ".endm\n");
-
-/* The velocity Z base and first clip vector use opposite saved registers.
-   Reload age only on the taken loop edge. */
-__asm__(".macro sparkBases\n.macro addu dst,base,off\n.purgem addu\n"
-        ".ifnc \\dst,$22\naddu \\dst,\\base,\\off\nsparkBases\n.exitm\n.endif\n"
-        ".macro addu clip,stack,pos\n.purgem addu\n"
-        "addu \\clip,\\base,\\off\naddu \\dst,\\stack,\\pos\n"
-        ".macro sparkArg\n.macro daddu arg,in,z\n.purgem daddu\n"
-        ".ifnc \\in,\\clip\ndaddu \\arg,\\in,\\z\nsparkArg\n.exitm\n.endif\n"
-        "daddu \\arg,\\dst,\\z\n"
-        ".macro addu vy,ptr,idx\n.purgem addu\naddu \\vy,\\ptr,\\idx\n"
-        ".macro addu vz,addr,offset\n.purgem addu\naddu \\vz,\\clip,\\offset\n"
-        ".endm\n.endm\n.endm\n.endm\nsparkArg\n.endm\n.endm\n.endm\nsparkBases\n");
-
-__asm__("particleHeader sparkWords");
-#endif
-__asm__(".macro bne lhs,rhs,target\n.purgem bne\nbnel \\lhs,\\rhs,\\target\n.endm\n");
 /**
  * Draws a gun spark group as streaks.
  * @behavior Works as particleSparkGroupGfx with weaker gravity and a 0.3 s fade, and sends one packet per streak.
- * @param group Spark group.
+ * @param g Spark group.
  * @param colour Packed 0xBBGGRR colour.
  * @param offset Time in seconds from the head of a streak to its tail.
  * @param width Streak width as a fraction of its screen length.
  * @param m World to clip matrix.
  */
-void particleGunSparkGroupGfx(void *group, int colour, float offset, float width, float *m)
+void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, float *m)
 {
-    Spark *g = group;
     float from[4], to[4], u[4], v[4], a[4], b[4], c[4], d[4];
     float age = g->time;
     float tail = age + offset;
@@ -1953,7 +1879,8 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
 #endif
     int i;
 
-    for (i = 0; i < g->count; i++, age = g->time) {
+    for (i = 0; i < g->count; i++) {
+        float age = g->time;
         from[0] = g->pos[0] + g->velocity[i][0] * age;
         from[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         from[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -2005,17 +1932,17 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
 #else
                 const int yOffset = 30976;
 #endif
-                register unsigned int *p __asm__("$2") = memdbAlloc(176);
+                unsigned int *p = memdbAlloc(176);
 #ifdef VERSION_US_1_1
                 register unsigned int format = 14;
                 { unsigned int id = 48; gfxtag->id = id; }
-                { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
+                { unsigned int cmd = 0x6c0a8000; *p = cmd; }
                 {
-                    register DmaTagPtr *packet __asm__("$9") = gfxtag;
+                    DmaTagPtr *packet = gfxtag;
                     packet->next = p;
                     p++;
-                    { register int count __asm__("$7") = 11; packet->qwc = count; }
-                    { register DmaTagPtr *next __asm__("$12") = packet + 1; gfxtag = next; }
+                    { int count = 11; packet->qwc = count; }
+                    { DmaTagPtr *next = packet + 1; gfxtag = next; }
                     *p++ = 0x8001;
                 }
                 PARTICLE_WORD("$3", 0x90ae4000);
@@ -2024,13 +1951,13 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
                 *p++ = colour | (alpha << 24);
                 *p++ = 0x3f800000;
 #else
-                register unsigned int tag __asm__("$6") = 0x8001;
+                unsigned int tag = 0x8001;
                 gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
-                { register int count __asm__("$7") = 11; gfxtag->qwc = count; }
-                { register DmaTagPtr *next __asm__("$12") = gfxtag + 1; gfxtag = next; }
+                { int count = 11; gfxtag->qwc = count; }
+                { DmaTagPtr *next = gfxtag + 1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -2059,33 +1986,6 @@ void particleGunSparkGroupGfx(void *group, int colour, float offset, float width
         }
     }
 }
-
-#ifndef VERSION_US_1_1
-__asm__(".purgem sparkWords\n.purgem sparkBases\n.purgem sparkArg\n"
-        ".purgem particleWords\n");
-#endif
-
-#ifdef VERSION_US_1_1
-/* The Z velocity and the clip vector occupy the opposite saved registers. */
-__asm__(".macro spriteBase\n.macro addu dst,src,off\n.purgem addu\n"
-        ".ifnc \\off,952\naddu \\dst,\\src,\\off\nspriteBase\n.exitm\n.endif\n"
-        ".macro addu clip,sp,slot\n.purgem addu\n"
-        "addu \\clip,\\src,\\off\naddu \\dst,\\sp,\\slot\n"
-        ".macro daddu arg,in,zero\n.purgem daddu\ndaddu \\arg,\\in,\\zero\n"
-        ".macro daddu out,vec,z\n.purgem daddu\ndaddu \\out,\\dst,\\z\n"
-        ".macro addu y,base,idx\n.purgem addu\naddu \\y,\\base,\\idx\n"
-        ".macro addu zv,addr,stride\n.purgem addu\naddu \\zv,\\clip,\\stride\n"
-        ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\nspriteBase");
-#endif
-#ifdef VERSION_US_1_1
-/* Issue the division before testing the count. Finish gravity in the delay slot. */
-__asm__(".macro mul.s tmp,time,gravity\n.purgem mul.s\nmul.s \\tmp,\\time,\\gravity\n"
-        ".macro mul.s fall,product,age\n.purgem mul.s\n"
-        ".macro blez count,exit\n.purgem blez\n"
-        ".macro div.s scale,angle,fov,divide=div.s\n.purgem div.s\n"
-        "\\divide \\scale,\\angle,\\fov\nblez \\count,\\exit\nmul.s \\fall,\\product,\\age\n"
-        ".endm\n.endm\n.endm\n.endm\n");
-#endif
 
 /* The first two vertices set up the strip without drawing. */
 #define SPRITE_QUAD() { \
@@ -2121,17 +2021,15 @@ __asm__(".macro mul.s tmp,time,gravity\n.purgem mul.s\nmul.s \\tmp,\\time,\\grav
     PARTICLE_VERTEX(d, d); \
 }
 
-__asm__("spriteBranch");
 /**
  * Draws a sprite spark group as textured quads.
  * @behavior Computes each spark from the group age with gravity and queues the visible sprites in batches of 23.
- * @param group Sprite spark group.
+ * @param g Sprite spark group.
  * @param colour Packed 0xBBGGRR colour.
  * @param matrix World to clip matrix.
  */
-void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
+void particleSpriteSparkGroupGfx(SpriteSpark *g, int colour, float *matrix)
 {
-    SpriteSpark *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float age = g->time;
 #ifdef VERSION_US_1_1
@@ -2147,7 +2045,8 @@ void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
     int count = 0, i;
 #endif
 
-    for (i = 0; i < g->count; i++, age = g->time) {
+    for (i = 0; i < g->count; i++) {
+        float age = g->time;
         screen[0] = g->pos[0] + g->velocity[i][0] * age;
         screen[1] = g->pos[1] + g->velocity[i][1] * age + fall;
         screen[2] = g->pos[2] + g->velocity[i][2] * age;
@@ -2191,10 +2090,6 @@ void particleSpriteSparkGroupGfx(void *group, int colour, float *matrix)
     if (count)
         SPRITE_FLUSH(count);
 }
-__asm__(".purgem spriteBranch");
-#ifdef VERSION_US_1_1
-__asm__(".purgem spriteBase");
-#endif
 
 /**
  * Applies the blast damage of an explosion for one frame.
@@ -2205,33 +2100,15 @@ void particleExplosionTick(ExplosionGroup *g) {
     explosionDamage((int)g->target, g->origin, g->source, g->a, g->b, g->arg, g->time);
 }
 
-/* Schedule the loop initialization after the field of view division. */
-__asm__(".macro particleStart init\n.macro daddu dst,src,zero\n.purgem daddu\n"
-        ".ifnc \\dst,\\init\ndaddu \\dst,\\src,\\zero\nparticleStart \\init\n.exitm\n.endif\n"
-        ".macro blez count,exit\n.purgem blez\n"
-        ".macro div.s scale,angle,fov,divide=div.s\n.purgem div.s\n"
-        "\\divide \\scale,\\angle,\\fov\nblez \\count,\\exit\ndaddu \\dst,\\src,\\zero\n"
-        ".endm\n.endm\n.endm\n.endm\n");
-#ifdef VERSION_US_1_1
-__asm__("particleStart $18");
-#else
-__asm__("particleStart $16");
-#endif
 /**
  * Draws the sprites of an explosion.
  * @behavior Shows each sprite for 0.5 s after its start delay, growing with age and fading in the second half.
- * @param group Explosion group.
+ * @param g Explosion group.
  * @param colour Packed 0xBBGGRR colour.
- * @param mat World to clip matrix.
+ * @param matrix World to clip matrix.
  */
-void particleExplosionGfx(void *group, int colour, float *mat)
+void particleExplosionGfx(ExplosionGroup *g, int colour, float *matrix)
 {
-#ifdef VERSION_US_1_1
-    register float *matrix __asm__("$23") = mat;
-#else
-    float *matrix = mat;
-#endif
-    ExplosionGroup *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;
 #ifdef VERSION_US_1_1
@@ -2240,9 +2117,8 @@ void particleExplosionGfx(void *group, int colour, float *mat)
     unsigned int *header = 0;
 #endif
     int count = 0, i;
-    int limit = g->count;
 
-    for (i = 0; i < limit; i++) {
+    for (i = 0; i < g->count; i++) {
         float age = (g->time - g->scale[i]) * 2;
         if (age > 0 && age <= 1) {
             float opacity;
@@ -2286,11 +2162,9 @@ void particleExplosionGfx(void *group, int colour, float *mat)
                 if (++count == 23) {
                     SPRITE_FLUSH(23);
                     count = 0;
-                    limit = g->count;
-                    continue;
+                            continue;
                 }
             }
-            limit = g->count;
         }
     }
     if (count)
@@ -2298,131 +2172,20 @@ void particleExplosionGfx(void *group, int colour, float *mat)
 }
 #undef SPRITE_QUAD
 
-__asm__("particleStart $18");
-/* Keep the EE packet order. RGB and the first X share a register.
-   The next vertex releases the Y register for the DMA count. */
-__asm__(".macro smokePacket\n.macro sll dst,in,bits\n.purgem sll\nsll \\dst,\\in,\\bits\n"
-        ".ifnc \\bits,24\nsmokePacket\n.exitm\n.endif\n"
-        HOLD(sw, tag)
-        "tag\n"
-        HOLD(li, one)
-        "one\n"
-        HOLD(addu, stepTag)
-        HOLD(li, enable)
-        HOLD(sw, prim)
-        HOLD(li, height)
-        ".macro lw rgbA,rgbB\n.purgem lw\n"
-        "lw $5,\\rgbB\nstepTag\nprim\nenable\n"
-        HOLD(addu, stepPrim)
-        "stepPrim\n"
-        HOLD(sw, mask)
-        HOLD(addu, nextTag)
-        HOLD(addu, stepMask)
-        ".macro or rgbaA,rgbaB,rgbaC\n.purgem or\n"
-        "or \\rgbaA,$5,\\rgbaC\nmask\nheight\nstepMask\nnextTag\n"
-        ".macro mfc1 moveXA,moveXB\n.purgem mfc1\n"
-        "mfc1 $5,\\moveXB\n"
-        ".macro sll scaleXA,scaleXB,scaleXC\n.purgem sll\n"
-        "sll $5,$5,\\scaleXC\n"
-        HOLD(addu, stepUnit)
-        "stepUnit\n"
-        ".macro addu biasXA,biasXB,biasXC\n.purgem addu\n"
-        "addu $5,$5,\\biasXC\n"
-        ".macro andi maskXA,maskXB,maskXC\n.purgem andi\n"
-        "andi $5,$5,\\maskXC\n"
-        ".macro or packXA,packXB,packXC\n.purgem or\n"
-        "or $5,$5,\\packXC\n"
-        HOLD(addu, stepZero)
-        "stepZero\n"
-        HOLD(li, count)
-        HOLD(sw, pad)
-        HOLD(li, kickHi)
-        HOLD(addu, stepPad)
-        HOLD(sw, advance)
-        "advance\npad\nkickHi\nstepPad\n"
-        HOLD(l.s, depth)
-        HOLD(ori, kickLo)
-        "kickLo\ndepth\n"
-        HOLD(sw, uv)
-        "uv\n"
-        HOLD(addu, stepUV)
-        "stepUV\n"
-        HOLD(l.s, secondX)
-        "secondX\n"
-        HOLD(sw, blank)
-        "blank\n"
-        HOLD(addu, stepBlank)
-        "stepBlank\n"
-        HOLD(l.s, secondY)
-        ".macro sw xyA,xyB\n.purgem sw\n"
-        HOLD(cvt.w.s, convertX)
-        "convertX\n"
-        ".macro mfc1 readXA,readXB\n.purgem mfc1\n"
-        "mfc1 $4,\\readXB\nsecondY\nsw $5,\\xyB\n"
-        HOLD(addu, stepXY)
-        HOLD(cvt.w.s, convertY)
-        "convertY\n"
-        ".macro mfc1 readYA,readYB\n.purgem mfc1\n"
-        "mfc1 $3,\\readYB\nstepXY\n"
-        HOLD(cvt.w.s, convertZ)
-        "convertZ\n"
-        HOLD(s.s, z)
-        "z\n"
-        HOLD(l.s, nextDepth)
-        HOLD(addu, stepZ)
-        HOLD(sw, xyz)
-        ".macro sll shiftXA,shiftXB,shiftXC\n.purgem sll\n"
-        "sll $4,$4,\\shiftXC\nnextDepth\nstepZ\nxyz\n"
-        HOLD(addu, stepXYZ)
-        ".macro sll shiftYA,shiftYB,shiftYC\n.purgem sll\n"
-        "sll $3,$3,\\shiftYC\nstepXYZ\n"
-        HOLD(sw, hole)
-        ".macro addu offsetXA,offsetXB,offsetXC\n.purgem addu\n"
-        "addu $4,$4,\\offsetXC\nhole\n"
-        HOLD(addu, stepHole)
-        HOLD(sh, length)
-        HOLD(sw, heightUV)
-        ".macro addu offsetYA,offsetYB,offsetYC\n.purgem addu\n"
-        "addu $3,$3,\\offsetYC\nstepHole\n"
-        HOLD(addu, stepHeight)
-        ".macro sll shiftHighA,shiftHighB,shiftHighC\n.purgem sll\n"
-        "sll $3,$3,\\shiftHighC\nheightUV\n"
-        HOLD(sw, empty)
-        ".macro andi lowXA,lowXB,lowXC\n.purgem andi\n"
-        "andi $4,$4,\\lowXC\nstepHeight\n"
-        HOLD(addu, stepEmpty)
-        ".macro or coordsA,coordsB,coordsC\n.purgem or\n"
-        "or $4,$4,$3\nempty\ncount\nstepEmpty\nlength\n"
-        HOLD(sw, moreUV)
-        "moreUV\n"
-        HOLD(li, end)
-        "end\n"
-        HOLD(addu, stepMore)
-        "stepMore\n"
-        HOLD(sw, space)
-        "space\n"
-        HOLD(addu, stepSpace)
-        "stepSpace\n"
-        ".macro sw secondXYA,secondXYB\n.purgem sw\n"
-        "sw $4,\\secondXYB\n"
-        END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 END4 ".endm\n.endm\nsmokePacket");
 /**
  * Draws the puffs of a smoke group.
  * @behavior Starts the puffs 0.1 s apart. Each rises, turns and grows for 1.5 s while fading in and out.
- * @param group Smoke group.
+ * @param g Smoke group.
  * @param colour Packed 0xBBGGRR colour.
  * @param matrix World to clip matrix.
  */
-void particleSmokeGfx(void *group, int colour, float *matrix)
+void particleSmokeGfx(Smoke *g, int colour, float *matrix)
 {
-    float *m = matrix;
-    Smoke *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;
     int i;
-    int limit = g->count;
 
-    for (i = 0; i < limit; i++) {
+    for (i = 0; i < g->count; i++) {
         float age = g->time - i * 0.5f / 5;
         if (age >= 0 && age < 1.5f) {
             float spin = g->angle[i];
@@ -2436,7 +2199,7 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
             screen[0] = g->pos[0];
             screen[1] = g->pos[1] + spin * age * 0.01f;
             screen[2] = g->pos[2];
-            matrixVec3Mul4Aligned(m, screen, clip);
+            matrixVec3Mul4Aligned(matrix, screen, clip);
             if (clip[0] >= -clip[3] && clip[0] <= clip[3] &&
                 clip[1] >= -clip[3] && clip[1] <= clip[3] &&
                 clip[2] >= -clip[3] && clip[2] <= clip[3]) {
@@ -2477,67 +2240,44 @@ void particleSmokeGfx(void *group, int colour, float *matrix)
 #else
                     const int yOffset = 30976;
 #endif
-                    register unsigned int *p __asm__("$2") = memdbAlloc(176);
-                    DmaTagPtr *packet;
-                    register unsigned int format __asm__("$6") = 14;
+                    int qwc = 11;
+                    unsigned int *p = memdbAlloc(qwc * 16);
                     gfxtag->id = 48;
-                    { register unsigned int cmd __asm__("$3") = 0x6c0a8000; *p = cmd; }
-                    packet = gfxtag;
-                    packet->next = p;
+                    *p = 0x6c0a8000;
+                    gfxtag->next = p;
                     p++;
-                    { register DmaTagPtr *next __asm__("$11") = packet + 1; gfxtag = next; }
+                    gfxtag->qwc = qwc;
+                    gfxtag++;
                     *p++ = 0x8001;
-                    PARTICLE_WORD("$3", 0x90ae4000);
+                    *p++ = 0x90ae4000;
                     *p++ = 0xeeeeeeee;
-                    *p++ = format;
-                    { int rgb = colour; PARTICLE_WORD("$16", rgb | (alpha << 24)); }
-                    PARTICLE_WORD("$7", 0x3f800000);
-                    PARTICLE_WORD("$8", 1);
+                    *p++ = 14;
+                    *p++ = colour | (alpha << 24);
+                    *p++ = 0x3f800000;
+                    *p++ = 1;
                     *p++ = 0;
                     *p++ = 0;
                     PARTICLE_VERTEX(a, a);
-                    PARTICLE_WORD("$10", 64 << 20);
-                    { register int count __asm__("$3") = 11; packet->qwc = count; }
+                    *p++ = 64 << 20;
                     PARTICLE_VERTEX(c, b);
                     *p++ = 128 << 4;
                     PARTICLE_VERTEX(b, c);
-                    PARTICLE_WORD("$6", (128 << 4) | (64 << 20));
+                    *p++ = (128 << 4) | (64 << 20);
                     PARTICLE_VERTEX(d, d);
-                    PARTICLE_WORD("$7", 0x140007fc);
-                    PARTICLE_WORD("$5", 0x11000000);
+                    *p++ = 0x140007fc;
+                    *p++ = 0x11000000;
                     *p++ = 0;
                 }
             }
-            limit = g->count;
         }
     }
 }
-__asm__(".purgem smokePacket\n.purgem particleStart");
-
 float sqrtf(float);
 
 /* Write the packet count before advancing the DMA tag. */
-__asm__(".macro tracerCount\n"
-        ".macro addu next,tag,stride\n.purgem addu\n"
-        HOLD(addu, stepMask)
-        HOLD(mul.s, zeroU)
-        HOLD(sw, putFormat)
-        ".macro li count,size\n.purgem li\n"
-        "li \\count,\\size\nstepMask\nzeroU\nputFormat\naddu \\next,\\tag,\\stride\n"
-        END4 ".endm\n.endm\nparticleHeader particleWords,2687369216,tracerCount");
-
 #define TRACER_VERTEX(v, z) *p++ = 2; *p++ = 0; \
     *p++ = ((((int)v[0] << 4) + 27648) & 65535) | ((((int)v[1] << 4) + yOffset) << 16); \
     *p++ = (int)z[2]; *p++ = 5; *p++ = 0
-/* Issue the second width division before branching past sqrtf.
-   Store the near depth in the branch delay slot. */
-__asm__(".macro tracerDepth\n.macro s.s depth,slot\n.purgem s.s\n"
-        ".ifnc \\slot,72($sp)\ns.s \\depth,\\slot\ntracerDepth\n.exitm\n.endif\n"
-        ".macro bc1t valid\n.purgem bc1t\n"
-        ".macro nop\n.purgem nop\n"
-        ".macro div.s width,scale,z,divide=div.s\n.purgem div.s\n"
-        "\\divide \\width,\\scale,\\z\nbc1t \\valid\ns.s \\depth,\\slot\n"
-        ".endm\n.endm\n.endm\n.endm\n.endm\ntracerDepth");
 /**
  * Draws a tracer as a tapered streak.
  * @behavior Projects the start point and a point 1.1 times vec ahead, and sends one packet when both are in view.
@@ -2573,8 +2313,8 @@ void particleTracerGfx(void *group, int colour, float *m)
         float size0, size1;
         float deltax, deltay;
         float z0 = u[2], z1 = v[2];
-        register unsigned int *p __asm__("$2");
-        register unsigned int rgba __asm__("$8");
+        unsigned int *p;
+        unsigned int rgba;
 #ifdef VERSION_EU
         const int yOffset = 30720;
 #else
@@ -2646,59 +2386,22 @@ void particleTracerGfx(void *group, int colour, float *m)
     }
 }
 
-__asm__(".purgem tracerDepth");
-
 #undef TRACER_VERTEX
-__asm__(".purgem particleWords\n.purgem tracerCount");
-__asm__("particleHeader");
-
-/* In the pulse packet the EE issues the descriptor before scaling
-   the texture index and converts depth after loading the next corner.
-   The type reload belongs only to the taken loop branch. */
-__asm__(".macro pulseIndex\n"
-        ".macro sll idx,type,shift\n.purgem sll\n"
-        ".ifnc \\idx,$10\nsll \\idx,\\type,\\shift\npulseIndex\n.exitm\n.endif\n"
-        ".macro addu ptr,base,step\n.purgem addu\n"
-        ".macro li desc,mode\n.purgem li\n"
-        "li \\desc,\\mode\naddu \\ptr,\\base,\\step\nsll \\idx,\\type,\\shift\n"
-        "pulseTexture\n.endm\n.endm\n.endm\n.endm\n"
-        ".macro pulseTexture\n"
-        ".macro addiu tmp,defs,lo\n.purgem addiu\naddiu $5,\\defs,\\lo\n"
-        ".macro addu dst,base,field\n.purgem addu\naddu $5,$5,\\field\n"
-        ".macro addu ptr,src,step\n.purgem addu\naddu \\ptr,\\src,\\step\n"
-        ".macro addu dst2,idx,tmp2\n.purgem addu\naddu \\dst2,\\idx,$5\n"
-        "pulseDepth\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-        ".macro pulseDepth\n"
-        ".macro l.s z,slot\n.purgem l.s\nl.s $f2,\\slot\n"
-        ".macro cvt.w.s out,in\n.purgem cvt.w.s\n"
-        ".macro s.s depth,addr\n.purgem s.s\n"
-        ".macro ori cmd,hi,lo\n.purgem ori\n"
-        ".macro l.s x,xslot\n.purgem l.s\n"
-        "l.s \\x,\\xslot\nori \\cmd,\\hi,\\lo\n"
-        "cvt.w.s \\z,$f2\ns.s \\z,\\addr\n"
-        ".macro addu ptr,base,step\n.purgem addu\n"
-        ".macro l.s y,yslot\n.purgem l.s\n"
-        "l.s \\y,\\yslot\naddu \\ptr,\\base,\\step\n"
-        ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-        ".macro bne lhs,rhs,target\n.purgem bne\nbnel \\lhs,\\rhs,\\target\n.endm\n"
-        "pulseIndex\n");
-
 /**
  * Draws a pulse as a line of rotated sprites.
  * @behavior Places the sprites along dir from the pulse position, using the colour and texture size of its pulsedefs
  * entry.
- * @param group Pulse group.
+ * @param g Pulse group.
  * @param m World to clip matrix.
  */
-void particlePulseGfx(void *group, float *m)
+void particlePulseGfx(Pulse *g, float *m)
 {
-    Pulse *g = group;
     float scale = 60.0f / currentplayer->fov;
-    int type = g->type;
-    int colour = pulsedefs[type].colour;
+    int colour = pulsedefs[g->type].colour;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     int i;
-    for (i = 0; i < g->count; i++, type = g->type) {
+    for (i = 0; i < g->count; i++) {
+        int type = g->type;
         screen[0] = g->pos[0] + g->dir[0] * i / 20;
         screen[1] = g->pos[1] + g->dir[1] * i / 20;
         screen[2] = g->pos[2] + g->dir[2] * i / 20;
@@ -2738,8 +2441,8 @@ void particlePulseGfx(void *group, float *m)
 #else
                 const int yOffset = 30976;
 #endif
-                register unsigned int *p __asm__("$2") = memdbAlloc(176);
-                register unsigned int tag __asm__("$6") = 0x8001;
+                unsigned int *p = memdbAlloc(176);
+                unsigned int tag = 0x8001;
                 gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
@@ -2769,20 +2472,6 @@ void particlePulseGfx(void *group, float *m)
         }
     }
 }
-__asm__(".purgem pulseIndex\n.purgem pulseTexture\n.purgem pulseDepth\n"
-        ".purgem particleWords\nparticleHeader\n");
-
-/* The EE finishes the FOV divide before testing the particle count.
-   The loop index is cleared in the branch delay slot. */
-__asm__(".macro rayStart divide\n"
-        ".macro daddu dst,src,zero\n.purgem daddu\n"
-        ".ifnc \\dst,$18\n"
-        "daddu \\dst,\\src,\\zero\nrayStart div.s\n.exitm\n.endif\n"
-        ".macro blez count,target\n.purgem blez\n"
-        ".macro div.s out,num,den\n.purgem div.s\n"
-        "\\divide \\out,\\num,\\den\nblez \\count,\\target\n"
-        "daddu \\dst,\\src,\\zero\n"
-        ".endm\n.endm\n.endm\n.endm\nrayStart div.s\n");
 /**
  * Draws a beam as a line of randomly rotated sprites.
  * @behavior Places count sprites along vec from the start point, one fortieth of vec apart.
@@ -2793,7 +2482,7 @@ __asm__(".macro rayStart divide\n"
 void particleRayGfx(void *group, int input, float *matrix)
 {
     int colour = input;
-    register float *m __asm__("$22") = matrix;
+    float *m = matrix;
     PGroup *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
     float scale = 60.0f / currentplayer->fov;
@@ -2839,14 +2528,14 @@ void particleRayGfx(void *group, int input, float *matrix)
 #else
                 const int yOffset = 30976;
 #endif
-                register unsigned int *p __asm__("$2") = memdbAlloc(176);
-                register unsigned int tag __asm__("$6") = 0x8001;
+                unsigned int *p = memdbAlloc(176);
+                unsigned int tag = 0x8001;
                 gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
                 { int count = 11; gfxtag->qwc = count; }
-                { register DmaTagPtr *next __asm__("$8") = gfxtag + 1; gfxtag = next; }
+                { DmaTagPtr *next = gfxtag + 1; gfxtag = next; }
                 *p++ = tag;
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
@@ -2871,8 +2560,6 @@ void particleRayGfx(void *group, int input, float *matrix)
     }
 }
 #undef PARTICLE_WORD
-__asm__(".purgem particleHeader\n.purgem particleWords\n.purgem rayStart");
-
 #define TAKE(op, args...) ".macro " #op " " #args "\n.purgem " #op "\n"
 #define PASS(op, name) TAKE(op, name:vararg) #op " \\" #name "\n"
 #define END ".endm\n"
@@ -2881,8 +2568,9 @@ __asm__(".purgem particleHeader\n.purgem particleWords\n.purgem rayStart");
     ".ifnc \\dst," #reg "\n" #op " \\dst,\\rest\n" #name "\n.exitm\n.endif\n"
 #define ARM(name) END END #name "\n"
 
-/* Load the particle table first. Save the loop index reset for the
-   space between the link and frame pointer saves. */
+/* The assembler puts the trail setup in the order of the program: the particle table first, the timing fields on their own
+   bases, both scale constants in loop registers, one copy of the count for the test and the division, and the packet
+   length after the second vertex. */
 __asm__(HOLD(lui, textureBase)
         HOLD(sd, saveInfo)
         HOLD(daddu, clearIndex)
@@ -2899,9 +2587,6 @@ __asm__(HOLD(lui, textureBase)
         PASS(addiu, textureLow)
         "sd \\link,\\linkSlot\nclearIndex\nsaveFrame\n"
         END4 END4 END4);
-
-/* Carry the table index in the argument register. Keep the timing
-   fields on separate bases while selecting the texture. */
 __asm__(TAKE(lw, player,current)
         "lw $6,\\current\n"
         TAKE(lw, type,field)
@@ -2932,9 +2617,6 @@ __asm__(TAKE(lw, player,current)
         TAKE(lw, arg,textureAddress)
         "lw \\arg,12(\\texturePtr)\n"
         END4 END4 END4 END4 END);
-
-/* Keep the two scale constants in loop registers. Finish the angle
-   before branching on fade and copy the signed offset in the slot. */
 __asm__(".macro trailProject divide\n"
         TAKE(li.s, one,unit)
         TAKE(li.s, half,scale)
@@ -2949,15 +2631,10 @@ __asm__(".macro trailProject divide\n"
         "\\divide \\fraction,\\age,$f1\n"
         TAKE(mul.s, product,raw,time)
         "mul.s \\product,\\tmp,\\time\n"
-        HOLD(mov.s, copyOffset)
-        HOLD(bc1f, fadeTrail)
         TAKE(div.s, angle:vararg)
-        "\\divide \\angle\nfadeTrail\ncopyOffset\ntrailPerspective div.s\n"
-        END4 END END END ARM(trailRadians)
+        "\\divide \\angle\ntrailPerspective div.s\n"
+        END4 END ARM(trailRadians)
         END END END);
-
-/* Use the loop constants for perspective and half-height. Load the
-   depth bias before opacity and reuse the texture dimension registers. */
 __asm__(".macro trailPerspective divide\n"
         ".macro trailInv\n"
         TAKE(div.s, dest,num,den)
@@ -3005,8 +2682,6 @@ __asm__(".macro trailPerspective divide\n"
         "sll \\maxU,\\tw,\\shiftU\n"
         END4 END4 END4 END4 END4 END4 END4
         END "trailInv\n" END);
-
-/* Keep a copy of the group count for both the loop test and division. */
 __asm__(TAKE(blez, count,empty)
         "trailPacket\ntrailProject div.s\ndaddu $5,\\count,$0\nblez $5,\\empty\n"
         TAKE(mtc1, countArg,fpCount)
@@ -3016,9 +2691,6 @@ __asm__(TAKE(blez, count,empty)
         TAKE(slt, result,index,limit)
         "daddu $5,\\limit,$0\nslt \\result,\\index,$5\n"
         END4);
-
-/* Keep the tag pointer in the temporary freed by deferring the length
-   until the second vertex. Pair the shifts with the texture stores. */
 __asm__(START(trailPacket, addu, $13)
         HOLD(l.s, firstCoord)
         TAKE(li, length,amount)
@@ -3166,23 +2838,6 @@ __asm__(".purgem trailRadians\n.purgem trailPacket");
 __asm__(".purgem trailProject\n.purgem trailInv\n.purgem trailPerspective");
 void particleRender(int w, int h, unsigned int colour, float *a, float *b, float *c, float *d);
 
-/* The EE assembler schedules the colour load in the fade branch's delay
-   slot, ahead of which the angle division must finish in both renderers. */
-#define PARTICLE_FADE_LOAD "streamLoad div.s\n"
-__asm__(".macro streamLoad divide\n"
-        ".macro lw reg,addr\n"
-        ".purgem lw\n"
-        ".ifnc \\addr,32($17)\n"
-        "lw \\reg,\\addr\nstreamLoad \\divide\n.exitm\n.endif\n"
-        ".macro bc1f target\n"
-        ".purgem bc1f\n"
-        ".macro \\divide dest,num,den\n"
-        ".purgem \\divide\n"
-        "\\divide \\dest,\\num,\\den\n"
-        "bc1f \\target\nlw \\reg,\\addr\n"
-        ".endm\n.endm\n.endm\n.endm\n"
-        PARTICLE_FADE_LOAD);
-
 /**
  * Draws the particles of a burst group.
  * @behavior With flag bit 0x1 draws the stored positions; otherwise computes them from the group age.
@@ -3258,18 +2913,6 @@ void particleBurstGfx(BurstGroup *g, float *m)
     }
 }
 
-/* Both stream fade paths have loaded the vector stride when they join. */
-__asm__(PARTICLE_FADE_LOAD
-        ".set streamStrides,0\n"
-        ".macro streamStride finish\n"
-        ".macro li reg,value\n"
-        ".purgem li\n"
-        ".ifc \\reg,$2\n"
-        ".if \\value == 12\n"
-        ".set streamStrides,streamStrides+1\n"
-        ".if streamStrides == 3\n.ifnb \\finish\n\\finish\n.endif\n.exitm\n.endif\n.endif\n.endif\n"
-        "li \\reg,\\value\nstreamStride \\finish\n.endm\n.endm\n"
-        "streamStride");
 /**
  * Draws the particles of a stream group.
  * @behavior Offsets each stored position by the info velocity and the particle age and draws the live, visible ones.
@@ -3335,153 +2978,25 @@ void particleStreamGfx(StreamGroup *g, float *m)
         }
     }
 }
-__asm__(".purgem streamLoad\n"
-        ".if streamStrides != 3\n.error \"Unexpected stream stride count\"\n.endif");
-
 void sceVu0MulMatrix(float *, float *, float *);
 
-__asm__(".set streamStrides,0\nstreamStride manualSize");
-
-/* Spill UV after loading half. Compare the lifetime before reusing its
-   temporary for the angle and put the colour in the branch delay slot. */
-__asm__(".macro manualSchedule divide\n"
-        START(manualUV, sw, $2)
-        PASS(li.s, halfValue)
-        "sw \\dst,\\rest\n"
-        END ARM(manualUV)
-        START(manualLife, l.s, $f21)
-        "l.s $f0,\\rest\nmov.s \\dst,$f0\n"
-        TAKE(c.lt.s, age,life)
-        "c.lt.s \\age,$f0\n"
-        END "manualSin\n" ARM(manualLife)
-        START(manualColour, daddu, $19)
-        HOLD(bc1f, fadeBranch)
-        TAKE(nop, )
-        TAKE(div.s, rotation:vararg) "\\divide \\rotation\n"
-        "fadeBranch\ndaddu \\dst,\\rest\n"
-        END END END ARM(manualColour)
-        START(manualFade, sub.s, $f21)
-        "sub.s $f0,\\rest\n"
-        TAKE(div.s, alpha,difference,decay)
-        "\\divide \\alpha,$f0,\\decay\n"
-        END ARM(manualFade)
-        END "manualSchedule div.s\n.purgem manualSchedule");
-
-__asm__(".macro manualSize\n"
-        START(manualLength, li, $5)
-        ".macro headerSize\n.purgem headerSize\nli $3,\\rest\n.endm\n"
-        END END "manualLength\n.endm");
-/* The tag length uses the register freed by advancing the chain. */
-__asm__(START(manualHeader, sh, $5)
-        PASS(sw, headerPtr)
-        TAKE(sw, nextTag,tagSlot)
-        "sw \\nextTag,\\tagSlot\nheaderSize\nsh \\nextTag,\\rest\n"
-        END END ARM(manualHeader));
-
-/* Interleave the sine and cosine loads with projection. */
-__asm__(START(manualSin, l.s, $f0)
-        ".ifnc \\rest,0($3)\nl.s \\dst,\\rest\nmanualSin\n.exitm\n.endif\n"
-        TAKE(mtc1, heightArg:vararg)
-        TAKE(cvt.s.w, heightFloat:vararg)
-        PASS(l.s, sineRead)
-        "mtc1 \\heightArg\ncvt.s.w \\heightFloat\nl.s \\dst,\\rest\n"
-        HOLD(mul.s, screenX)
-        HOLD(s.s, storeY)
-        HOLD(mul.s, sineProduct)
-        HOLD(mul.s, cosineProduct)
-        HOLD(l.s, centreY)
-        HOLD(cvt.s.w, convertY)
-        "sineProduct\nstoreY\n" PASS(mul.s, screenY) "cosineProduct\ncentreY\nconvertY\n"
-        HOLD(mul.s, depthScale)
-        "screenX\n" PASS(add.s, projectedY)
-        "depthScale\n"
-        PASS(mul.s, opacityScale)
-        HOLD(mul.s, halfHeight)
-        PASS(s.s, storeScreenY)
-        "halfHeight\nmanualPacket\n"
-        END4 END4 END4 END4 END);
-
-/* Advance the DMA chain before writing the first XYZ. Use the second
-   vertex conversion slots to finish the tag and pack its coordinates. */
-__asm__(START(manualPacket, li, $5)
-        ".ifnc \\rest,9\nli \\dst,\\rest\nmanualPacket\n.exitm\n.endif\n"
-        HOLD(sw, firstUV)
-        HOLD(addu, nextUV)
-        PASS(sw, advanceTag)
-        "firstUV\nnextUV\n"
-        PASS(li, firstXYZ)
-        HOLD(addu, nextXYZ)
-        HOLD(sh, writeLength)
-        HOLD(sw, zeroXYZ)
-        HOLD(addu, nextVertex)
-        "nextXYZ\nzeroXYZ\nli \\dst,\\rest\nwriteLength\nnextVertex\n"
-        HOLD(sll, shiftX)
-        PASS(lw, readHeight)
-        "shiftX\n"
-        HOLD(addu, offsetX)
-        PASS(sll, shiftY)
-        "offsetX\n"
-        HOLD(andi, maskX)
-        PASS(sw, heightUV)
-        PASS(sw, zeroUV)
-        "maskX\n"
-        HOLD(or, packedXY)
-        PASS(addu, nextWord)
-        "packedXY\n"
-        HOLD(li, secondXYZ)
-        PASS(s.s, secondDepth)
-        "secondXYZ\n" PASS(li, thirdXYZ) "manualLast\n"
-        END4 END4 END4 END4 END4 END END);
-
-__asm__(START(manualLast, li, $3)
-        ".ifnc \\rest,5\nli \\dst,\\rest\nmanualLast\n.exitm\n.endif\n"
-        PASS(s.s, lastDepth)
-        PASS(addu, stepLast)
-        "li \\dst,\\rest\n"
-
-        /* Reuse the last XYZ register for the flush command. */
-        TAKE(li, command,cmdValue)
-        "li \\dst,\\cmdValue\n"
-        TAKE(ori, cmdOut,cmdSrc,cmdLo)
-        "ori \\dst,\\dst,\\cmdLo\n"
-        TAKE(li, loops,loopCount)
-        "li $5,\\loopCount\n"
-        PASS(li, descriptor)
-        TAKE(li, mask,maskHi)
-        "li \\command,\\maskHi\n"
-        TAKE(sw, cmdPtr,cmdSlot)
-        "sw \\dst,\\cmdSlot\n"
-        TAKE(ori, maskOut,maskSrc,maskLo)
-        "ori \\command,\\command,\\maskLo\n"
-        TAKE(li, format,code)
-        "li \\dst,\\code\n"
-        TAKE(sw, loopPtr,loopSlot)
-        "sw $5,\\loopSlot\n"
-        HOLD(lui, entryHi)
-        HOLD(addu, advanceHeader)
-        HOLD(addiu, entryLo)
-        HOLD(sw, storeDescriptor)
-        PASS(daddu, resetCount)
-        "advanceHeader\nentryHi\nstoreDescriptor\nentryLo\n"
-        TAKE(sw, maskPtr,maskSlot)
-        "sw \\command,\\maskSlot\n"
-        TAKE(sw, formatPtr,formatSlot)
-        "sw \\dst,\\formatSlot\n"
-        HOLD(sw, writeEntry)
-        HOLD(b, loopAgain)
-        PASS(sw, writeTag)
-        "loopAgain\nwriteEntry\n"
-        END4 END4 END4 END4 END4 END END END);
-
+/* Spill the combined texture size after both loop constants, and store the address of the flush tag in the delay slot of
+   the branch back to the loop. */
+__asm__(".macro manualStore\n.macro sw reg,slot:vararg\n.purgem sw\n"
+        ".ifc \\slot,168($sp)\n"
+        ".macro li.s half,value\n.purgem li.s\nli.s \\half,\\value\nsw \\reg,\\slot\nmanualStore\n.endm\n.exitm\n.endif\n"
+        ".ifc \\reg:\\slot,$5:4($2)\n"
+        ".macro b target\n.purgem b\n"
+        ".macro sw tag,place\n.purgem sw\nsw \\tag,\\place\nb \\target\nsw \\reg,\\slot\n.endm\n.endm\n.exitm\n.endif\n"
+        "sw \\reg,\\slot\nmanualStore\n.endm\n.endm\nmanualStore");
 /**
  * Draws the particles of a manual group.
  * @behavior Projects through the group matrix, fades by the group age and queues the visible sprites in batches of 23.
- * @param group Manual group.
+ * @param g Manual group.
  * @param matrix World to clip matrix.
  */
-void particleManualGfx(void *group, float *matrix)
+void particleManualGfx(ManualGroup *g, float *matrix)
 {
-    ManualGroup *g = group;
     float m[16], screen[4], clip[4], a[4], b[4], c[4], d[4];
     ParticleInfo *info = &particleinfos[g->type];
     float scale = 60.0f / currentplayer->fov;
@@ -3492,28 +3007,24 @@ void particleManualGfx(void *group, float *matrix)
 #else
     unsigned int *header = 0;
 #endif
-    int count = 0, i, limit;
+    int count = 0, i;
 
     dlSelectTextureKick(particletextures[info->texture].tex);
     dlSetDitherMatrix(2);
     sceVu0MulMatrix(m, matrix, g->matrix);
-    limit = g->count;
-    for (i = 0; i < limit; i++) {
+    for (i = 0; i < g->count; i++) {
         float age = g->age;
-        float total;
-        register float saved __asm__("$f21");
-        if (age >= 0 && age < (total = saved = info->lifetime)) {
+        if (age >= 0.0f && age < info->lifetime) {
             float rot = g->spin[i] * age;
             float angle;
             float alpha = 1;
-            float fade;
             unsigned int colour = g->colour[i];
 
             angle = rot * 3.14159265f / 180;
-            if (age < (fade = info->fadeIn))
-                alpha = age / fade;
-            else if (age > saved - info->duration)
-                alpha = (saved - age) / info->duration;
+            if (age < info->fadeIn)
+                alpha = age / info->fadeIn;
+            else if (age > info->lifetime - info->duration)
+                alpha = (info->lifetime - age) / info->duration;
             screen[0] = g->pos[i][0];
             screen[1] = g->pos[i][1];
             screen[2] = g->pos[i][2];
@@ -3530,12 +3041,14 @@ void particleManualGfx(void *group, float *matrix)
                 int w, h, index;
                 unsigned int *p;
                 unsigned int rgba;
+                int qwc = 9;
                 DmaTagPtr *packet;
                 if (!count) {
-                    header = memdbAlloc(32);
+                    int n = 2;
+                    header = memdbAlloc(n * 16);
                     gfxtag->id = 48;
                     gfxtag->next = header;
-                    gfxtag->qwc = 2;
+                    gfxtag->qwc = n;
                     gfxtag++;
                 }
 
@@ -3566,15 +3079,14 @@ void particleManualGfx(void *group, float *matrix)
                 d[1] = screen[1] - y * 0.5f;
                 d[2] = screen[2];
                 rgba = colour | ((int)(alpha * 40) << 24);
-                p = memdbAlloc(144);
+                p = memdbAlloc(qwc * 16);
                 gfxtag->id = 48;
                 *p = rgba;
-                packet = gfxtag;
-                packet->next = p;
+                gfxtag->next = p;
                 p++;
-
-                {DmaTagPtr *next = packet + 1; gfxtag = next;}
-                {register unsigned int unit __asm__("$5") = 0x3f800000; *p++ = unit;}
+                gfxtag->qwc = qwc;
+                gfxtag++;
+                *p++ = 0x3f800000;
                 *p++ = 1;
                 *p++ = 0;
                 *p++ = 0;
@@ -3582,27 +3094,30 @@ void particleManualGfx(void *group, float *matrix)
                 *p++ = height << 20;
                 PARTICLE_XYZ(c, b, 13);
                 *p++ = width << 4;
-                {register int amount __asm__("$5") = 9; packet->qwc = amount;}
                 PARTICLE_VERTEX(b, c);
                 *p++ = (width << 4) | (height << 20);
                 PARTICLE_VERTEX(d, d);
                 if (++count == 23) {
-                    SPRITE_FLUSH(23);
-                    count = 0;
-                    limit = g->count;
-                    continue;
+                        *header++ = 0;
+                        *header++ = 0;
+                        *header++ = 0;
+                        { register unsigned int word __asm__("$3") = 0x6cd08000; *header++ = word; }
+                        { register unsigned int word __asm__("$5") = 0x8017; *header++ = word; }
+                        { register unsigned int word __asm__("$4") = 0x90ae4000; *header++ = word; }
+                        { register unsigned int word __asm__("$2") = 0xeeeeeeee; *header++ = word; }
+                        { register unsigned int word __asm__("$3") = 14; *header++ = word; }
+                        gfxtag->id = 48;
+                        gfxtag->next = vif_entry_pass;
+                        gfxtag->qwc = 1;
+                        gfxtag++;
+                        count = 0;
                 }
             }
-            limit = g->count;
         }
     }
     if (count)
         SPRITE_FLUSH(count);
 }
-__asm__(".purgem streamStride\n.if streamStrides != 3\n.error \"Unexpected manual stride count\"\n.endif");
-__asm__(".purgem manualSize\n.purgem manualLength\n.purgem manualSin");
-__asm__(".purgem manualPacket\n.purgem manualLast");
-__asm__(".purgem manualUV\n.purgem manualLife\n.purgem manualColour\n.purgem manualFade\n.purgem manualHeader");
 #undef START
 #undef ARM
 #undef END
@@ -3705,12 +3220,6 @@ static __inline__ void glassRef(void *addr, int count)
     *(float *)p++ = v[1]; \
     *(float *)p++ = v[2]
 
-PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
-               SLOT(72, 84) SLOT(76, 88) SLOT(80, 92) SLOT(84, 96)
-               SLOT(88, 100) SLOT(92, 104) SLOT(96, 108) SLOT(100, 112)
-               SLOT(104, 116) SLOT(108, 120) SLOT(112, 56) SLOT(116, 124)
-               SLOT(120, 128) SLOT(124, 68) SLOT(128, 132) SLOT(132, 136)
-               SLOT(136, 72));
 /**
  * Draws the shards of a glass group.
  * @behavior For each shard, combines its world matrix with the player view matrix and queues the matrix, texture and
@@ -3721,16 +3230,16 @@ PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
 void particleGlassGfx(void *group, float *m)
 {
     GlassGroup *g = group;
-    float (*matrices)[16] = g->matrix;
-    register GlassGroup *xyz __asm__("$16") = g->child;
+    GlassGroup *xyz = g->child;
     GlassGroup *st = xyz->child;
-    register GlassGroup *meta __asm__("$12") = st->child;
+    GlassGroup *meta = st->child;
+    float (*matrices)[16] = g->matrix;
     GlassQuads *points = (void *)xyz->matrix;
     GlassQuads *textures = (void *)st->matrix;
-    register GlassData *data __asm__("$23") = (GlassData *)meta->matrix;
+    GlassData *data = (GlassData *)meta->matrix;
     int i;
     for (i = 0; i < data->count; i++) {
-        register float *matrix __asm__("$16") = memdbAlloc(64);
+        float *matrix = memdbAlloc(64);
         unsigned int *p;
         sceVu0MulMatrix(matrix, currentplayer->view, matrices[i]);
         p = memdbAlloc(144);
@@ -3769,11 +3278,7 @@ void particleGlassGfx(void *group, float *m)
         glassRef(startucode[data->program], 1);
     }
 }
-END_PARTICLE_SLOTS;
 #undef GLASS_VERTEX
-#undef SLOT
-#undef PARTICLE_SLOTS
-#undef END_PARTICLE_SLOTS
 #ifndef VERSION_US_1_1
 /**
  * Tests whether a group may be drawn for the current player.
@@ -3794,14 +3299,9 @@ int particleGroupIsVisible(ParticleList *g, int viewmask) {
     return 0;
 }
 #endif
-#undef PARTICLE_FADE_LOAD
 void sceVu0MulMatrix(float *out, float *left, float *right);
 int dlSetZB(int mode);
 void dlSetBlend(int mode);
-void particleManualGfx(void *, float *);
-void particleGlassGfx(void *, float *);
-void particlePulseGfx(void *, float *);
-void particleRayGfx(void *, int, float *);
 
 /* dlSetBlend mode of the first particle draw pass, and the live group limits of the spark and smoke pools. */
 #ifdef VERSION_US_1_1
@@ -3841,7 +3341,7 @@ void particleGfx(void)
         case 2:
             dlSelectTextureKick(smoketexnum);
             dlSetDitherMatrix(2);
-            particleSmokeGfx(g, 0x2f2f2f, matrix);
+            particleSmokeGfx((Smoke *)g, 0x2f2f2f, matrix);
             break;
         case 6:
             if (particleinfos[g->index].blend == PARTICLE_BLEND)
@@ -3853,7 +3353,7 @@ void particleGfx(void)
             break;
         case 11:
             if (particleinfos[g->index].blend == PARTICLE_BLEND)
-                particleManualGfx(g, matrix);
+                particleManualGfx((ManualGroup *)g, matrix);
             break;
         case 5:
             if (particleinfos[g->index].blend == PARTICLE_BLEND)
@@ -3884,28 +3384,28 @@ void particleGfx(void)
         case 0:
             dlSelectTextureKick(sparktexnum);
             dlSetDitherMatrix(2);
-            particleSparkGroupGfx(g, 0xffffff, -0.03f, 0.075f, matrix);
+            particleSparkGroupGfx((Spark *)g, 0xffffff, -0.03f, 0.075f, matrix);
             break;
         case 15:
             dlSelectTextureKick(gunsparktexnum);
             dlSetDitherMatrix(2);
-            particleGunSparkGroupGfx(g, 0xffffff, -0.06f, 0.075f, matrix);
+            particleGunSparkGroupGfx((Spark *)g, 0xffffff, -0.06f, 0.075f, matrix);
             break;
         case 1:
             dlSelectTextureKick(spritesparktexnum);
             dlSetDitherMatrix(0);
-            particleSpriteSparkGroupGfx(g, pulsedefs[g->data.pulse.type].colour, matrix);
+            particleSpriteSparkGroupGfx((SpriteSpark *)g, pulsedefs[g->data.pulse.type].colour, matrix);
             break;
         case 12:
             dlSelectTextureKick(explosiontexnum);
             dlSetDitherMatrix(0);
-            particleExplosionGfx(g, explosiondefs[g->data.explosion.kind].colour, matrix);
+            particleExplosionGfx((ExplosionGroup *)g, explosiondefs[g->data.explosion.kind].colour, matrix);
             break;
         case 14:
             if (g->age > 0 || !(g->viewmask & (g->viewmask - 1))) {
                 dlSelectTextureKick(particletextures[pulsedefs[g->data.pulse.type].texture].tex);
                 dlSetDitherMatrix(0);
-                particlePulseGfx(g, matrix);
+                particlePulseGfx((Pulse *)g, matrix);
             }
             break;
         case 13:
@@ -3930,7 +3430,7 @@ void particleGfx(void)
             break;
         case 11:
             if (particleinfos[g->index].blend == PARTICLE_ADD)
-                particleManualGfx(g, matrix);
+                particleManualGfx((ManualGroup *)g, matrix);
             break;
         case 5:
             if (particleinfos[g->index].blend == PARTICLE_ADD)
