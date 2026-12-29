@@ -2466,8 +2466,10 @@ int countBots(int team) {
  */
 int selectableTeam(int team) {
     int i;
+    int same;
     int count;
     int unavail;
+
     if (mpg.selectedMode == 4) {
         return team == 1;
     }
@@ -2477,21 +2479,24 @@ int selectableTeam(int team) {
     if (!mpg.allowedteams[team - 1]) {
         return 0;
     }
+    /* The game counts the members of the team too, and never reads that count. */
+    same = 0;
     count = 0;
     unavail = 0;
-    {
-    register int t __asm__("$10") = team;
     for (i = 0; i < 10; i++) {
         if (chrsel[i].active && chrsel[i].chr >= 0 && mpg.allowedteams[chrsel[i].team]) {
-            if (chrsel[i].team + 1 != t) {
+            if (chrsel[i].team + 1 == team) {
+                same++;
+            } else {
                 count++;
             }
         }
     }
-    }
     for (i = 0; i < frontmpg_numplayers; i++) {
         if (playerteams[i] >= 0) {
-            if (playerteams[i] + 1 != team) {
+            if (playerteams[i] + 1 == team) {
+                same++;
+            } else {
                 count++;
             }
         } else {
@@ -2503,6 +2508,7 @@ int selectableTeam(int team) {
     }
     return 1;
 }
+
 /**
  * Detects that the team choice is forced, so the menu can skip it.
  *
