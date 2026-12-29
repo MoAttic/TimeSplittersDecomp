@@ -936,7 +936,6 @@ PGroup *particleNewManual(void *owner, int index, float *pos)
             "particleSlots sw\nparticleSlots lw")
 #define END_PARTICLE_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem particleSlots")
 
-PARTICLE_SLOTS(SLOT(32, 36) SLOT(36, 32));
 /**
  * Creates a burst of textured particles flying from one point.
  * @behavior Takes a type 4 slot and gives each particle the info velocity plus a random variation. The count and
@@ -998,7 +997,6 @@ BurstGroup *particleNewBurst(int in_owner, int in_type, float *pos, int in_flag,
     } while (i < g->count);
     return g;
 }
-END_PARTICLE_SLOTS;
 /**
  * Creates a continuous emitter such as a fountain.
  * @behavior Takes a type 5 slot with no particles. particleStreamTick fills its ring of 100 particles over time.
@@ -1433,7 +1431,6 @@ __asm__(".purgem glassFirst\n.purgem glassLast");
 #undef GLASS_RANDOM
 
 #define PARTICLE_JITTER() (newrnd() * 2.3283064e-10f - 0.5f)
-PARTICLE_SLOTS(SLOT(4, 8) SLOT(8, 12) SLOT(12, 4));
 /**
  * Emits new trail particles for one frame.
  * @behavior Frees the group when its rate is 0 and no particle is left alive. Otherwise appends one particle, or as
@@ -1466,7 +1463,6 @@ void particleTrailTick(TrailGroup *g)
         g->count++;
     }
 }
-END_PARTICLE_SLOTS;
 /**
  * Does nothing for a manual group.
  * @behavior The owner of a manual group moves its particles itself.
@@ -1515,7 +1511,6 @@ void particleBurstTick(BurstGroup *g) {
 #define PARTICLE_FPS 60.0f
 #endif
 
-PARTICLE_SLOTS(SLOT(0, 8) SLOT(4, 0) SLOT(8, 4));
 /**
  * Emits and moves the particles of a stream group.
  * @behavior Frees the group when its rate is 0 and the newest particle has expired. Otherwise writes new particles into
@@ -1561,12 +1556,10 @@ void particleStreamTick(StreamGroup *g)
         ((ParticleArrays *)g->pos)->point[j][2] += g->velocity[j][2] * dt;
     }
 }
-END_PARTICLE_SLOTS;
 #undef PARTICLE_JITTER
 void matrixTransRotZXY(float *matrix, float x, float y, float z, float rx, float ry, float rz);
 
 #ifdef VERSION_US_1_1
-PARTICLE_SLOTS(SLOT(4, 12) SLOT(8, 16) SLOT(12, 20) SLOT(16, 4) SLOT(20, 8));
 #endif
 #ifdef VERSION_EU
 #define GLASS_DRAG 0.96f
@@ -1635,7 +1628,6 @@ void particleGlassTick(GlassGroup *g)
     }
 }
 #ifdef VERSION_US_1_1
-END_PARTICLE_SLOTS;
 #endif
 #undef GLASS_DRAG
 
@@ -3828,12 +3820,6 @@ static __inline__ void glassRef(void *addr, int count)
     *(float *)p++ = v[1]; \
     *(float *)p++ = v[2]
 
-PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
-               SLOT(72, 84) SLOT(76, 88) SLOT(80, 92) SLOT(84, 96)
-               SLOT(88, 100) SLOT(92, 104) SLOT(96, 108) SLOT(100, 112)
-               SLOT(104, 116) SLOT(108, 120) SLOT(112, 56) SLOT(116, 124)
-               SLOT(120, 128) SLOT(124, 68) SLOT(128, 132) SLOT(132, 136)
-               SLOT(136, 72));
 /**
  * Draws the shards of a glass group.
  * @behavior For each shard, combines its world matrix with the player view matrix and queues the matrix, texture and
@@ -3844,16 +3830,16 @@ PARTICLE_SLOTS(SLOT(56, 60) SLOT(60, 64) SLOT(64, 76) SLOT(68, 80)
 void particleGlassGfx(void *group, float *m)
 {
     GlassGroup *g = group;
-    float (*matrices)[16] = g->matrix;
-    register GlassGroup *xyz __asm__("$16") = g->child;
+    GlassGroup *xyz = g->child;
     GlassGroup *st = xyz->child;
-    register GlassGroup *meta __asm__("$12") = st->child;
+    GlassGroup *meta = st->child;
+    float (*matrices)[16] = g->matrix;
     GlassQuads *points = (void *)xyz->matrix;
     GlassQuads *textures = (void *)st->matrix;
-    register GlassData *data __asm__("$23") = (GlassData *)meta->matrix;
+    GlassData *data = (GlassData *)meta->matrix;
     int i;
     for (i = 0; i < data->count; i++) {
-        register float *matrix __asm__("$16") = memdbAlloc(64);
+        float *matrix = memdbAlloc(64);
         unsigned int *p;
         sceVu0MulMatrix(matrix, currentplayer->view, matrices[i]);
         p = memdbAlloc(144);
@@ -3892,7 +3878,6 @@ void particleGlassGfx(void *group, float *m)
         glassRef(startucode[data->program], 1);
     }
 }
-END_PARTICLE_SLOTS;
 #undef GLASS_VERTEX
 #undef SLOT
 #undef PARTICLE_SLOTS
