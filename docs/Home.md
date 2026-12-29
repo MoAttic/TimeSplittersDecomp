@@ -218,6 +218,10 @@
 - player
   - [player](src/player/player.md): 1 type, 27 functions
 - prop
+  - [.unpin_us_2_0_0_q547091904_prop](src/prop/.unpin_us_2_0_0_q547091904_prop.md): 0 types, 5 functions
+  - [.unpin_us_2_0_0_q581263105_prop](src/prop/.unpin_us_2_0_0_q581263105_prop.md): 0 types, 5 functions
+  - [.unpin_us_2_0_0_q709438002_prop](src/prop/.unpin_us_2_0_0_q709438002_prop.md): 0 types, 5 functions
+  - [.unpin_us_2_0_0_q907171455_prop](src/prop/.unpin_us_2_0_0_q907171455_prop.md): 0 types, 5 functions
   - [car](src/prop/car.md): 0 types, 7 functions
   - [prop](src/prop/prop.md): 0 types, 117 functions
   - [special](src/prop/special.md): 0 types, 58 functions
