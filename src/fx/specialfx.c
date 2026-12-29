@@ -725,7 +725,7 @@ void matrixVec3Mul4Aligned(float *matrix, float *pos, float *clip);
 void particleRender(int w, int h, unsigned int col, float *a, float *b, float *c, float *d);
 float sqrtf(float x);
 
-void specialfxBlastRadius(const float *position, float time, float start, float duration, float height);
+void specialfxBlastRadius(float time, const float *position, float start, float duration, float height);
 
 /**
  * Converts an angle to a sine table index.
@@ -747,35 +747,10 @@ static inline int fxAngle(float radians)
 
 /* Keep the group base in the multiply scratch register. The EE interleaves
    its address loads and the blend argument with the callee saves. */
-__asm__(".macro lui hi,base\n.purgem lui\n"
-    ".macro mult out,idx,stride\n.purgem mult\n"
-    "mult \\out,\\idx,\\stride\n"
-    ".macro sd saved,slot\n.purgem sd\nsd \\saved,\\slot\n"
-    "lui \\stride,\\base\n"
-    ".macro addiu ptr,tmp,low\n.purgem addiu\n"
-    ".macro sd link,addr\n.purgem sd\nsd \\link,\\addr\n"
-    "addiu \\ptr,\\stride,\\low\n"
-    ".macro li arg,mode\n.purgem li\n"
-    ".macro sd reg,offset\n.purgem sd\nsd \\reg,\\offset\nli \\arg,\\mode\n"
-    ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
-
 /* The blast passes address time and position from the same group base.
    GCC folds the position offset into both relocations. */
-__asm__(".macro bne lhs,rhs,to\n.purgem bne\nbne \\lhs,\\rhs,\\to\n"
-    ".macro lui hi,base\n.purgem lui\nlui \\hi,%hi(fxgroups)\n"
-    ".macro addiu ptr,tmp,low\n.purgem addiu\naddiu \\ptr,\\tmp,%lo(fxgroups)\n"
-    ".macro addu time,group,offset\n.purgem addu\naddiu \\time,\\group,\\offset+12\n"
-    ".macro li.s f,value\n.purgem li.s\nli.s \\f,\\value\n"
-    ".macro li.s g,constant\n.purgem li.s\nli.s \\g,\\constant\naddiu \\group,\\group,12\n"
-    ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
-
 /* The EE puts the second angle divide before the sqrt branch.
    The argument move occupies the branch delay slot. */
-__asm__(".macro mov.s fd,fs\n.purgem mov.s\n"
-    ".macro bc1t target\n.purgem bc1t\n"
-    ".macro div.s dst,num,den\n.purgem div.s\n"
-    "1: div.s \\dst,\\num,\\den\n"
-    "bc1t \\target\nmov.s \\fd,\\fs\n.endm\n.endm\n.endm\n");
 /**
  * Draws the time splitter radius effect.
  *
@@ -825,21 +800,14 @@ void specialfxTimeSplitterRadiusGfx(int idx)
                 top, bottom, top, bottom, u, 0);
         }
     }
-    specialfxBlastRadius(fxgroups[idx].pos, fxgroups[idx].time, 0.7f, 1.5f, 0.05f);
-    specialfxBlastRadius(fxgroups[idx].pos, fxgroups[idx].time, 1, 1.5f, 0.05f);
-    specialfxBlastRadius(fxgroups[idx].pos, fxgroups[idx].time, 1.4f, 1.9f, 0.05f);
+    specialfxBlastRadius(fxgroups[idx].time, fxgroups[idx].pos, 0.7f, 1.5f, 0.05f);
+    specialfxBlastRadius(fxgroups[idx].time, fxgroups[idx].pos, 1, 1.5f, 0.05f);
+    specialfxBlastRadius(fxgroups[idx].time, fxgroups[idx].pos, 1.4f, 1.9f, 0.05f);
     dlSetBlend(blend);
     dlSetZB(zb);
 }
 
 /* The EE schedules the perspective divide before the sqrt NaN branch. */
-__asm__(".macro c.eq.s fs,ft\n.purgem c.eq.s\n"
-    ".macro nop\n.purgem nop\n.endm\n"
-    ".macro bc1t target\n.purgem bc1t\n"
-    ".macro div.s dst,num,den\n.purgem div.s\n"
-    "1: div.s \\dst,\\num,\\den\n"
-    ".set push\n.set arch=r5900\nc.eq.s \\fs,\\ft\n.set pop\n"
-    "bc1t \\target\nnop\n.endm\n.endm\n.endm\n");
 /**
  * Draws the time splitter hand effect.
  *
@@ -928,7 +896,7 @@ void specialfxTimeSplitterHandsGfx(int idx)
  * @param duration Seconds the ring lasts. MUST be above 0.
  * @param height Offset above position.
  */
-void specialfxBlastRadius(const float *position, float time, float start, float duration, float height) {
+void specialfxBlastRadius(float time, const float *position, float start, float duration, float height) {
     if (time >= start && time < start + duration) {
         float points[4][4];
         float progress = (time - start) / duration;
@@ -1053,7 +1021,6 @@ void spawnfxTick(void)
                 int blend;
 #ifdef VERSION_US_1_1
                 t = (spawngroups[i].time - out) / in;
-                __asm__("" : : "f"(t), "r"(spawngroups[i].type < 5));
                 blend = -1;
                 if (spawngroups[i].type < 5)
                     alpha = (float)(t * 97 + 30.0);
