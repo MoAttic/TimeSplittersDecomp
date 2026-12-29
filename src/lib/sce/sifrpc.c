@@ -236,11 +236,11 @@ struct rpc_client {
 	int sema; /**< semaphore of a blocking call, -1 when not blocking. */
 	int mode; /**< not used by this file. */
 	unsigned int command; /**< zeroed by sceSifBindRpc. */
-	void *buffer; /**< argument buffer on the server side. */
-	void *cb_buffer; /**< cancel buffer on the server side. */
-	void (*end)(void *); /**< completion callback, may be null. */
-	void *arg; /**< argument of end. */
-	void *server; /**< server data address on the peer, 0 if not found. */
+	unsigned int buffer; /**< argument buffer on the server side. */
+	unsigned int cb_buffer; /**< cancel buffer on the server side. */
+	unsigned int end; /**< completion callback, may be null. */
+	unsigned int arg; /**< argument of end. */
+	unsigned int server; /**< server data address on the peer, 0 if not found. */
 };
 
 /**
@@ -251,9 +251,9 @@ struct end_packet {
 	struct packet packet; /**< common packet start. */
 	struct rpc_client *client; /**< client being completed. */
 	unsigned int command; /**< request being answered: 0x80000009, 0x8000000a or 0x8000000c. */
-	void *server; /**< bind only: server data address. */
-	void *buffer; /**< bind only: server argument buffer. */
-	void *cb_buffer; /**< bind only: server cancel buffer. */
+	unsigned int server; /**< bind only: server data address. */
+	unsigned int buffer; /**< bind only: server argument buffer. */
+	unsigned int cb_buffer; /**< bind only: server cancel buffer. */
 };
 
 /**
@@ -275,7 +275,7 @@ void _request_end(struct end_packet *reply, struct packet_pool *pool)
 	case 0x8000000a:
 		target = reply->client;
 		if (target->end)
-			target->end(target->arg);
+			((void (*)(void *))target->end)((void *)target->arg);
 		break;
 	case 0x80000009:
 		target = reply->client;
@@ -516,7 +516,7 @@ struct call {
 	int recv; /**< caller result buffer. */
 	int recv_size; /**< result bytes wanted. */
 	int mode; /**< nonzero: caller wants a completion command. */
-	void *server; /**< server data address on the serving side. */
+	unsigned int server; /**< server data address on the serving side. */
 };
 
 /**
@@ -530,7 +530,7 @@ struct call {
  */
 void _request_call(struct call *call, struct packet_pool *pool)
 {
-	struct request *server = call->server;
+	struct request *server = (struct request *)call->server;
 	struct queue *queue = server->queue;
 
 	if (!queue->head) {
@@ -583,30 +583,24 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 {
 	struct call *call = (struct call *)_sceRpcGetPacket(&_data_table);
 	struct rpc_sema sema;
-	int skip;
-	register int id __asm__("$3");
-	void *argument;
+	volatile struct rpc_client *shared = client; /* _request_end reads the handle from interrupt context. */
+	int id;
 
 	if (!call)
 		return -1;
-	argument = arg;
-	skip = mode & 2;
 	id = call->packet.id;
-	client->arg = argument;
-	client->packet = &call->packet;
-	__asm__ volatile("" ::: "memory");
-	client->id = id;
-	client->end = end;
-	__asm__ volatile("" : "+r"(skip) : : "memory");
+	shared->arg = (unsigned int)arg;
+	shared->packet = call;
+	shared->id = id;
+	client->end = (unsigned int)end;
 	call->number = number;
 	call->size = size;
 	call->recv = (int)recv;
 	call->recv_size = recv_size;
 	call->packet.client = (int)call;
-	__asm__ volatile("" ::: "memory");
-	call->client = (int)client;
 	call->server = client->server;
-	if (!skip) {
+	call->client = (int)client;
+	if (!(mode & 2)) {
 		if (size > 0)
 			sceSifWriteBackDCache(send, size);
 		if (recv_size > 0 && send != recv)
@@ -618,7 +612,7 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 		else
 			call->mode = 1;
 		client->sema = -1;
-		if (!sceSifSendCmd(0x8000000a, call, 64, send, client->buffer, size))
+		if (!sceSifSendCmd(0x8000000a, call, 64, send, (void *)client->buffer, size))
 			return -2;
 	} else {
 		sema.max = 1;
@@ -627,12 +621,7 @@ int sceSifCallRpc(struct rpc_client *client, int number, int mode, void *send, i
 		if (client->sema < 0)
 			return -3;
 		call->mode = 1;
-		/* Load the destination after setting the packet and payload arguments. */
-		__asm__ volatile(".macro lw dst,addr\n.purgem lw\n"
-			".macro daddu a,b,c\n.purgem daddu\ndaddu \\a,\\b,\\c\n"
-			".macro daddu d,e,f\n.purgem daddu\ndaddu \\d,\\e,\\f\n"
-			"lw \\dst,\\addr\n.endm\n.endm\n.endm" ::: "memory");
-		if (!sceSifSendCmd(0x8000000a, call, 64, send, client->buffer, size))
+		if (!sceSifSendCmd(0x8000000a, call, 64, send, (void *)client->buffer, size))
 			return -2;
 		WaitSema(client->sema);
 		DeleteSema(client->sema);
