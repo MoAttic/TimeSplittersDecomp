@@ -369,8 +369,6 @@ Bullet *bgBulletGetClosest(ObInst *inst, float *pos, float *strength)
             owner->explosionColour = 0xffffffff;
         }
     }
-    /* Keep the full colour sentinel load after the division branch. */
-    __asm__ volatile ("1:");
     if (owner->explosionColour != 0xffffffff && (!bullet || *strength < light))
 #endif
     {

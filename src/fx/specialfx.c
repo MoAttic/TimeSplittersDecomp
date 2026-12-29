@@ -1155,21 +1155,12 @@ void specialfxPlanetSpawnTick(int idx) {
 #ifndef VERSION_US_1_1
     float t = updateframesf * SPAWN_TICK;
 #endif
-    register SpecialFxProp *p __asm__("$3") = fxgroups[idx].props[0];
-    if (p) {
-        float phase = fxgroups[idx].time / 1.7f;
-        float *data;
-        double pi;
-        double scale;
-        double half;
-        float radius;
-        /* Load the sine constants after the divide, before the conversion call. */
-        __asm__("li.d %0,3.141592653589793\n\tli.d %1,325.949310302734375\n\tli.d %2,0.5\n\tli.s %3,1.10000002384185791016"
-                : "=r"(pi), "=r"(scale), "=r"(half), "=f"(radius) : "f"(phase) : "memory");
-        data = (float *)p->door;
-        data[11] = g_SinTable[(int)((phase * pi + pi) * scale + half) & 2047] * 2.2f + 2.9f;
-        data[13] = g_SinTable[(int)((fxgroups[idx].time / 1.7f) * pi * scale + half) & 2047] * radius;
-        data[14] = g_SinTable[(int)((fxgroups[idx].time + -0.2f) * pi * scale + half) & 2047] * radius;
+    if (fxgroups[idx].props[0]) {
+        float *data = (float *)fxgroups[idx].props[0]->door;
+
+        data[11] = g_SinTable[(int)((fxgroups[idx].time / 1.7f * 3.141592653589793 + 3.141592653589793) * 325.94931f + 0.5) & 2047] * 2.2f + 2.9f;
+        data[13] = g_SinTable[(int)(fxgroups[idx].time / 1.7f * 3.141592653589793 * 325.94931f + 0.5) & 2047] * 1.1f;
+        data[14] = g_SinTable[(int)((fxgroups[idx].time + -0.2f) * 3.141592653589793 * 325.94931f + 0.5) & 2047] * 1.1f;
         if (fxgroups[idx].time < 0.0f)
             data[11] = 0.0f;
         if (fxgroups[idx].time > 1.7f) {
@@ -1521,28 +1512,14 @@ int bgRoomBBIntersectionNumRooms(float bounds[2][3]);
 SpawnFxGroup *specialfxNewSpawn(int type, float *pos, int colour, SpawnChr *chr, SpecialFxProp *prop)
 {
     SpawnFxGroup *result = 0;
-#ifdef VERSION_US_1_1
-    int slot = -1, i;
+    int slot = -1;
+    int i = 0;
     float bounds[2][3];
 
     for (i = 0; i < 14; i++) {
         if (slot < 0 && spawngroups[i].type == -1)
             slot = i;
     }
-#else
-    int slot;
-    int i;
-    float bounds[2][3];
-    int j;
-    slot = -1;
-    __asm__("daddu %0,%1,$0" : "=r"(i) : "r"(result));
-    j = 0;
-    do {
-        if (slot < 0 && spawngroups[j].type == -1)
-            slot = i;
-        j++;
-    } while (++i < 14);
-#endif
 #ifdef VERSION_US_1_1
     if (slot < 0) return 0;
     {

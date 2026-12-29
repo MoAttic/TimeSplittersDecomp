@@ -502,34 +502,29 @@ void hudBaseGfx(void) {
  * @param h Height in pixels.
  * @param amount Fill fraction, 0 to 1. Not clamped.
  */
-void hudAmountBarGfx(int x, int in_y, int w, int h, float amount) {
-    int py = in_y;
-    int y;
-    u32 col;
-    register int low __asm__("$2");
-    register float scaled __asm__("$f0") = amount * 128.0f;
-    float width = amount * w;
-    float one = 1.0f;
-    int v = (int)scaled;
+void hudAmountBarGfx(int x, int y, int w, int h, float amount) {
+    int v;
     int split;
+    u32 col;
 
-    /* The EE sets its floating-point condition here but does not clamp the bar. */
-    __asm__("c.olt.s %1,%2" : "+f"(width) : "f"(one), "f"(amount));
-    __asm__("" : "+f"(width) : "r"(v));
-    {
-        register int pixels __asm__("$2") = (int)width;
-        split = x + pixels;
+    v = amount * 128.0f;
+    split = x + (int)(amount * w);
+    /* The game clamps the amount only after its last use, so a value above 1 still draws too wide a bar. */
+    if (amount > 1.0f) {
+        amount = 1.0f;
     }
-    y = py;
-    low = v <= 40;
-    if (!low || (tickframenum & 16)) {
-        col = ((u32)(128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x60;
+    if (amount < 0.0f) {
+        amount = 0.0f;
+    }
+    if (v > 40 || (tickframenum & 16)) {
+        col = ((128 - v) << 24) | ((((v >> 1) + 64) & 255) << 16) | 0x60;
     } else {
         col = 0x64646460;
     }
     dlFillRectangle(x, y, split - 1, y + h - 1, col);
     dlFillRectangle(split, y, x + w - 1, y + h - 1, 64);
 }
+
 /**
  * Draws a title box with a value string centred in its body.
  * @behavior Calls drawTitleBox, then draws the value with textOutline in font 3. Restores the font

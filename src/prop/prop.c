@@ -1252,11 +1252,7 @@ void propCalculateFloors(Prop *p, int animated) {
         floor->count = source->count;
         floor->flags = source->flags;
         for (j = 0; j < floor->count; j++) {
-            unsigned int offset;
-            unsigned int destX;
-            offset = j * 12;
-            __asm__("addiu %0,%1,8" : "=&r" (destX) : "r" (floor), "r" (floor));
-            *(float *)(offset + (char *)destX) = source->vertices[j][0];
+            floor->vertices[j][0] = source->vertices[j][0];
             floor->vertices[j][1] = source->vertices[j][1];
             floor->vertices[j][2] = source->vertices[j][2];
             if (animated) {
@@ -1266,7 +1262,6 @@ void propCalculateFloors(Prop *p, int animated) {
         }
     }
 }
-
 
 /* Character props keep their own record where doors keep a door, and two matrices in the bytes after the id. */
 #define PROP_CHR_DATA(p) ((CnChr *)(p)->door)
@@ -6478,7 +6473,6 @@ void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                     level = 0.9f;
                 }
                 health = PD_F(p, 520) / 5.0f;
-                __asm__ volatile ("");
                 if (curgameparms[19] == 0 && health < 0.04f) {
                     health = 0.04f;
                 }
