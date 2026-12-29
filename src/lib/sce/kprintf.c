@@ -1,12 +1,6 @@
 #include "../../../include/kprintf.h"
 #include "../../../include/ps2regs.h"
 #include "include/syscall.h"
-real_bits fptodp(float value);
-real_bits __fixunsdfdi(real_bits a);
-real_bits dpsub(real_bits a, real_bits b);
-real_bits dpdiv(real_bits a, real_bits b);
-real_bits dpmul(real_bits a, real_bits b);
-int dpcmp(real_bits a, real_bits b);
 void kputs(const char *line);
 
 char linebuf[128] __attribute__((section(".bss"))) = {0};
@@ -30,18 +24,6 @@ int kputchar(int c)
 	return c;
 }
 
-
-/* Restore the return address after forming the newline address.
- * The two saved pointers remain available until the terminator move. */
-__asm__(".macro ld link,slot\n.purgem ld\n"
-	".macro addu dst,index,base\n.purgem addu\n"
-	"addu \\dst,\\index,\\base\nld \\link,\\slot\n"
-	".macro ld first,one\n.purgem ld\n"
-	".macro ld second,two\n.purgem ld\n"
-	".macro daddu out,end,z\n.purgem daddu\n"
-	"daddu \\out,\\end,\\z\nld \\first,\\one\nld \\second,\\two\n"
-	".endm\n.endm\n.endm\n.endm\n.endm");
-
 /**
  * Buffers console output by line and hands each line to the DECI2 console.
  * @behavior Appends c to linebuf. A newline is stored with a terminator, the
@@ -51,45 +33,21 @@ __asm__(".macro ld link,slot\n.purgem ld\n"
  *   completes it.
  * @hazard Shares linebuf and lineCount with no locking. It is not reentrant.
  * @param c character to append; only the low 8 bits are stored
- * @note Inline assembly remains: plain C did not reproduce the order of the
- *   address halves and of the terminator stores.
  */
 void deci2Putchar(int c)
 {
-	int index;
-	char *buffer;
-	unsigned int high;
-
-	__asm__("lui %0,%%hi(linebuf)" : "=r"(high));
 	if (lineCount >= 126) {
-		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
 		lineCount = 0;
-		buffer[127] = 0;
-		kputs(buffer);
+		linebuf[127] = 0;
+		kputs(linebuf);
 	}
-	index = lineCount;
 	if (c == '\n') {
-		char *base;
-		register char *end __asm__("$3");
-		register int offset __asm__("$2");
-
-		offset = *(volatile int *)&lineCount;
-		__asm__ volatile("lui %0,%%hi(linebuf)" : "=r"(base) : "r"(offset));
-		__asm__("addiu %0,%0,%%lo(linebuf)" : "+r"(base));
-		__asm__("" : "+r"(base), "+r"(offset));
+		linebuf[lineCount] = c;
+		linebuf[lineCount + 1] = 0;
 		lineCount = 0;
-		end = (char *)(offset + (unsigned int)base);
-		__asm__("" : "+r"(end));
-		*end = c;
-		buffer = end;
-		__asm__("" : "+r"(buffer));
-		buffer[1] = 0;
-		kputs(base);
+		kputs(linebuf);
 	} else {
-		__asm__ volatile("addiu %0,%1,%%lo(linebuf)" : "=r"(buffer) : "r"(high));
-		__asm__("" : "+r"(buffer), "+r"(index));
-		*(char *)(index + (unsigned int)buffer) = c;
-		lineCount = index + 1;
+		linebuf[lineCount++] = c;
 	}
 }
 
@@ -185,15 +143,15 @@ double itof(long long input)
 	return sign | ((unsigned long long)exponent << 52) | input;
 }
 
-
-/* Pair the initial zero with the input save and pass it after saving
-   the two format registers. */
-__asm__(".macro daddu zero,a,b\n.purgem daddu\n"
-	".macro sd reg,slot\n.purgem sd\nsd \\reg,\\slot\ndaddu \\zero,\\a,\\b\n"
-	".macro daddu input,arg,z\n.purgem daddu\ndaddu \\input,\\arg,\\z\n"
-	".macro daddu dst,src,nil\n.purgem daddu\n"
-	".macro jal call\n.purgem jal\ndaddu \\dst,\\src,\\nil\njal \\call\n"
-	".endm\n.endm\n.endm\n.endm\n.endm");
+/* The US 2.0 program keeps the mantissa format with the strings of tty.c. */
+#ifndef VERSION_US_2_0
+/** Format of the scaled mantissa digits. */
+const char mantissa[] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
+#endif
+/** Format of a zero or positive decimal exponent. */
+const char positivePower[] __attribute__((section(".rodata"), aligned(8))) = "e+%d";
+/** Format of a negative decimal exponent. */
+const char negativePower[] __attribute__((section(".rodata"), aligned(8))) = "e%d";
 
 /**
  * Prints a nonzero double in decimal scientific notation.
@@ -206,97 +164,35 @@ __asm__(".macro daddu zero,a,b\n.purgem daddu\n"
  * @note Zero never reaches the lower limit and would loop forever. Callers
  *   MUST NOT pass zero.
  * @param value IEEE 754 double bit pattern to print
- * @note Inline assembly remains: the program loads the constants by name and
- *   keeps the address halves in registers that plain C did not reproduce.
  */
-void printfloat(real_bits value)
+void printfloat(double value)
 {
-	register int exponent __asm__("$17") = 0;
-	real_bits ten = 0;
-	real_bits limit;
-	real_bits scale;
-	unsigned int formatPage;
-	unsigned int expPage;
-	const char *format;
-	__asm__("" : "+r"(ten));
+	int exponent = 0;
+	int digits;
 
-	limit = ten;
-	__asm__("" : "+r"(limit));
-	if (dpcmp(value, limit) < 0) {
-		value = dpsub(ten, value);
+	if (value < 0.0) {
+		value = 0.0 - value;
 		_putchar('-');
 	}
-	__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(tenth)\n\tld %0,%%lo(tenth)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-	if (dpcmp(value, limit) < 0) {
-		ten = 0x4024000000000000ULL;
-		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
-		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(smallScale)\n\tld %0,%%lo(smallScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
-		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
-		for (;;) {
-			__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(lowerLimit)\n\tld %0,%%lo(lowerLimit)($1)\n\t.set pop" : "=r"(limit) : : "$1");
-			if (dpcmp(value, limit) >= 0)
-				break;
-			value = dpmul(value, ten);
+	if (value < 0.1) {
+		while (value < 0.1) {
+			value *= 10.0;
 			exponent--;
 		}
-	} else {
-		int compare;
-		limit = 0x3ff0000000000000ULL;
-		__asm__("" : "+r"(limit));
-		ten = 0x4024000000000000ULL;
-		__asm__("lui %0,%%hi(mantissa)" : "=r"(formatPage));
-		compare = dpcmp(value, limit);
-		__asm__ volatile(".set push\n\t.set noat\n\tlui $1,%%hi(largeScale)\n\tld %0,%%lo(largeScale)($1)\n\t.set pop" : "=r"(scale) : : "$1");
-		__asm__("lui %0,%%hi(negativePower)" : "=r"(expPage));
-		/* Enter through the scale comparison on the first pass. */
-		__asm__ volatile(".macro daddu arg,value,z\n.purgem daddu\nb 1f\n"
-			".macro dli reg,bits\n.purgem dli\n1: dli \\reg,\\bits\n.endm\n.endm");
-		if (compare >= 0) do {
-			value = dpdiv(value, ten);
+	} else if (value >= 1.0) {
+		while (value >= 1.0) {
+			value /= 10.0;
 			exponent++;
-		} while (dpcmp(value, 0x3ff0000000000000ULL) >= 0);
-		__asm__("" : "+r"(value));
+		}
 	}
-	{
-		int digits = ftoi(__fixunsdfdi(dpmul(value, scale)));
-		__asm__("addiu %0,%1,%%lo(mantissa)" : "=r"(format) : "r"(formatPage));
-		kprintf(format, digits);
-	}
-	__asm__("addiu %0,%1,%%lo(negativePower)" : "=r"(format) : "r"(expPage));
-	/* Pass the exponent before restoring the caller's registers. */
-	__asm__ volatile(".macro lui reg,hi\n.purgem lui\n"
-		".macro daddu dst,src,z\n.purgem daddu\ndaddu \\dst,\\src,\\z\nlui \\reg,\\hi\n"
-		".macro ld link,slot\n.purgem ld\nld \\link,\\slot\n"
-		".macro ld saved,where\n.purgem ld\n"
-		".macro addiu out,base,lo\n.purgem addiu\naddiu \\out,\\base,\\lo\nld \\saved,\\where\n"
-		".endm\n.endm\n.endm\n.endm\n.endm");
-	if (exponent >= 0) {
-		__asm__("" : "+r"(exponent));
+	digits = ftoi((unsigned long long)(value * 1000000.0));
+	kprintf(mantissa, digits);
+	if (exponent >= 0)
 		kprintf(positivePower, exponent);
-	} else {
-		__asm__ volatile("" ::: "memory");
-		kprintf(format, exponent);
-	}
+	else
+		kprintf(negativePower, exponent);
 }
 
-/* printfloat loads these by name. The US 2.0 program keeps the mantissa
- * format with the strings of tty.c. */
-#ifndef VERSION_US_2_0
-/** Format of the scaled mantissa digits. */
-const char mantissa[] __attribute__((section(".rodata"), aligned(8))) = "0.%d";
-#endif
-/** Format of a zero or positive decimal exponent. */
-const char positivePower[] __attribute__((section(".rodata"), aligned(8))) = "e+%d";
-/** Format of a negative decimal exponent. */
-const char negativePower[] __attribute__((section(".rodata"), aligned(8))) = "e%d";
-/** Bit pattern of 0.1, the limit below which a value counts as small. */
-const real_bits tenth __attribute__((section(".rodata"))) = 0x3fb999999999999aULL;
-/** Bit pattern of 1000000.0, the digit scale of a small value. */
-const real_bits smallScale __attribute__((section(".rodata"))) = 0x412e848000000000ULL;
-/** Bit pattern of 0.1, the end of the upward scaling loop. */
-const real_bits lowerLimit __attribute__((section(".rodata"))) = 0x3fb999999999999aULL;
-/** Bit pattern of 1000000.0, the digit scale of a large value. */
-const real_bits largeScale __attribute__((section(".rodata"))) = 0x412e848000000000ULL;
 /** Zero doubleword between the constants and the conversion table of _printf. */
 const real_bits tableSpacing __attribute__((section(".rodata"))) = 0;
 
@@ -519,7 +415,7 @@ floating:
 			if (!value)
 				putZero('0');
 			else
-				printfloat(fptodp(value));
+				printfloat(value);
 			goto advance;
 string:
 			str = NEXT(char *);
