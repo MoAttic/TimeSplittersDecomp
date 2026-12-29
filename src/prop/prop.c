@@ -1310,6 +1310,7 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     }
     {
         int total = count;
+        /* Fakematch: numWalls holds the factor before the product. It only steers the register choice. */
         numWalls = 4;
         numWalls = total * numWalls;
         {
@@ -1377,8 +1378,7 @@ splitParts:
             case 512:
                 goto usePart;
             case 4:
-                /* This two step form and that of numWalls above only steer the register choice. The original wording is
-                 * not known. */
+                /* Fakematch: include holds the index before the test. It only steers the register choice. */
                 include = i;
                 include = partIndex == include;
                 break;
