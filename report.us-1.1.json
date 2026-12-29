@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8565,
+    "fuzzy_match_percent": 97.8573,
     "total_code": "956756",
-    "matched_code": "834900",
-    "complete_code": "302844",
-    "matched_code_percent": 87.2636,
-    "complete_code_percent": 31.6532,
+    "matched_code": "835436",
+    "complete_code": "303700",
+    "matched_code_percent": 87.3197,
+    "complete_code_percent": 31.7427,
     "total_data": "764504",
-    "matched_data": "431999",
-    "complete_data": "431999",
-    "matched_data_percent": 56.5071,
-    "complete_data_percent": 56.5071,
+    "matched_data": "432063",
+    "complete_data": "432063",
+    "matched_data_percent": 56.5155,
+    "complete_data_percent": 56.5155,
     "total_functions": 2618,
-    "matched_functions": 2467,
-    "matched_functions_percent": 94.2322,
+    "matched_functions": 2468,
+    "matched_functions_percent": 94.2704,
     "total_units": 284,
-    "complete_units": 225
+    "complete_units": 226
   },
   "units": [
     {
@@ -24462,22 +24462,22 @@
     {
       "name": "lib/sce/sdr_main.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.0654,
+        "fuzzy_match_percent": 100.0,
         "total_code": "856",
-        "matched_code": "320",
-        "complete_code": "0",
-        "matched_code_percent": 37.3832,
-        "complete_code_percent": 0.0,
+        "matched_code": "856",
+        "complete_code": "856",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "64",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "64",
+        "complete_data": "64",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 4,
-        "matched_functions": 3,
-        "matched_functions_percent": 75.0,
+        "matched_functions": 4,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -24507,14 +24507,14 @@
         {
           "name": "sceSdRemote",
           "size": "528",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2989776"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -29462,22 +29462,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.5928,
+        "fuzzy_match_percent": 99.599,
         "total_code": "128676",
-        "matched_code": "103196",
-        "complete_code": "78020",
-        "matched_code_percent": 80.1983,
-        "complete_code_percent": 60.6329,
+        "matched_code": "103732",
+        "complete_code": "78876",
+        "matched_code_percent": 80.6149,
+        "complete_code_percent": 61.2981,
         "total_data": "11257",
-        "matched_data": "7741",
-        "complete_data": "7741",
-        "matched_data_percent": 68.7661,
-        "complete_data_percent": 68.7661,
+        "matched_data": "7805",
+        "complete_data": "7805",
+        "matched_data_percent": 69.3346,
+        "complete_data_percent": 69.3346,
         "total_functions": 642,
-        "matched_functions": 557,
-        "matched_functions_percent": 86.7601,
+        "matched_functions": 558,
+        "matched_functions_percent": 86.9159,
         "total_units": 152,
-        "complete_units": 125
+        "complete_units": 126
       }
     }
   ]
