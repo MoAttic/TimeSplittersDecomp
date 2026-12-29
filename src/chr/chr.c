@@ -1729,9 +1729,8 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
     "boundsSlots \\op\n.exitm\n.endif\n"
 __asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
         ".macro boundsSlots op\n.macro \\op reg,addr\n.purgem \\op\n"
-        BOUNDS_SLOT(532, 536) BOUNDS_SLOT(536, 540) BOUNDS_SLOT(540, 544) BOUNDS_SLOT(544, 532)
-        BOUNDS_SLOT(548, 552) BOUNDS_SLOT(552, 560) BOUNDS_SLOT(556, 548)
-        BOUNDS_SLOT(560, 564) BOUNDS_SLOT(564, 568) BOUNDS_SLOT(568, 556)
+        BOUNDS_SLOT(552, 564) BOUNDS_SLOT(556, 552) BOUNDS_SLOT(560, 556)
+        BOUNDS_SLOT(564, 572) BOUNDS_SLOT(568, 560) BOUNDS_SLOT(572, 568)
         "\\op \\reg,\\addr\nboundsSlots \\op\n.endm\n.endm\nboundsSlots sw\nboundsSlots lw");
 #undef BOUNDS_SLOT
 /**

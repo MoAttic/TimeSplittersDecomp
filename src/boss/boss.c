@@ -998,20 +998,14 @@ void gsMain(void) {
         }
 #ifdef VERSION_US_1_1
         li6 = 13;
-        {
-            register int mode __asm__("$4") = 131;
-            register int step __asm__("$5") = 14;
-            *(volatile unsigned int *)EE_TIMER1_MODE = mode;
-            ucodecycles = (long)*(volatile int *)EE_TIMER1_COUNT * 0x112492;
-            li6 = step;
-            if (cpudone) {
-                /* Keep the timer mode live through the cycle calculation. */
-                __asm__("" : : "r"(mode));
-                li6 = 15;
-                SignalSema(bufffree_sid);
-            }
-            li6 = 16;
+        *(volatile unsigned int *)EE_TIMER1_MODE = 131;
+        ucodecycles = (long)*(volatile int *)EE_TIMER1_COUNT * 0x112492;
+        li6 = 14;
+        if (cpudone) {
+            li6 = 15;
+            SignalSema(bufffree_sid);
         }
+        li6 = 16;
 #else
         *(volatile unsigned int *)EE_TIMER1_MODE = 131;
         ucodecycles = (long)*(volatile int *)EE_TIMER1_COUNT * 0x112492;

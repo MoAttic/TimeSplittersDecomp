@@ -1329,7 +1329,6 @@ void updatePos(Enemy *e) {
                 vx = v.x * v.x;
                 vy = v.y * v.y;
                 vz = v.z * v.z;
-                __asm__("" : : "f"(inv), "f"(vx + vy + vz));
                 scale = inv * sqrtf(vx + vy + vz);
                 if (scale < 0.001f) scale = 0;
                 e->pos[0] += d[0] * scale;

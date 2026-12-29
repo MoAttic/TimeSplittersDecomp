@@ -5493,7 +5493,7 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
         STAT_VALUE(text);
     } else {
         float ratio, miles, seconds;
-        register float hours __asm__("$f1");
+        float hours;
         int percent, count, award;
         STAT_LABEL(289, shotsLabel);
         STAT_VALUE(vafmt(countFmt, stats->shots));
@@ -5527,7 +5527,6 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
         seconds = stats->frames * STATS_FRAME;
         hours = seconds / 3600.0f;
         /* Keep seconds live while converting to hours before the speed test. */
-        __asm__("" : "+f"(hours) : "f"(seconds));
         if (seconds > 0.0f) {
 #ifdef VERSION_US_1_1
             text = vafmt(speedFmt, miles / hours);

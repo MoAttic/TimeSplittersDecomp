@@ -1003,10 +1003,8 @@ int hudRadarGfx(void)
     float rx, ry, cx, cy;
 
     count = 0;
-    __asm__("" : "+f"(heading) : "r"(lvnumplayers), "r"(numactivechars));
     {
-        register float angle __asm__("$f23") = heading;
-        __asm__("" : "+f"(angle), "=r"(out));
+        float angle = heading;
         heading = angle;
     }
     out = (int *)pairs;
