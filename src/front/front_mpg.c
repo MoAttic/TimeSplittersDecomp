@@ -5920,8 +5920,6 @@ void signonplrPageTick(PageInfo *page) {
         state[front->activePlayer] = 2;
         return;
     case 2:
-        /* Keep the state base in the same register across menu calls. */
-        __asm__("" : : "r"(state));
         if (tofocus[front->activePlayer]) {
             page->cur = tofocus[front->activePlayer];
             tofocus[front->activePlayer] = 0;
@@ -5933,11 +5931,7 @@ void signonplrPageTick(PageInfo *page) {
             mpg.playerFlags[front->activePlayer] |= 2;
             if ((u32)(page->cur - 1) < (u32)signonCount()) mpg.playerFlags[front->activePlayer] |= 8;
         }
-        if (signonsave || signonload || signondelete || signonmessage) {
-            menu = &signonplr_menu;
-            break;
-        }
-        {
+        if (!(signonsave || signonload || signondelete || signonmessage)) {
             int sound;
             if (joyNewBut(front->activePlayer) & 16) {
                 joyClearButs(front->activePlayer, 0xffff);
@@ -6002,30 +5996,29 @@ play:
                     break;
                 }
             }
-            menu = &signonplr_menu;
-            break;
         }
+        menu = &signonplr_menu;
+        break;
     case 3:
         stringeditStart(front->activePlayer, plrnewname[front->activePlayer], 30, 1, 174, 0, 0);
         state[front->activePlayer] = 4;
         break;
     case 4:
-        menu = 0;
-        if (signondelete || signonsave || signonload || signonmessage) break;
-        stringeditTick(front->activePlayer, page);
-        if (textbox[8]) {
-            int id = signonNew((const char *)plrnewname[front->activePlayer]);
-            signonSet(front->activePlayer, id);
-            signonsave = front->activePlayer + 1;
-            state[front->activePlayer] = 2;
-        } else if (textbox[9]) {
-            state[front->activePlayer] = 2;
-            page->cur = 2000;
+        if (!(signondelete || signonsave || signonload || signonmessage)) {
+            stringeditTick(front->activePlayer, page);
+            if (textbox[8]) {
+                int id = signonNew((const char *)plrnewname[front->activePlayer]);
+                signonSet(front->activePlayer, id);
+                signonsave = front->activePlayer + 1;
+                state[front->activePlayer] = 2;
+            } else if (textbox[9]) {
+                state[front->activePlayer] = 2;
+                page->cur = 2000;
+            }
         }
         menu = 0;
         break;
     case 5:
-        __asm__("" : : "r"(state));
         page->cur = 0;
         for (i = 0; i < signonCount(); i++) {
             if (signonids[i] == signonGet(front->activePlayer)) lastfocus[front->activePlayer] = i + 1;
