@@ -156,22 +156,16 @@ SpecialFxProp *specialPropNew(int id, float x, float y, float z, float angle, in
         return 0
 #define FX_START(n, id) FX_GROUP.particles[n] = particleNewManual(&FX_GROUP.particles[n], id, zero)
 #define FX_MATRIX(n, y, w, h) \
-    do { \
-        FxManual *p = FX_PART(n); \
-        float *m = p->matrix; \
+    { \
+        float *m = FX_PART(n)->matrix; \
         sceVu0UnitMatrix(m); \
-        { \
-            m[12] = FX_GROUP.pos[0]; \
-            m[13] = y; \
-            { \
-                register float pz __asm__("$f1") = FX_GROUP.pos[2]; \
-                m[14] = pz; \
-            } \
-            m[0] = w; \
-            m[5] = h; \
-            m[10] = w; \
-        } \
-    } while (0)
+        m[12] = FX_GROUP.pos[0]; \
+        m[13] = y; \
+        m[14] = FX_GROUP.pos[2]; \
+        m[0] = w; \
+        m[5] = h; \
+        m[10] = w; \
+    }
 #define FX_TRANSFORM(y, w, h) { \
     float px = FX_GROUP.pos[0]; \
     m[12] = px; \
@@ -289,9 +283,9 @@ void *specialfxCreate(int type, const float *pos, const float *dir, const float 
                                   16777215.0f);
                 }
 #ifdef VERSION_US_1_1
-                FX_MATRIX(0, FX_GROUP.pos[1] + 1 - 0.1f, 12.999999f, 6.9999995f);
+                FX_MATRIX(0, FX_GROUP.pos[1] + 1 - 0.1f, 12.999999f, 6.9999995f)
 #else
-                FX_MATRIX(0, FX_GROUP.pos[1] + 1 - 0.1f, 13, 7);
+                FX_MATRIX(0, FX_GROUP.pos[1] + 1 - 0.1f, 13, 7)
 #endif
             }
         }
