@@ -768,75 +768,9 @@ double sqrt(double value);
 float acosf(float value);
 
 /**
- * Turns a vehicle away from a hit.
- * @behavior Compares the hit direction with the body forward vector and adds damage times a
- *   factor between -1 and 1 times turnScale to the hit turn.
- * @param p Vehicle prop that was hit.
- * @param direction Direction of the hit.
- * @param damage Amount of damage dealt.
- * @param pi Pi value of the calling handler; each handler keeps its own constant.
- * @param turnScale Turn added per unit of damage.
- * @note The asm statement and the $4 pin hold the original code generation: they keep the address
- *   of the forward vector in a saved register and clear turn after the three angles.
- * @hazard A zero direction divides by zero.
- */
-static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
-        float damage, float pi, float turnScale) {
-    float matrix[4][4];
-    VehicleVector unit;
-    VehicleVector forward = {1.0f, 0.0f, 0.0f};
-    VehicleVector *forwardVector = &forward;
-    float halfTurn = 180.0f;
-    float turn = 0.0f;
-    float length, angle, forwardX, dotX, dotY, dotZ;
-    float x, y, z;
-    float forwardY;
-    float forwardZ;
-    float rotX, rotY, rotZ;
-    register CarObject *vehicle __asm__("$4") = p;
-    CarData *data = (CarData *)p->door;
-
-    rotX = data->rotation[0] * pi / halfTurn;
-    rotY = data->rotation[1] * pi / halfTurn;
-    rotZ = data->rotation[2] * pi / halfTurn;
-    __asm__("" : "+f"(turn), "+r"(forwardVector) : "f"(rotX), "f"(rotY), "f"(rotZ), "r"(vehicle));
-    matrixRotZXY(matrix, rotX, rotY, rotZ);
-    matrixVecMulAligned(matrix, forwardVector);
-    length = sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
-    x = direction[0] / length;
-    y = direction[1] / length;
-    z = direction[2] / length;
-    forwardX = forward.x;
-    forwardY = forward.y;
-    forwardZ = forward.z;
-    unit.x = x;
-    unit.y = y;
-    unit.z = z;
-    dotX = forwardX * x;
-    dotY = forwardY * y;
-    dotZ = forwardZ * z;
-    angle = acosf(dotX + dotY + dotZ) * halfTurn / pi;
-    if (angle < turn) {
-        angle += 360.0f;
-    }
-    if (angle < 90.0f) {
-        turn = -((90.0f - angle) / 90.0f);
-    }
-    if (angle >= 90.0f && angle < halfTurn) {
-        turn = (angle - 90.0f) / 90.0f;
-    }
-    if (angle >= 180.0f && angle < 270.0f) {
-        turn = (90.0f - (angle - 180.0f)) / 90.0f;
-    }
-    if (angle >= 270.0f) {
-        turn = -((angle - 270.0f) / 90.0f);
-    }
-    data->turn += damage * turn * turnScale;
-}
-
-/**
  * Handles damage to a taxi.
- * @behavior Calls vehicleDamage with a turn scale of 13.
+ * @behavior Compares the hit direction with the body forward vector and adds damage times a
+ *   factor between -1 and 1 times 13 to the hit turn.
  * @param p Taxi prop that was hit.
  * @param source Ignored.
  * @param hit Ignored.
@@ -844,15 +778,42 @@ static __inline__ void vehicleDamage(CarObject *p, const float direction[3],
  * @param flags Ignored.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
+ * @hazard A zero direction divides by zero.
  */
 void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
-    vehicleDamage(p, direction, damage, 3.1415927f, 13.0f);
+    float matrix[4][4];
+    float unit[3];
+    float forward[3] = {1.0f, 0.0f, 0.0f};
+    float turn = 0.0f;
+    float length, angle;
+    CarData *data = (CarData *)p->door;
+
+    matrixRotZXY(matrix, data->rotation[0] * 3.1415927f / 180.0f, data->rotation[1] * 3.1415927f / 180.0f,
+        data->rotation[2] * 3.1415927f / 180.0f);
+    matrixVecMulAligned(matrix, forward);
+    length = sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
+    unit[0] = direction[0] / length;
+    unit[1] = direction[1] / length;
+    unit[2] = direction[2] / length;
+    angle = acosf(forward[0] * unit[0] + forward[1] * unit[1] + forward[2] * unit[2]) * 180.0f / 3.1415927f;
+    if (angle < 0.0f)
+        angle += 360.0f;
+    if (angle < 90.0f)
+        turn = -((90.0f - angle) / 90.0f);
+    if (angle >= 90.0f && angle < 180.0f)
+        turn = (angle - 90.0f) / 90.0f;
+    if (angle >= 180.0f && angle < 270.0f)
+        turn = (90.0f - (angle - 180.0f)) / 90.0f;
+    if (angle >= 270.0f)
+        turn = -((angle - 270.0f) / 90.0f);
+    data->turn += damage * turn * 13.0f;
 }
 
 /**
  * Handles damage to a helicopter.
- * @behavior Calls vehicleDamage with a turn scale of 20.
+ * @behavior Compares the hit direction with the body forward vector and adds damage times a
+ *   factor between -1 and 1 times 20 to the hit turn.
  * @param p Helicopter prop that was hit.
  * @param source Ignored.
  * @param hit Ignored.
@@ -860,8 +821,34 @@ void taxiDamage(CarObject *p, int source, int hit, int effect, int flags,
  * @param flags Ignored.
  * @param direction Direction of the hit.
  * @param damage Amount of damage dealt.
+ * @hazard A zero direction divides by zero.
  */
 void copterDamage(CarObject *p, int source, int hit, int effect, int flags,
         const float direction[3], float damage) {
-    vehicleDamage(p, direction, damage, 3.1415927f, 20.0f);
+    float matrix[4][4];
+    float unit[3];
+    float forward[3] = {1.0f, 0.0f, 0.0f};
+    float turn = 0.0f;
+    float length, angle;
+    CarData *data = (CarData *)p->door;
+
+    matrixRotZXY(matrix, data->rotation[0] * 3.1415927f / 180.0f, data->rotation[1] * 3.1415927f / 180.0f,
+        data->rotation[2] * 3.1415927f / 180.0f);
+    matrixVecMulAligned(matrix, forward);
+    length = sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
+    unit[0] = direction[0] / length;
+    unit[1] = direction[1] / length;
+    unit[2] = direction[2] / length;
+    angle = acosf(forward[0] * unit[0] + forward[1] * unit[1] + forward[2] * unit[2]) * 180.0f / 3.1415927f;
+    if (angle < 0.0f)
+        angle += 360.0f;
+    if (angle < 90.0f)
+        turn = -((90.0f - angle) / 90.0f);
+    if (angle >= 90.0f && angle < 180.0f)
+        turn = (angle - 90.0f) / 90.0f;
+    if (angle >= 180.0f && angle < 270.0f)
+        turn = (90.0f - (angle - 180.0f)) / 90.0f;
+    if (angle >= 270.0f)
+        turn = -((angle - 270.0f) / 90.0f);
+    data->turn += damage * turn * 20.0f;
 }
