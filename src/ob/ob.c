@@ -1696,17 +1696,22 @@ void partPrecalcVifData(ObModel *ob, int part, int buffer)
 void dlPushDmaTag(ObDmaTag *tags);
 void dlPopDmaTag(void);
 
-#define OB_REF(addr, size) { \
-    void *pointer = (addr); \
-    int qwc = (size); \
-    gfxtag->id = 0x30; \
-    gfxtag->next = pointer; \
-    gfxtag->qwc = qwc; \
-    gfxtag++; \
+/**
+ * Append one DMA tag that sends data by reference.
+ *
+ * @param data Quadword aligned data.
+ * @param qwc Size in quadwords.
+ */
+static __inline__ void obPushRef(void *data, int qwc)
+{
+    gfxtag->id = 0x30;
+    gfxtag->next = data;
+    gfxtag->qwc = qwc;
+    gfxtag++;
 }
 #define OB_STREAM(addr, size) { \
-    OB_REF(commands, 1); \
-    OB_REF(addr, size); \
+    obPushRef(commands, 1); \
+    { void *stream = (addr); obPushRef(stream, size); } \
     commands += 4; \
 }
 #define OB_DMA_LIST(tags, normalFormat, stride, bind) { \
@@ -1737,15 +1742,14 @@ void dlPopDmaTag(void);
             int index = textures[chunk->texture].offset; \
             if (index < 0) \
                 index = 0; \
-            OB_REF(((EmImage *)thistexbuf->texs)[index].commands, 8); \
+            obPushRef(((EmImage *)thistexbuf->texs)[index].commands, 8); \
         } \
         { \
             int (*program)[8] = startucode; \
             if (!bind && chunk->format == 3 && !doclip) { \
-                OB_REF(program[5], 1); \
+                obPushRef(program[5], 1); \
             } else { \
-                if (bind) __asm__ volatile("" : "+m"(gfxtag)); \
-                OB_REF(startucode[chunk->format], 1); \
+                obPushRef(startucode[chunk->format], 1); \
             } \
         } \
     } \
@@ -1789,7 +1793,6 @@ void partPrecalcDmaData(ObModel *ob, int part, int buffer)
 }
 #undef OB_DMA_LIST
 #undef OB_STREAM
-#undef OB_REF
 
 void partPrecalcVifData(ObModel *ob, int part, int buffer);
 void partPrecalcDmaData(ObModel *ob, int part, int buffer);
