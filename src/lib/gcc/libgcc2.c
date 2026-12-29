@@ -156,13 +156,6 @@ static const unsigned char __clz_tab[256] = {
 		(sl) = x; \
 	} while (0)
 
-#ifdef OBJECT_6
-/* Marks $2 dead after the quotient correction, which lets the compiler fill the delay slot of the branch before it. */
-#define END_CORRECTION() __asm__("" : : : "$2")
-#else
-#define END_CORRECTION()
-#endif
-
 /**
  * Divide two unsigned 64 bit integers.
  * @behavior Long division in 16 bit digits after normalizing the divisor by its leading zero
@@ -259,7 +252,6 @@ static inline wide __udivmoddi4(wide n, wide d, wide *rp)
 					q0--;
 					sub_ddmmss(m1, m0, m1, m0, d1, d0);
 				}
-				END_CORRECTION();
 				q1 = 0;
 				if (rp != 0) {
 					sub_ddmmss(n1, n0, n1, n0, m1, m0);
@@ -398,8 +390,7 @@ long long __moddi3(long long u, long long v)
 {
 	int c = 0;
 	double_word uu, vv;
-	/* Only w[0] is used; the array gives the frame its retail size. */
-	wide w[5];
+	wide w;
 
 	uu.value = u;
 	vv.value = v;
@@ -407,10 +398,10 @@ long long __moddi3(long long u, long long v)
 		c = ~c, uu.value = __negdi2(uu.value);
 	if (vv.part.high < 0)
 		vv.value = __negdi2(vv.value);
-	(void)__udivmoddi4(uu.value, vv.value, w);
+	(void)__udivmoddi4(uu.value, vv.value, &w);
 	if (c)
-		w[0] = __negdi2(w[0]);
-	return w[0];
+		w = __negdi2(w);
+	return w;
 }
 #endif
 
@@ -424,9 +415,6 @@ long long __moddi3(long long u, long long v)
  */
 wide __udivdi3(wide n, wide d)
 {
-	/* Never used; it gives the frame its retail size. */
-	wide reserved[2];
-
 	return __udivmoddi4(n, d, (wide *)0);
 }
 #endif
@@ -441,11 +429,10 @@ wide __udivdi3(wide n, wide d)
  */
 wide __umoddi3(wide u, wide v)
 {
-	/* Only w[0] is used; the array gives the frame its retail size. */
-	wide w[5];
+	wide w;
 
-	(void)__udivmoddi4(u, v, w);
-	return w[0];
+	(void)__udivmoddi4(u, v, &w);
+	return w;
 }
 #endif
 

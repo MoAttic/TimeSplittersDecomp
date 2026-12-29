@@ -43,8 +43,6 @@ double floor(double x)
 {
 	int i0, i1, j0;
 	unsigned int i, j;
-	/* The stack frame of the original holds two words that no statement uses. */
-	int unused[2];
 
 	EXTRACT_WORDS(i0, i1, x);
 	j0 = ((i0 >> 20) & 0x7ff) - 0x3ff;

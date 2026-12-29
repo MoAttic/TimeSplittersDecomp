@@ -65,7 +65,6 @@ void dlSetClipTag(int id);
             "ringSlots sw\nringSlots lw")
 #define END_RING_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem ringSlots")
 
-RING_SLOTS(SLOT(632, 636) SLOT(636, 640) SLOT(640, 632));
 
 /**
  * Ages and draws the active blast rings around the first player.
@@ -173,7 +172,6 @@ void blastringGfx(void)
 		dlSetClipTag(1);
 	}
 }
-END_RING_SLOTS;
 #undef SLOT
 #undef RING_SLOTS
 #undef END_RING_SLOTS

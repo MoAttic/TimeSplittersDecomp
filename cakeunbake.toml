@@ -29,6 +29,7 @@ units = [
     "lib/sce/kprintf.c",
     "lib/sce/libdma.c",
     "lib/sce/libpad.c",
+    "lib/sce/libvu0.c",
     "lib/sce/sifcmd.c",
     "lib/sce/sifrpc.c",
 ]

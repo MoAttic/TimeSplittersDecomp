@@ -490,7 +490,6 @@ typedef union {
 /**
  * Gives the weight of the last mantissa bit of a double.
  * @behavior MUST return a denormal when the unit is below the normal range.
- * @note The unused volatile array keeps the 16 byte stack frame of the original code.
  * @param value finite double; only its exponent is used.
  * @return one unit in the last place of value.
  */
@@ -498,18 +497,17 @@ double _ulp(double value)
 {
 	int exponent;
 	double_words x, result;
-	volatile double frame[1]; /* Preserve the original stack frame. */
 
 	x.value = value;
 	exponent = (x.word.hi & 0x7ff00000) - (52 << 20);
 	if (exponent > 0) {
-		result.word.lo = 0;
 		result.word.hi = exponent;
+		result.word.lo = 0;
 	} else {
 		exponent = -exponent >> 20;
 		if (exponent < 20) {
-			result.word.lo = 0;
 			result.word.hi = 0x80000 >> exponent;
+			result.word.lo = 0;
 		} else {
 			result.word.hi = 0;
 			exponent -= 20;
@@ -523,7 +521,6 @@ double _ulp(double value)
  * Converts the leading bits of a big number to a double.
  * @behavior MUST return the top 53 bits as a value from 1 up to but not including 2, truncating the rest.
  * @hazard b needs at least one word and a nonzero top word.
- * @note The unused volatile array keeps the stack frame of the original code.
  * @param b number to convert.
  * @param[out] exponent count of significant bits in the top word, 1 to 32.
  * @return the normalised leading bits.
@@ -536,7 +533,6 @@ double _b2d(struct MprecBigint *b, int *exponent)
 	register int right;
 	register int left;
 	double_words result;
-	volatile double frame[1]; /* Preserve the original stack frame. */
 
 	*exponent = 32 - shift;
 	if (shift < 11) {
