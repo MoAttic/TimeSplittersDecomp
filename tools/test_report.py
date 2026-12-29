@@ -43,7 +43,7 @@ def write_hardware_header(root, text=None):
     path.write_text(real.read_text() if text is None else text)
 
 
-HARDWARE = frozenset({"cache", "di", "ei", "mfc0", "sync", "sync.p"})
+HARDWARE = frozenset({"cache", "cfc2", "di", "ei", "mfc0", "sync", "sync.p"})
 
 
 class HardwareMacros(unittest.TestCase):

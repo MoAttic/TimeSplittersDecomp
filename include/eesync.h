@@ -51,6 +51,14 @@
 #define EE_READ_CACHE_TAG(tag) __asm__ volatile("mfc0 %0,$28" : "=r"(tag))
 
 /**
+ * Reads the status of both vector units (VPU-STAT).
+ *
+ * @behavior Emits one cfc2 instruction and nothing else.
+ * @param status variable that takes the value; bit 8 (0x100) is set while VU1 runs
+ */
+#define EE_READ_VU_STATUS(status) __asm__ volatile("cfc2 %0,$vi29" : "=r"(status))
+
+/**
  * Runs one cache operation.
  *
  * @behavior Emits one cache instruction and nothing else.

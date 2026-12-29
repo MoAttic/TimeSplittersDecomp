@@ -264,36 +264,27 @@ int sceGsSyncV(void)
 #ifdef OBJECT_5
 #define REG(addr) (*(volatile unsigned int *)(addr))
 
-/**
- * Reads the status of both vector units.
- * @behavior Returns VU0 control register 29 (VPU-STAT) through cfc2. Changes no state.
- * @return the raw VPU-STAT bits; bit 8 (0x100) is set while VU1 runs
- * @note cfc2 reads a VU0 control register, which C cannot express. The register pin reproduces the
- * retail allocation.
- */
-static inline unsigned int vuStatus(void)
-{
-	register unsigned int status __asm__("$6");
-
-	__asm__ volatile("cfc2 %0,$29" : "=r"(status));
-	return status;
-}
-
 #include "../../../include/gs_sync.h"
 
 /**
- * Tests whether a VU1 microprogram is still executing.
- * @behavior Reads VPU-STAT once and keeps only the VU1 busy bit. Changes no state.
- * @return 0x100 while VU1 runs, else 0
- * @note The register pin and empty assembly statement reproduce the retail register use in
- * sceGsSyncPath and emit no instruction.
+ * Prints the stage that stalled and a dump of the DMA, VIF1 and GIF registers.
+ * @param message line that names the stage
+ * @return always -1
  */
-static inline unsigned int vuRunning(void)
+static inline int reportStall(const char *message)
 {
-	register unsigned int busy __asm__("$2") = vuStatus() & 0x100;
-
-	__asm__("" : "+r"(busy));
-	return busy;
+	printf(message);
+	printf(oneControl, REG(0x10009000));
+	printf(oneTag, REG(0x10009030));
+	printf(oneAddr, REG(0x10009010));
+	printf(oneCount, REG(0x10009020));
+	printf(twoControl, REG(0x1000a000));
+	printf(twoTag, REG(0x1000a030));
+	printf(twoAddr, REG(0x1000a010));
+	printf(twoCount, REG(0x1000a020));
+	printf(vifStatus, REG(0x10003c00));
+	printf(gifStatus, REG(0x10003020));
+	return -1;
 }
 
 /**
@@ -306,67 +297,37 @@ static inline unsigned int vuRunning(void)
  * @param mode 0 to block, nonzero to poll
  * @return mode 0: 0 when idle, -1 on timeout; otherwise a mask of busy stages: 1 DMA channel
  * 1, 2 DMA channel 2, 4 VIF1, 8 VU1, 16 GIF
- * @note The message pointer is pinned to register 4, the first argument register, to reproduce the
- * retail code.
  */
 int sceGsSyncPath(int mode)
 {
 	unsigned int spins = 0;
 	int flags = 0;
-	register const char *text __asm__("$4");
+	int status;
 
 	if (!mode) {
 		while (REG(0x10009000) & 0x100) {
 			if (spins++ > 0x1000000)
-				goto dmaOneBusy;
+				return reportStall(dmaOne);
 		}
 		while (REG(0x1000a000) & 0x100) {
 			if (spins++ > 0x1000000)
-				goto dmaTwoBusy;
+				return reportStall(dmaTwo);
 		}
 		while (REG(0x10003c00) & 0x1f000003) {
 			if (spins++ > 0x1000000)
-				goto vifBusy;
+				return reportStall(vif);
 		}
-		if (vuRunning()) {
-			do {
-				if (spins++ > 0x1000000)
-					goto vuBusy;
-			} while (vuRunning());
+		EE_READ_VU_STATUS(status);
+		while (status & 0x100) {
+			if (spins++ > 0x1000000)
+				return reportStall(vu);
+			EE_READ_VU_STATUS(status);
 		}
 		while (REG(0x10003020) & 0xc00) {
 			if (spins++ > 0x1000000)
-				goto gifBusy;
+				return reportStall(gif);
 		}
 		return 0;
-	dmaOneBusy:
-		text = dmaOne;
-		goto report;
-	dmaTwoBusy:
-		text = dmaTwo;
-		goto report;
-	vifBusy:
-		text = vif;
-		goto report;
-	vuBusy:
-		text = vu;
-		goto report;
-	gifBusy:
-		text = gif;
-		goto report;
-	report:
-		printf(text);
-		printf(oneControl, REG(0x10009000));
-		printf(oneTag, REG(0x10009030));
-		printf(oneAddr, REG(0x10009010));
-		printf(oneCount, REG(0x10009020));
-		printf(twoControl, REG(0x1000a000));
-		printf(twoTag, REG(0x1000a030));
-		printf(twoAddr, REG(0x1000a010));
-		printf(twoCount, REG(0x1000a020));
-		printf(vifStatus, REG(0x10003c00));
-		printf(gifStatus, REG(0x10003020));
-		return -1;
 	}
 	if (REG(0x10009000) & 0x100)
 		flags |= 1;
@@ -374,7 +335,8 @@ int sceGsSyncPath(int mode)
 		flags |= 2;
 	if (REG(0x10003c00) & 0x1f000003)
 		flags |= 4;
-	if (vuStatus() & 0x100)
+	EE_READ_VU_STATUS(status);
+	if (status & 0x100)
 		flags |= 8;
 	if (REG(0x10003020) & 0xc00)
 		flags |= 16;
