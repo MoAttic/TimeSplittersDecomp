@@ -24,15 +24,10 @@ void (*_putchar)(int) __attribute__((section(".data"))) = serialPutchar;
  */
 int kputchar(int c)
 {
-	int busy, result;
-
-	do {
-		busy = *(volatile unsigned int *)EE_SIO_ISR & 0x8000;
-		PAD_SHORT_LOOP(busy);
-		result = c;
-	} while (busy);
+	while (*(volatile unsigned int *)EE_SIO_ISR & 0x8000)
+		;
 	*(volatile unsigned char *)EE_SIO_TXFIFO = c;
-	return result;
+	return c;
 }
 
 
@@ -579,7 +574,7 @@ test:
  */
 int kprintf(const char *fmt, ...)
 {
-	return _printf(fmt, sceArgs(__builtin_next_arg(fmt)));
+	return _printf(fmt, (char *)__builtin_next_arg(fmt) - 56);
 }
 
 /**
@@ -597,7 +592,7 @@ int scePrintf(const char *fmt, ...)
 	int result;
 
 	_putchar = deci2Putchar;
-	result = _printf(fmt, sceArgs(__builtin_next_arg(fmt)));
+	result = _printf(fmt, (char *)__builtin_next_arg(fmt) - 56);
 	_putchar = saved;
 	return result;
 }

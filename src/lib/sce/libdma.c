@@ -248,11 +248,9 @@ const char dmaTimeout[] __attribute__((aligned(8))) = "libdma: sync timeout\n";
 static inline void checkTimeout(struct channel *chan, int retry)
 {
 	if (retry < 0) {
-		struct channel_control *control = (struct channel_control *)&chan->control;
-
 		printf(dmaTimeout);
-		while (control->start)
-			control->start = 0;
+		while (((struct channel_control *)&chan->control)->start)
+			((struct channel_control *)&chan->control)->start = 0;
 	}
 }
 

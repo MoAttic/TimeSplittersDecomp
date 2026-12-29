@@ -304,26 +304,6 @@ struct handler *sceSifSetSysCmdBuffer(struct handler *handlers, int count)
 }
 
 /**
- * Locates the dispatch slot of a command id.
- * @behavior A negative id selects the system table, otherwise the user table.
- * The byte offset id * 8 wraps at 32 bits, which drops bit 31.
- * @param id command id; its low bits MUST be below the slot count of the
- * table.
- * @return pointer to the slot.
- * @hazard No range or null table check.
- */
-static inline struct handler *commandHandler(int id)
-{
-	unsigned int offset = (unsigned int)id * sizeof(struct handler);
-	register struct handler *table __asm__("$4") = id < 0 ? _data_table.system : _data_table.user;
-	register struct handler *entry __asm__("$3");
-
-	entry = (struct handler *)(offset + (unsigned int)table);
-	__asm__("" : "+r"(entry));
-	return entry;
-}
-
-/**
  * Registers a callback for a SIF command id.
  * @behavior Overwrites the slot of id in the system or user table.
  * @param id command id; bit 31 selects the system table. It MUST be in range
@@ -335,10 +315,13 @@ static inline struct handler *commandHandler(int id)
  */
 void sceSifAddCmdHandler(int id, void (*func)(void *, void *), void *arg)
 {
-	struct handler *entry = commandHandler(id);
-
-	entry->func = func;
-	entry->arg = arg;
+	if (id < 0) {
+		_data_table.system[id].func = func;
+		_data_table.system[id].arg = arg;
+	} else {
+		_data_table.user[id].func = func;
+		_data_table.user[id].arg = arg;
+	}
 }
 
 /**
@@ -349,7 +332,10 @@ void sceSifAddCmdHandler(int id, void (*func)(void *, void *), void *arg)
  */
 void sceSifRemoveCmdHandler(int id)
 {
-	commandHandler(id)->func = 0;
+	if (id < 0)
+		_data_table.system[id].func = 0;
+	else
+		_data_table.user[id].func = 0;
 }
 
 /**

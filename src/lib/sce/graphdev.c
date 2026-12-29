@@ -1061,7 +1061,6 @@ int sceGsSetDefClear(gs_word *env, short test, short x, short y, short w, short 
 int sceGsPutDrawEnv(const unsigned long long *env)
 {
 	unsigned int spins = 0;
-	unsigned int address = (unsigned int)env;
 
 	while (*(volatile unsigned int *)EE_D2_CHCR & 0x100) {
 		if (spins++ > 0x1000000) {
@@ -1070,10 +1069,10 @@ int sceGsPutDrawEnv(const unsigned long long *env)
 		}
 	}
 	*(volatile unsigned int *)EE_D2_QWC = (int)(*env & 0x7fff) + 1;
-	if ((address & 0x70000000) == 0x70000000)
-		*(volatile unsigned int *)EE_D2_MADR = (address & 0xfffffff) | 0x80000000;
+	if (((unsigned int)env & 0x70000000) == 0x70000000)
+		*(volatile unsigned int *)EE_D2_MADR = ((unsigned int)env & 0xfffffff) | 0x80000000;
 	else
-		*(volatile unsigned int *)EE_D2_MADR = address & 0xfffffff;
+		*(volatile unsigned int *)EE_D2_MADR = (unsigned int)env & 0xfffffff;
 	*(volatile unsigned int *)EE_D2_CHCR = 0x101;
 	return 0;
 }

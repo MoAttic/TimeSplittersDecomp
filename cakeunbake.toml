@@ -24,8 +24,10 @@ cc = ["toolchain/ee-gcc-990721/bin/ee-gcc"]
 units = [
     "lib/sce/glue.c",
     "lib/sce/graphdev.c",
+    "lib/sce/kprintf.c",
     "lib/sce/libdma.c",
     "lib/sce/libpad.c",
+    "lib/sce/sifcmd.c",
     "lib/sce/sifrpc.c",
 ]
 
