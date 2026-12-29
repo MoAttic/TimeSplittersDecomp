@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8816,
     "total_code": "956756",
-    "matched_code": "840308",
+    "matched_code": "840708",
     "complete_code": "326020",
-    "matched_code_percent": 87.8289,
+    "matched_code_percent": 87.8707,
     "complete_code_percent": 34.0756,
     "total_data": "764504",
     "matched_data": "433595",
@@ -13,8 +13,8 @@
     "matched_data_percent": 56.7159,
     "complete_data_percent": 56.7159,
     "total_functions": 2618,
-    "matched_functions": 2480,
-    "matched_functions_percent": 94.7288,
+    "matched_functions": 2481,
+    "matched_functions_percent": 94.767,
     "total_units": 284,
     "complete_units": 233
   },
@@ -22372,9 +22372,9 @@
       "measures": {
         "fuzzy_match_percent": 97.4057,
         "total_code": "3392",
-        "matched_code": "840",
+        "matched_code": "1240",
         "complete_code": "0",
-        "matched_code_percent": 24.7642,
+        "matched_code_percent": 36.5566,
         "complete_code_percent": 0.0,
         "total_data": "48",
         "matched_data": "0",
@@ -22382,8 +22382,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 42,
-        "matched_functions": 6,
-        "matched_functions_percent": 14.2857,
+        "matched_functions": 7,
+        "matched_functions_percent": 16.6667,
         "total_units": 1,
         "complete_units": 0
       },
@@ -22647,7 +22647,7 @@
         {
           "name": "sceVu0DropShadowMatrix",
           "size": "400",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2960440"
           }
@@ -29464,9 +29464,9 @@
       "measures": {
         "fuzzy_match_percent": 99.7793,
         "total_code": "128676",
-        "matched_code": "108604",
+        "matched_code": "109004",
         "complete_code": "101196",
-        "matched_code_percent": 84.4011,
+        "matched_code_percent": 84.712,
         "complete_code_percent": 78.644,
         "total_data": "11257",
         "matched_data": "9337",
@@ -29474,8 +29474,8 @@
         "matched_data_percent": 82.9439,
         "complete_data_percent": 82.9439,
         "total_functions": 642,
-        "matched_functions": 570,
-        "matched_functions_percent": 88.785,
+        "matched_functions": 571,
+        "matched_functions_percent": 88.9408,
         "total_units": 152,
         "complete_units": 133
       }
