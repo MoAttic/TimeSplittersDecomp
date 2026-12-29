@@ -34,15 +34,6 @@ units = [
     "lib/sce/sifrpc.c",
 ]
 
-# This unit holds assembler macros written around the output of the release before the one above. It leaves the list once
-# it gives its bytes with the compiler above in every version. wibo and this release go with it.
-[toolchain.previous]
-release = "2.9-ee-991111"
-cc = ["toolchain/wibo", "toolchain/ee-gcc-991111/bin/ee-gcc.exe"]
-units = [
-    "ob/ob.c",
-]
-
 # The coding scheme cakeunbake proposal reads from the dig of every version.
 [scheme]
 functions = "camelCase"

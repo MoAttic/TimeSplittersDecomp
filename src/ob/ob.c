@@ -477,15 +477,6 @@ void obinstCalcAmbientLight(ObInst *, float *);
     }
 #define DIR_ROW(i) FOUR(rgb[i], delta[i], third[i], 0)
 #define COL_ROW(i) FOUR(col[i][0], col[i][1], col[i][2], 0)
-/* The EE scheduler fills the first cosine call's delay slot with
-   the high half of the phi address. Keep its low half in place. */
-__asm__(".macro jal target\n.purgem jal\n"
-        "jal \\target\n"
-        ".macro nop\n.purgem nop\n"
-        "lui $20,%hi(phi)\n"
-        ".macro lui dst,imm\n.purgem lui\n"
-        ".ifnc \\dst,$20\n.error \"unexpected phi register\"\n.endif\n"
-        ".endm\n.endm\n.endm");
 
 /**
  * Build the light direction and colour matrices of a lit instance.
@@ -2871,22 +2862,6 @@ int hittestLinePoly(float *, float *, float (*)[3], unsigned char *, int, float 
 #define OB_OUTSIDE(i) ((origin[i] < box->bounds.min[i] && origin[i]+delta[i] < box->bounds.min[i]) || \
                        (origin[i] > box->bounds.max[i] && origin[i]+delta[i] > box->bounds.max[i]))
 
-/* Match the EE spill order for the part index and the two normal pointers.
-   The polygon offset and base occupy opposite registers until the add. */
-#define HIT_SLOT(from,to) \
-    ".ifc \\arg," #from "($sp)\n\\op \\reg," #to "($sp)\nhitSlots \\op\n.exitm\n.endif\n"
-__asm__(".macro hitSlots op\n"
-        ".macro \\op reg,arg\n.purgem \\op\n"
-        HIT_SLOT(532,524) HIT_SLOT(524,528) HIT_SLOT(528,532)
-        ".ifc \\op,lw\n.ifc \\arg,32($16)\nlw $7,\\arg\nhitSlots lw\n.exitm\n.endif\n.endif\n"
-        ".ifc \\op,li\n.ifc \\reg,$7\nli $3,\\arg\nhitSlots li\n.exitm\n.endif\n.endif\n"
-        "\\op \\reg,\\arg\nhitSlots \\op\n.endm\n.endm\n"
-        "hitSlots sw\nhitSlots lw\nhitSlots li\n"
-        ".macro hitStride\n.macro mult dst,idx,stride\n.purgem mult\n"
-        ".ifc \\idx,$20\nmult $3,\\idx,$3\n.else\nmult \\dst,\\idx,\\stride\n.endif\n"
-        "hitStride\n.endm\n.endm\nhitStride");
-#undef HIT_SLOT
-
 /**
  * Test a line against the collision polygons of an instance.
  *
@@ -2970,13 +2945,12 @@ int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, 
             if (!hitTestLineBox(origin, delta, box->bounds.min, box->bounds.max, 0, 0))
                 continue;
             for (k = 0; k < box->index; k++) {
-                ObPolygon *poly = &box->polys[k];
                 float point[3], surface[3], n[3], offset[3];
                 int found;
-                n[0] = poly->normal[0] / 32767.0f;
-                n[1] = poly->normal[1] / 32767.0f;
-                n[2] = poly->normal[2] / 32767.0f;
-                found = hittestLinePoly(origin, delta, verts, poly->indices, poly->count, n, point, surface);
+                n[0] = box->polys[k].normal[0] / 32767.0f;
+                n[1] = box->polys[k].normal[1] / 32767.0f;
+                n[2] = box->polys[k].normal[2] / 32767.0f;
+                found = hittestLinePoly(origin, delta, verts, box->polys[k].indices, box->polys[k].count, n, point, surface);
                 tests++;
                 if (found) {
                     float d;
@@ -3032,7 +3006,6 @@ int obInstLineTest(ObInst *inst, float *start, float *dir, int ray, float *hit, 
 #undef OB_SUB
 #undef OB_LEN2
 #undef OB_OUTSIDE
-__asm__(".purgem sw\n.purgem lw\n.purgem li\n.purgem mult\n.purgem hitStride\n.purgem hitSlots");
 /* Used slots of the instance pool and how many of them are deleted. */
 int num_instances __attribute__((section(".sdata"))) = 0;
 int num_deleted_instances __attribute__((section(".sdata"))) = 0;
