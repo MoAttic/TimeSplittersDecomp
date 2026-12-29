@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8206,
     "total_code": "956756",
-    "matched_code": "781848",
+    "matched_code": "786680",
     "complete_code": "254484",
-    "matched_code_percent": 81.7186,
+    "matched_code_percent": 82.2237,
     "complete_code_percent": 26.5986,
     "total_data": "764504",
     "matched_data": "424379",
@@ -13,8 +13,8 @@
     "matched_data_percent": 55.5104,
     "complete_data_percent": 55.5104,
     "total_functions": 2618,
-    "matched_functions": 2408,
-    "matched_functions_percent": 91.9786,
+    "matched_functions": 2411,
+    "matched_functions_percent": 92.0932,
     "total_units": 284,
     "complete_units": 215
   },
@@ -14078,9 +14078,9 @@
       "measures": {
         "fuzzy_match_percent": 99.8095,
         "total_code": "48288",
-        "matched_code": "36276",
+        "matched_code": "41108",
         "complete_code": "0",
-        "matched_code_percent": 75.1243,
+        "matched_code_percent": 85.1309,
         "complete_code_percent": 0.0,
         "total_data": "3948",
         "matched_data": "0",
@@ -14088,8 +14088,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 52,
-        "matched_functions": 45,
-        "matched_functions_percent": 86.5385,
+        "matched_functions": 48,
+        "matched_functions_percent": 92.3077,
         "total_units": 1,
         "complete_units": 0
       },
@@ -14385,7 +14385,7 @@
         {
           "name": "particleGunSparkGroupGfx",
           "size": "1636",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2725576"
           }
@@ -14433,7 +14433,7 @@
         {
           "name": "particlePulseGfx",
           "size": "1616",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2734112"
           }
@@ -14441,7 +14441,7 @@
         {
           "name": "particleRayGfx",
           "size": "1580",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2735728"
           }
@@ -29442,9 +29442,9 @@
       "measures": {
         "fuzzy_match_percent": 97.5534,
         "total_code": "828080",
-        "matched_code": "686016",
+        "matched_code": "690848",
         "complete_code": "183952",
-        "matched_code_percent": 82.8442,
+        "matched_code_percent": 83.4277,
         "complete_code_percent": 22.2143,
         "total_data": "753247",
         "matched_data": "416822",
@@ -29452,8 +29452,8 @@
         "matched_data_percent": 55.3367,
         "complete_data_percent": 55.3367,
         "total_functions": 1976,
-        "matched_functions": 1872,
-        "matched_functions_percent": 94.7368,
+        "matched_functions": 1875,
+        "matched_functions_percent": 94.8887,
         "total_units": 132,
         "complete_units": 95
       }
