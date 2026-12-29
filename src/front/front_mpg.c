@@ -5224,9 +5224,9 @@ void statisticsPageDrawInfo(int left, int right, u32 colour, LifeStats *stats, i
  * @param page Statistics page.
  * @note On equal use the later character wins.
  */
+#ifdef VERSION_US_1_1
 void statisticsPageDraw(PageInfo *page) {
     LifeStats all;
-#ifdef VERSION_US_1_1
     int i;
     /**
      * Cursor and selection state of the US 1.1 statistics page, kept on the stack.
@@ -5267,22 +5267,6 @@ void statisticsPageDraw(PageInfo *page) {
         __asm__("sw %1,%0" : "=m"(draw.favourite) : "r"(value));
     }
     stats = 0;
-#else
-    int x, y, type, category, player, i;
-    register int favourite __asm__("$23");
-    LifeStats *stats;
-    u32 count;
-    u32 colour;
-    char *name;
-
-    pagebackgroundGfx(page);
-    colour = menuitem_fgcol;
-    type = gv_statstype.value;
-    player = gv_statsplayer.value;
-    category = gv_statscat.value;
-    stats = 0;
-    favourite = -1;
-#endif
 
     /* Preserve the compiler's dispatch order and comparison register. */
     {
@@ -5312,7 +5296,6 @@ otherStats:
 selected:
     textSelect(1);
     /* The last character tied for the highest nonzero usage wins. */
-#ifdef VERSION_US_1_1
     {
         int *xp, *yp;
         register char *title __asm__("$6");
@@ -5342,42 +5325,66 @@ selected:
     draw.x = 570 - textWidth(name);
     textPrint(&draw.x, &draw.y, name, colour);
     statisticsPageDrawInfo(65, 570, colour, stats, type, draw.category, player);
+}
 #else
-    {
-        int *xp;
-        int *yp;
-        register int lang __asm__("$3");
-        count = 1;
-        xp = &x;
-        yp = &y;
-        lang = cur_language;
-        x = 65;
-#ifdef VERSION_EU
-        y = 59;
-#else
-        y = 49;
-#endif
-        textPrint(xp, yp, languages[lang][266], colour);
-    }
+void statisticsPageDraw(PageInfo *page) {
+    LifeStats all;
+    int x, y;
+    int left = 65;
+    int type, player, category, i;
+    int favourite;
+    LifeStats *stats;
+    u32 count, colour;
+    char *name;
 
+    pagebackgroundGfx(page);
+    colour = menuitem_fgcol;
+    type = gv_statstype.value;
+    player = gv_statsplayer.value;
+    category = gv_statscat.value;
+    stats = 0;
+    favourite = -1;
+    switch (type) {
+    case 0:
+        statsGetOverallLifestats(&all, &statsGetPlayer(player)->life[0],
+            &statsGetPlayer(player)->life[1], &statsGetPlayer(player)->life[2]);
+        stats = &all;
+        break;
+    case 1:
+        stats = &statsGetPlayer(player)->life[0];
+        break;
+    case 2:
+        stats = &statsGetPlayer(player)->life[1];
+        break;
+    case 3:
+        stats = &statsGetPlayer(player)->life[2];
+        break;
+    }
+    textSelect(1);
+    x = left;
+#ifdef VERSION_EU
+    y = 59;
+#else
+    y = 49;
+#endif
+    textPrint(&x, &y, languages[cur_language][266], colour);
+    /* The last character tied for the highest nonzero usage wins. */
+    count = 1;
     for (i = 0; i < 80; i++) {
         if (statsGetPlayer(player)->usage[i] >= count) {
             favourite = i;
             count = statsGetPlayer(player)->usage[i];
         }
     }
-    if (favourite < 0) {
+    if (favourite < 0)
         name = languages[cur_language][267];
-    } else {
-        register int offset __asm__("$4") = favourite * sizeof(FrontMpgChrDef);
-        char **language = languages[cur_language];
-        name = language[((FrontMpgChrDef *)((char *)chrs + offset))->name_idx];
-    }
+    else
+        name = languages[cur_language][chrs[favourite].name_idx];
     x = 570 - textWidth(name);
     textPrint(&x, &y, name, colour);
-    statisticsPageDrawInfo(65, 570, colour, stats, type, category, player);
-#endif
+    statisticsPageDrawInfo(left, 570, colour, stats, type, category, player);
 }
+#endif
 #ifdef VERSION_EU
 #define STATS_FRAME (1.0f / 50.0f)
 #else
