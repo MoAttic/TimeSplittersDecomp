@@ -44,6 +44,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
 <!-- dependencies -->
 - [CakeUnbake](https://github.com/MoAttic/CakeUnbake)
-- [GCC 2.9 ee-991111](https://github.com/decompme/compilers)
+- [GCC 2.9 ee-991111](https://github.com/decompme/compilers), for the game, newlib, libgcc and most library units
+- [GCC 2.9 ee-990721](https://github.com/decompme/compilers), for the Sony library units that `cakeunbake.toml` names
 - [GNU binutils](https://www.gnu.org/software/binutils/)
 <!-- /dependencies -->

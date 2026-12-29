@@ -23,6 +23,18 @@ def versions(project):
     return collections.OrderedDict((v["name"], v) for v in project["version"])
 
 
+def sdk_units(project):
+    """The units the earlier SDK compiler builds. Only a Sony library unit may stand in the list, and libscf.c may not:
+    its plain functions match the compiler of the game alone."""
+    units = project["toolchain"]["sdk"]["units"]
+    for unit in units:
+        if not unit.startswith("lib/sce/") or unit == "lib/sce/libscf.c":
+            raise SystemExit("%s: toolchain.sdk.units may not name %s" % (FILE_NAME, unit))
+    if len(set(units)) != len(units):
+        raise SystemExit("%s: toolchain.sdk.units names a unit twice" % FILE_NAME)
+    return units
+
+
 def dump(root, project, version):
     return os.path.join(root, versions(project)[version]["dump"])
 

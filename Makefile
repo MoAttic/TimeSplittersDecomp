@@ -106,6 +106,15 @@ $(POWER_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) -G0 -fno-builtin
 ABSOLUTE_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,$(addsuffix .c.0.o,e_atan2 ef_asin ef_atan2 ef_rem_pio2 kf_tan s_atan sf_atan wf_acos wf_asin))
 $(ABSOLUTE_OBJS): private CFLAGS := $(CFLAGS) -fno-builtin
 
+# The SDK units that cakeunbake.toml pins to the earlier compiler release. It is a Linux program and needs no wibo.
+SDK_CC := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["sdk"]["cc"]))')
+SDK_UNITS := $(shell $(PYTHON) -c 'import sys,tomllib;sys.path.insert(0,"tools");import project;print(" ".join(project.sdk_units(project.load("."))))')
+ifneq ($(.SHELLSTATUS),0)
+$(error Cannot read the units of the SDK compiler)
+endif
+SDK_OBJS := $(filter $(foreach u,$(SDK_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
+$(SDK_OBJS): private CC := $(SDK_CC)
+
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)

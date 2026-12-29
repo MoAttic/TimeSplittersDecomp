@@ -20,7 +20,7 @@ Place one or more supported disc dumps in `roms/` (`.chd`, `.bin`/`.cue`, `.iso`
 make
 ```
 
-`make` (same as `make check`) extracts the program from your dump on first run (`make setup`), splits assembly units (`make split`), compiles and links every unit, and runs `cakeunbake verify` to check the built program against the SHA-256 of record. `make check-all` does this for every version. `make toolchain` downloads the pinned C compiler and [wibo](https://github.com/decompals/wibo) 1.3.0, which runs it, into `toolchain/` and verifies their SHA-256 hashes. Override tool paths in `local.mk` (`AS`, `LD`, `OBJDUMP`, `CC`, `PYTHON`, `CAKEUNBAKE`).
+`make` (same as `make check`) extracts the program from your dump on first run (`make setup`), splits assembly units (`make split`), compiles and links every unit, and runs `cakeunbake verify` to check the built program against the SHA-256 of record. `make check-all` does this for every version. `make toolchain` downloads the two pinned C compilers and [wibo](https://github.com/decompals/wibo) 1.3.0 into `toolchain/` and verifies their SHA-256 hashes. wibo runs `ee-gcc2.9-991111`, which builds every unit but the few under `[toolchain.sdk]` of `cakeunbake.toml`. Those come from `ee-gcc2.9-990721`, a 32 bit Linux program that needs the i386 C library. A unit joins that list once the release gives its bytes in every version. Override tool paths in `local.mk` (`AS`, `LD`, `OBJDUMP`, `CC`, `PYTHON`, `CAKEUNBAKE`).
 
 `bin/test`, `bin/lint` and `bin/hygiene` run the same gates as the CI, and `cakeunbake install-hooks` runs `cakeunbake check` before each push.
 

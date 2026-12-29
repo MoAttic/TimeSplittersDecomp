@@ -16,6 +16,19 @@ cc = ["toolchain/wibo","toolchain/ee-gcc/bin/ee-gcc.exe"]
 cflags = ["-O2", "-G8"]
 as = ["mips-linux-gnu-as"]
 
+# Sony built its library objects with an earlier release than the game. A unit stands here once the release gives its
+# bytes in every version, and every other unit uses the compiler above. libscf.c needs the compiler above.
+[toolchain.sdk]
+release = "2.9-ee-990721"
+cc = ["toolchain/ee-gcc-990721/bin/ee-gcc"]
+units = [
+    "lib/sce/glue.c",
+    "lib/sce/graphdev.c",
+    "lib/sce/libdma.c",
+    "lib/sce/libpad.c",
+    "lib/sce/sifrpc.c",
+]
+
 # The coding scheme cakeunbake proposal reads from the dig of every version.
 [scheme]
 functions = "camelCase"
