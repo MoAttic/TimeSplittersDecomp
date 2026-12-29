@@ -7724,11 +7724,7 @@ EnemySpawn *enemyGetPadProp(int pad) {
  * @return The target prop to use.
  */
 int checkCoopTarget(Enemy *e) {
-#ifdef VERSION_US_1_1
     EnemyChr *c = CHR(e);
-#else
-    EnemyChr *c = CHR(e);
-#endif
     if ((curgameparms[18] == 7 || (curgameparms[18] == 6 && lvlevelnum == 8)) &&
         c->target && ((Prop *)c->target)->type == 8 && !c->targetVisible
 #ifndef VERSION_US_1_1
@@ -7737,18 +7733,16 @@ int checkCoopTarget(Enemy *e) {
     ) {
         if (CHR(((Enemy *)c->target))->chrnum == 0) {
             if (chrinfo[1].animFlags != 32) {
-                register int target __asm__("$2") = (int)players[1].prop;
 #ifndef VERSION_US_1_1
                 c->stateFlags &= ~0x4000;
 #endif
-                return target;
+                return (int)players[1].prop;
             }
         } else if (chrinfo[0].animFlags != 32) {
-            register int target __asm__("$2") = (int)players[0].prop;
 #ifndef VERSION_US_1_1
             c->stateFlags &= ~0x4000;
 #endif
-            return target;
+            return (int)players[0].prop;
         }
     }
     return c->target;
