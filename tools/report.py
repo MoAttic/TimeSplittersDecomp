@@ -41,7 +41,11 @@ HARDWARE_DEFINE = re.compile(r'#define (\w+)\(\) __asm__ volatile\("([^"]*)"\)')
 # Functions that give the bytes of the program only through a construct nobody would write, by unit and name. Each
 # counts as fuzzy. The comment in the source names the construct. An entry goes when a natural form is found.
 FAKEMATCHES = frozenset({
+    ("fx/particle.c", "particleGetClosestExplosion"),  # nested empty loops that only weigh the light sums
+    ("joy/joy.c", "joySetCentreZone"),  # a last test that sets a parameter nobody reads again
     ("lib/sce/sdr_main.c", "sceSdRemote"),  # an unused local that only sets the size of the frame
+    ("pad/pad.c", "padSetRoomNums"),  # a test that sets a local nobody reads again
+    ("sound/sound.c", "soundCalcVol"),  # a clamp of a local nobody reads again
 })
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 

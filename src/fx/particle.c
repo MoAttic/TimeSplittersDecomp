@@ -3431,8 +3431,8 @@ void particleGfx(void)
 
 #define EXPLOSION_COLOUR(g) ((unsigned int)explosiondefs[((TickGroup *)(g))->data.explosion.kind].colour)
 
-/* Adds to a light sum. The empty loops add no code. They only raise the weight of the sum in the register allocation, and
- * stand for an original form that is not known. */
+/* Fakematch: adds to a light sum. The empty loops add no code. They only raise the weight of the sum in the register
+ * allocation, and stand for an original form that is not known. */
 #define EXPLOSION_FADE(sum, value) \
     do { do { do { do { sum += value; } while (0); } while (0); } while (0); } while (0)
 

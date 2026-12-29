@@ -467,6 +467,7 @@ void soundCalcVol(SoundEntry *entry, float *pos, int *left, int *right, float di
         dx = delta[0];
         pan = dx / d;
         if (pan > 0.0f) {
+            /* Fakematch: nobody reads dx after this clamp. It leaves no code and only steers the register choice. */
             if (dx < 0)
                 dx = 0;
             *left = range * (1.0f - pan);
