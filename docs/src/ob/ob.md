@@ -445,6 +445,19 @@ Parameters:
 - `part`: Part index from 0 to numparts - 1.
 - `buffer`: Chunk set, 0 or 1.
 
+### obPushRef
+
+```c
+static __inline__ void obPushRef(void *data, int qwc);
+```
+
+Append one DMA tag that sends data by reference.
+
+Parameters:
+
+- `data`: Quadword aligned data.
+- `qwc`: Size in quadwords.
+
 ### partPrecalcDmaData
 
 ```c

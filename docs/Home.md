@@ -212,7 +212,7 @@
 - move
   - [move](src/move/move.md): 0 types, 12 functions
 - ob
-  - [ob](src/ob/ob.md): 1 type, 53 functions
+  - [ob](src/ob/ob.md): 1 type, 54 functions
 - pad
   - [pad](src/pad/pad.md): 5 types, 65 functions
 - player
