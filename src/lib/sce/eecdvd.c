@@ -143,13 +143,13 @@ struct read_request {
 	/** Sector count. */
 	unsigned int count;
 	/** Destination address. */
-	void *buffer;
+	unsigned int buffer;
 	/** Drive settings. */
 	struct read_mode mode;
 	/** EE block for the unaligned head and tail bytes. */
-	void *edges;
+	unsigned int edges;
 	/** EE word that receives the read position. */
-	void *position;
+	unsigned int position;
 };
 
 /**
@@ -771,12 +771,12 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 		return 0;
 	_rd_data.sector = sector;
 	_rd_data.count = count;
-	_rd_data.buffer = destination;
+	_rd_data.buffer = (unsigned int)destination;
 	_rd_data.mode.tries = mode->tries;
 	_rd_data.mode.speed = mode->speed;
 	_rd_data.mode.pattern = mode->pattern;
-	_rd_data.edges = _rd_intr_data;
-	_rd_data.position = _Read_cur_pos;
+	_rd_data.edges = (unsigned int)_rd_intr_data;
+	_rd_data.position = (unsigned int)_Read_cur_pos;
 	switch (mode->pattern) {
 	case 0:
 		bytes = count * 2048;
@@ -812,12 +812,6 @@ int sceCdRead(unsigned int sector, unsigned int count, void *destination, struct
 	return 1;
 }
 
-/* The EE issues the first store before finishing the request address. */
-__asm__(".macro addiu reg,base,imm\n.purgem addiu\n"
-	".ifc \\reg,$16\n.macro sw value,location\n.purgem sw\n"
-	"sw \\value,\\location\naddiu \\reg,\\base,\\imm\n.endm\n"
-	".else\naddiu \\reg,\\base,\\imm\n.endif\n.endm");
-
 /**
  * Starts an asynchronous sector read into IOP memory.
  *
@@ -827,9 +821,6 @@ __asm__(".macro addiu reg,base,imm\n.purgem addiu\n"
  * @param buffer IOP destination address
  * @param mode drive settings
  * @return 1 when the request was sent, else 0
- * @note The file scope assembler macro above this function, not hardware code, puts the first
- *   request store before the request address is finished. Plain C stores tried kept the
- *   other order.
  */
 int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct read_mode *mode)
 {
@@ -839,12 +830,12 @@ int sceCdReadIOPm(unsigned int sector, unsigned int count, void *buffer, struct 
 		return 0;
 	_rd_data.sector = sector;
 	_rd_data.count = count;
-	_rd_data.buffer = buffer;
+	_rd_data.buffer = (unsigned int)buffer;
 	_rd_data.mode.tries = mode->tries;
 	_rd_data.mode.speed = mode->speed;
 	_rd_data.mode.pattern = mode->pattern;
-	_rd_data.edges = _rd_intr_data;
-	_rd_data.position = _Read_cur_pos;
+	_rd_data.edges = (unsigned int)_rd_intr_data;
+	_rd_data.position = (unsigned int)_Read_cur_pos;
 	sceSifWriteBackDCache(&_rd_data, sizeof(_rd_data));
 	sceCdCbfunc_num = 1;
 	c_cb_sem = 1;
