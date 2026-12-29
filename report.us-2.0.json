@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8286,
+    "fuzzy_match_percent": 97.847,
     "total_code": "978924",
-    "matched_code": "845852",
-    "complete_code": "288844",
-    "matched_code_percent": 86.4063,
-    "complete_code_percent": 29.5063,
+    "matched_code": "847012",
+    "complete_code": "306100",
+    "matched_code_percent": 86.5248,
+    "complete_code_percent": 31.269,
     "total_data": "789700",
-    "matched_data": "468296",
-    "complete_data": "468296",
-    "matched_data_percent": 59.3005,
-    "complete_data_percent": 59.3005,
+    "matched_data": "468912",
+    "complete_data": "468912",
+    "matched_data_percent": 59.3785,
+    "complete_data_percent": 59.3785,
     "total_functions": 2669,
-    "matched_functions": 2491,
-    "matched_functions_percent": 93.3308,
+    "matched_functions": 2494,
+    "matched_functions_percent": 93.4432,
     "total_units": 297,
-    "complete_units": 230
+    "complete_units": 232
   },
   "units": [
     {
@@ -598,9 +598,9 @@
       "measures": {
         "fuzzy_match_percent": 98.8227,
         "total_code": "5776",
-        "matched_code": "4968",
+        "matched_code": "5104",
         "complete_code": "0",
-        "matched_code_percent": 86.0111,
+        "matched_code_percent": 88.3657,
         "complete_code_percent": 0.0,
         "total_data": "6612",
         "matched_data": "0",
@@ -608,8 +608,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 43,
-        "matched_functions": 41,
-        "matched_functions_percent": 95.3488,
+        "matched_functions": 42,
+        "matched_functions_percent": 97.6744,
         "total_units": 1,
         "complete_units": 0
       },
@@ -801,7 +801,7 @@
         {
           "name": "joySetCentreZone",
           "size": "136",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2112304"
           }
@@ -970,22 +970,22 @@
     {
       "name": "sound/sound.c.0",
       "measures": {
-        "fuzzy_match_percent": 98.8145,
+        "fuzzy_match_percent": 100.0,
         "total_code": "5736",
-        "matched_code": "4976",
-        "complete_code": "0",
-        "matched_code_percent": 86.7503,
-        "complete_code_percent": 0.0,
+        "matched_code": "5736",
+        "complete_code": "5736",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "84",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "84",
+        "complete_data": "84",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 28,
-        "matched_functions": 27,
-        "matched_functions_percent": 96.4286,
+        "matched_functions": 28,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -1103,7 +1103,7 @@
         {
           "name": "soundCalcVol",
           "size": "692",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2116032"
           }
@@ -1214,7 +1214,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -10468,22 +10468,22 @@
     {
       "name": "pad/pad.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.0278,
+        "fuzzy_match_percent": 100.0,
         "total_code": "11520",
-        "matched_code": "11256",
-        "complete_code": "0",
-        "matched_code_percent": 97.7083,
-        "complete_code_percent": 0.0,
+        "matched_code": "11520",
+        "complete_code": "11520",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "532",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "532",
+        "complete_data": "532",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 61,
-        "matched_functions": 60,
-        "matched_functions_percent": 98.3607,
+        "matched_functions": 61,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -10785,7 +10785,7 @@
         {
           "name": "padSetRoomNums",
           "size": "152",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2512784"
           }
@@ -10976,7 +10976,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.5496,
+        "fuzzy_match_percent": 97.5709,
         "total_code": "843280",
-        "matched_code": "743052",
-        "complete_code": "211344",
-        "matched_code_percent": 88.1145,
-        "complete_code_percent": 25.0621,
+        "matched_code": "744212",
+        "complete_code": "228600",
+        "matched_code_percent": 88.2521,
+        "complete_code_percent": 27.1084,
         "total_data": "776836",
-        "matched_data": "459912",
-        "complete_data": "459912",
-        "matched_data_percent": 59.2032,
-        "complete_data_percent": 59.2032,
+        "matched_data": "460528",
+        "complete_data": "460528",
+        "matched_data_percent": 59.2825,
+        "complete_data_percent": 59.2825,
         "total_functions": 1989,
-        "matched_functions": 1917,
-        "matched_functions_percent": 96.3801,
+        "matched_functions": 1920,
+        "matched_functions_percent": 96.5309,
         "total_units": 138,
-        "complete_units": 103
+        "complete_units": 105
       }
     },
     {
