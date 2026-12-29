@@ -8,7 +8,17 @@ Source: `src/ob/ob.c`
 
 ## Data
 
-None.
+### struct ScratchMatrix
+
+```c
+struct ScratchMatrix
+```
+
+A scratchpad matrix as floats or as raw words.
+
+Behavior:
+
+- Overlays both views, so a write through one is seen by a read through any type.
 
 ## Functions
 
