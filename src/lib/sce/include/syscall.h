@@ -5,16 +5,6 @@
 
 #define STATUS_EIE 0x10000
 
-/* Fill the interrupt loop delay slot with the first packet operation. */
-#define DISABLE_AND_SET(high, operation, operand) \
-	__asm__ volatile(".set push\n.set arch=r5900\n" \
-		"li $3,0x10000\n.align 3\n" \
-		".macro bne status,z,target\n.purgem bne\nbne \\status,\\z,\\target\n" \
-		".macro nop\n.purgem nop\n" operation "\n.endm\n.endm\n" \
-		".Ldisable%=:\n\tdi\n\tsync.p\n.set pop\n\tmfc0 %0,$12\n\tand %0,%0,$3\n" \
-		"bne %0,$0,.Ldisable%=" \
-		: "=r"(high) : operand : "$3", "memory")
-
 static inline void disableInterrupts(void)
 {
 	int status;

@@ -30,7 +30,7 @@ struct handler {
 struct command_data {
 	void *receive; /**< uncached receive packet buffer. */
 	void *send; /**< uncached send buffer. */
-	int address; /**< IOP address of the peer command receive buffer. */
+	void *address; /**< IOP address of the peer command receive buffer. */
 	struct handler *system; /**< handlers for ids with bit 31 set. */
 	int system_count; /**< slot count of system. */
 	struct handler *user; /**< handlers for ids with bit 31 clear. */
@@ -70,7 +70,7 @@ void _set_sreg(struct command *packet, struct command_data *data)
  */
 void _change_addr(struct command *packet, struct command_data *data)
 {
-	data->address = packet->index;
+	data->address = (void *)packet->index;
 }
 
 /**
@@ -113,9 +113,6 @@ struct command_data *sceSifGetDataTable(void)
 #include "../../../include/game_libc.h"
 #include "../../../include/deci2.h"
 
-__asm__(".macro sd reg,addr\n.purgem sd\nli $3,0x10000\nsd \\reg,\\addr\n"
-	".macro li dst,mask\n.purgem li\n.endm\n.endm");
-
 /**
  * Brings up the SIF command layer and handshakes with the IOP.
  * @behavior With interrupts disabled, resets the tables and software registers
@@ -132,129 +129,49 @@ __asm__(".macro sd reg,addr\n.purgem sd\nli $3,0x10000\nsd \\reg,\\addr\n"
  */
 void sceSifInitCmd(void)
 {
-	struct command_data *table;
-	struct command_data *data;
-	register struct command_data *initialized __asm__("$16");
-	register unsigned int status __asm__("$2");
-	register unsigned int packet __asm__("$4");
-	unsigned int packetPage;
-	unsigned int tablePage;
-	unsigned int sysPage;
-	register unsigned int outgoing __asm__("$6");
-	unsigned int uncached;
-	register unsigned int base __asm__("$7");
-	struct handler *handlers;
-	int *reg;
-	int *soft;
-	register int size __asm__("$8");
-	struct handler *entry;
-	struct handler *system;
-	unsigned int change, set;
-	struct command *request;
 	int i;
 
-	/* The interrupt loop leaves the receive buffer page in the argument register. */
-	DISABLE_AND_SET(status, "lui $4,%%hi(%1)", "i"(&_packet_buffer));
-	__asm__ volatile("lui %0,%%hi(_send_buffer)" : "=r"(outgoing), "=r"(packet));
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(packetPage) : "r"(packet));
-	uncached = 0x20000000;
-	__asm__ volatile("lui %0,%%hi(_sys_buffer)" : "=r"(handlers));
-	__asm__ volatile("addiu %0,%0,%%lo(_send_buffer)" : "+r"(outgoing));
-	__asm__ volatile("addiu %0,%0,%%lo(_packet_buffer)" : "+r"(packet));
-	__asm__ volatile("lui %0,%%hi(_data_table)" : "=r"(base));
-	outgoing |= uncached;
-	packet |= uncached;
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(sysPage) : "r"(handlers));
-	__asm__ volatile("lui %0,%%hi(soft_reg)" : "=r"(soft));
-	__asm__ volatile("addiu %0,%1,%%lo(_data_table)" : "=r"(data) : "r"(base));
-	__asm__ volatile("addiu %0,%0,%%lo(soft_reg)" : "+r"(soft));
-	__asm__ volatile("addiu %0,%0,%%lo(_sys_buffer)" : "+r"(handlers));
-	__asm__ volatile("sw %0,%%lo(_data_table)(%1)" : : "r"(packet), "r"(base) : "memory");
-	size = 32;
-	__asm__ volatile("" : "+r"(size) : : "memory");
-	data->registers = soft;
-	data->send = (void *)outgoing;
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(tablePage) : "r"(base) : "memory");
-	data->system_count = size;
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(entry) : "r"(handlers) : "memory");
-	data->address = 0;
-	i = 31;
-	__asm__ volatile("" : "+r"(i) : : "memory");
-	data->system = handlers;
-	data->user = 0;
-	__asm__ volatile("" ::: "memory");
-	data->user_count = 0;
-	do {
-		entry->func = 0;
-		i--;
-		entry->arg = 0;
-		entry++;
-	} while (i >= 0);
-	i = 31;
-	reg = soft_reg;
-	reg += 31;
-	do {
-		*reg = 0;
-		i--;
-		reg--;
-	} while (i >= 0);
-	__asm__ volatile("lui %0,%%hi(_change_addr)" : "=r"(change));
-	__asm__ volatile("lui %0,%%hi(_set_sreg)" : "=r"(set));
-	__asm__ volatile("addiu %0,%0,%%lo(_change_addr)" : "+r"(change));
-	__asm__ volatile("addiu %0,%1,%%lo(_sys_buffer)" : "=r"(system) : "r"(sysPage));
-	__asm__ volatile("addiu %0,%0,%%lo(_set_sreg)" : "+r"(set));
-	__asm__ volatile("addiu %0,%1,%%lo(_data_table)" : "=r"(table) : "r"(tablePage));
-	__asm__ volatile("sw %0,%%lo(_sys_buffer)(%1)" : : "r"(change), "r"(sysPage) : "memory");
-	i = 32;
-	__asm__ volatile("" : "+r"(i) : : "memory");
-	system[1].func = (void (*)(void *, void *))set;
-	system[1].arg = table;
-	__asm__ volatile("" ::: "memory");
-	system[0].arg = table;
+	disableInterrupts();
+	_data_table.receive = (void *)((unsigned int)_packet_buffer | 0x20000000);
+	_data_table.send = (void *)((unsigned int)_send_buffer | 0x20000000);
+	_data_table.address = 0;
+	_data_table.system = _sys_buffer;
+	_data_table.system_count = 32;
+	_data_table.user = 0;
+	_data_table.user_count = 0;
+	_data_table.registers = soft_reg;
+	for (i = 0; i < 32; i++) {
+		_sys_buffer[i].func = 0;
+		_sys_buffer[i].arg = 0;
+	}
+	for (i = 0; i < 32; i++)
+		soft_reg[i] = 0;
+	_sys_buffer[0].func = (void (*)(void *, void *))_change_addr;
+	_sys_buffer[0].arg = &_data_table;
+	_sys_buffer[1].func = (void (*)(void *, void *))_set_sreg;
+	_sys_buffer[1].arg = &_data_table;
 	restoreInterrupts(1);
 	FlushCache(0);
 	if (*(volatile unsigned int *)EE_D_STAT & 32)
-		*(volatile unsigned int *)EE_D_STAT = i;
+		*(volatile unsigned int *)EE_D_STAT = 32;
 	if (!(*(volatile unsigned int *)EE_D5_CHCR & 256))
 		sceSifSetDChain();
 	sif0_handleid = AddDmacHandler(5, _sceSifCmdIntrHdlr, 0);
 	EnableDmac(5);
-	packet = 0x80000000U;
-	__asm__ volatile("1:" : "+r"(packet));
-	table->address = sceSifGetReg(packet);
-	if (table->address) {
-		struct command *req;
-		int addr;
-		__asm__ volatile("lui %0,%%hi(_csdata)" : "=r"(req));
-		__asm__ volatile("lui %0,%%hi(_packet_buffer)" : "=r"(addr));
-		__asm__ volatile("addiu %0,%0,%%lo(_csdata)" : "+r"(req));
-		__asm__ volatile("addiu %0,%0,%%lo(_packet_buffer)" : "+r"(addr));
-		req->index = addr;
-		sceSifSendCmd(0x80000000, req, 20, 0, 0, 0);
+	_data_table.address = (void *)sceSifGetReg(0x80000000);
+	if (_data_table.address) {
+		((struct command *)_csdata)->index = (int)_packet_buffer;
+		sceSifSendCmd(0x80000000, _csdata, 20, 0, 0, 0);
 		return;
 	}
-	/* The final register read forms the command table address in its delay slot. */
-	__asm__ volatile(".macro beq value,zero,retry\n.purgem beq\nbeq \\value,\\zero,\\retry\n"
-		".macro li reg,num\n.purgem li\nli \\reg,\\num\n"
-		"jal sceSifGetReg\naddiu $16,%0,%%lo(_data_table)\n"
-		".macro jal call\n.purgem jal\n.endm\n.endm\n.endm" : : "r"(tablePage));
 	while (!(sceSifGetReg(4) & 0x20000))
 		;
-	__asm__("" : "=r"(initialized));
-	status = sceSifGetReg(2);
-	initialized->address = status;
-	__asm__ volatile("" : "+r"(status) : : "memory");
-	packet = 0x80000000U;
-	__asm__("" : "+r"(packet));
-	sceSifSetReg(packet, status);
-	sceSifSetReg(0x80000001, (int)initialized);
-	__asm__("addiu %0,%1,%%lo(_packet_buffer)" : "=r"(status) : "r"(packetPage));
-	__asm__ volatile("lui %0,%%hi(_csdata)" : "=r"(request));
-	__asm__ volatile("addiu %0,%0,%%lo(_csdata)" : "+r"(request));
-	__asm__("" : "+r"(request));
-	request->index = status;
-	request->header[3] = 0;
-	sceSifSendCmd(0x80000002, request, 20, 0, 0, 0);
+	_data_table.address = (void *)sceSifGetReg(2);
+	sceSifSetReg(0x80000000, (int)_data_table.address);
+	sceSifSetReg(0x80000001, (int)&_data_table);
+	((struct command *)_csdata)->index = (int)_packet_buffer;
+	((struct command *)_csdata)->header[3] = 0;
+	sceSifSendCmd(0x80000002, _csdata, 20, 0, 0, 0);
 }
 
 /**
@@ -404,7 +321,7 @@ int _sceSifSendCmd(int id, int mode, void *packet, int size, void *src, void *ds
 		head->length = 0;
 		head->dest = 0;
 	}
-	remote = _data_table.address;
+	remote = (int)_data_table.address;
 	head->size = size;
 	list[count].source = (unsigned int)packet;
 	list[count].dest = remote;
