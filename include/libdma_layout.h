@@ -40,4 +40,17 @@ struct environment {
 	unsigned int ring_base, ring_size;
 };
 
+/**
+ * The control word of a DMA channel, D_CHCR.
+ * @behavior start is set to begin a transfer and reads 0 when the channel is idle.
+ */
+struct channel_control {
+	/** Direction, chain mode, address stack and tag settings. */
+	unsigned int setting : 8;
+	/** 1 while the channel transfers. */
+	unsigned int start : 1;
+	/** Unused bits and the upper half of the last tag. */
+	unsigned int tag : 23;
+};
+
 #endif

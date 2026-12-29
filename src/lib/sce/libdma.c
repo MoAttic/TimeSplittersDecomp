@@ -248,24 +248,11 @@ const char dmaTimeout[] __attribute__((aligned(8))) = "libdma: sync timeout\n";
 static inline void checkTimeout(struct channel *chan, int retry)
 {
 	if (retry < 0) {
-		int control;
+		struct channel_control *control = (struct channel_control *)&chan->control;
 
 		printf(dmaTimeout);
-		control = chan->control;
-		if (((unsigned int)control >> 8) & 1) {
-			register int stopped __asm__("$3");
-
-			do {
-				stopped = control & ~0x100;
-				/* Pad the R5900 loop before the branch and keep the copy in its delay slot. */
-				__asm__ volatile("" : : "r"(stopped), "r"((stopped >> 8) & 1));
-				__asm__ volatile("nop");
-				__asm__ volatile("nop");
-				__asm__ volatile("nop");
-				control = stopped;
-			} while (((unsigned int)control >> 8) & 1);
-			chan->control = stopped;
-		}
+		while (control->start)
+			control->start = 0;
 	}
 }
 
@@ -357,13 +344,16 @@ void sceDmaSendI(struct channel *chan, void *address, int count)
  */
 void sceDmaRecv(struct channel *chan)
 {
-	register int control __asm__("$2");
+	int control;
 
 	waitChannel(chan);
 	control = chan->control;
 	chan->count = 0;
-	control = (control & ~12) | 4;
-	chan->control = (control & ~1) | 0x100;
+	control &= ~12;
+	control |= 4;
+	control &= ~1;
+	control |= 0x100;
+	chan->control = control;
 }
 
 /**
@@ -399,15 +389,18 @@ void sceDmaRecvN(struct channel *chan, void *address, int count)
  */
 void sceDmaRecvI(struct channel *chan, void *address, int count)
 {
-	register int control __asm__("$2");
+	int control;
 
 	waitChannel(chan);
 	if ((unsigned int)chan->address != 0xffffffffU)
 		chan->address = address;
 	control = chan->control;
 	chan->count = count;
-	control = (control & ~12) | 8;
-	chan->control = (control & ~1) | 0x100;
+	control &= ~12;
+	control |= 8;
+	control &= ~1;
+	control |= 0x100;
+	chan->control = control;
 }
 
 /**

@@ -41,19 +41,12 @@ char *heap_ptr __attribute__((section(".data"))) = (char *)HEAP_START;
  */
 void VSync(void)
 {
-	unsigned int mask;
-	register volatile unsigned int *status = (volatile unsigned int *)EE_INTC_STAT;
+	volatile unsigned int *status = (volatile unsigned int *)EE_INTC_STAT;
 
-	__asm__("" : "+r"(status));
 	*status = 4;
-	do {
-		unsigned int ready = *status & 4;
-		PAD_SHORT_LOOP(ready);
-		mask = 4;
-		if (ready)
-			break;
-	} while (1);
-	*status = mask;
+	while (!(*status & 4))
+		;
+	*status = 4;
 }
 
 /**
@@ -73,7 +66,6 @@ long long VSync2(void)
 	SetVSyncFlag(&flag, &count);
 	status = (volatile unsigned int *)EE_INTC_STAT;
 	flag = 0;
-	__asm__("" : "+r"(status));
 	*status = 4;
 	while (!(*status & 4) && !flag)
 		;
@@ -203,7 +195,6 @@ char *sbrk(int incr)
 			"li $3,0x10000\n.align 3\n1:\n\tdi\n\tsync.p\n\tmfc0 $2,$12\n\t"
 			"and $2,$2,$3\n\tnop\n\tbnez $2,1b\n\tnop\n.set pop"
 			: : "m"(heap_ptr) : "$2", "$3", "memory");
-	__asm__ volatile("" ::: "memory");
 	next = heap_ptr + incr;
 	if (next > EndOfHeap()) {
 		*__errno() = 12;

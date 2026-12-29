@@ -141,26 +141,26 @@ void _send_to_iop(int port, int slot)
 int scePadInit(int mode)
 {
 	int i;
-	register char *client;
-	register char *first;
+	char *client;
+	char *first;
 
 	isInit = 1;
 	for (;;) {
 		first = padsif;
 		sceSifBindRpc((struct rpc_client *)first, 0x80000100, 0);
-		i = 0x10000;
 		if (*(int *)(first + 36))
 			break;
+		i = 0x10000;
 		while (i--)
 			;
 	}
-	client = first;
-	__asm__("" : "+r"(client), "+r"(first));
+	first += 40;
+	client = padsif;
 	for (;;) {
-		sceSifBindRpc((struct rpc_client *)(first + 40), 0x80000101, 0);
-		i = 0x10000;
+		sceSifBindRpc((struct rpc_client *)first, 0x80000101, 0);
 		if (*(int *)(client + 76))
 			break;
+		i = 0x10000;
 		while (i--)
 			;
 	}
@@ -362,37 +362,21 @@ int scePadRead(int port, int slot, void *data)
  */
 int scePadGetState(int port, int slot)
 {
-	struct pad_frame *frames;
 	struct pad_data *pad;
+	struct pad_frame *frames;
 	int index;
-	int second;
-	register int first __asm__("$4");
 
 	pad = (struct pad_data *)((char *)PadData +
 		(slot * sizeof(*pad) + port * sizeof(PadData[0])));
 	frames = pad->frames;
-
 	sceSifWriteBackDCache(frames, 256);
-	second = frames[1].frame;
-	first = frames[0].frame;
-	__asm__("" : "+r"(second), "+r"(first), "+r"(frames));
-	index = first < second;
-	/* The request query can change the selected frame state. */
-	{
-		struct pad_frame *p =
-			(struct pad_frame *)((unsigned int)frames + (index << 7));
-		register int state __asm__("$3");
-
-		state = p->state;
-		__asm__("" : "+r"(state), "+r"(index));
-		if (state == 6 && scePadGetReqState(port, slot) == 2)
-			return 5;
-	}
-	{
-		struct pad_frame *p =
-			(struct pad_frame *)((unsigned int)frames + (index << 7));
-		return p->state;
-	}
+	index = 0;
+	if (frames[0].frame < frames[1].frame)
+		index = 1;
+	if (((struct pad_frame *)((unsigned int)frames + (index << 7)))->state == 6 &&
+	    scePadGetReqState(port, slot) == 2)
+		return 5;
+	return ((struct pad_frame *)((unsigned int)frames + (index << 7)))->state;
 }
 
 
@@ -615,7 +599,6 @@ int scePadSetMainMode(int port, int slot, int mode, int lock)
 	if (sceSifCallRpc(padsif, 1, 0, buffer, 128, buffer, 128, 0, 0) < 0)
 		return 0;
 	result = buffer[5];
-	__asm__ volatile("" ::: "memory");
 	if (result == 1)
 		scePadSetReqState(port, slot, 2);
 	return buffer[5];
@@ -640,11 +623,8 @@ int scePadSetActDirect(int port, int slot, const unsigned char *values)
 	buf[1] = port;
 	buf[2] = slot;
 	dest = (unsigned char *)&buf[3];
-	/* Keep the store in the branch delay slot. */
-	for (i = 0; i < 6; i++) {
-		__asm__ volatile("");
+	for (i = 0; i < 6; i++)
 		dest[i] = values[i];
-	}
 	if (sceSifCallRpc(padsif, 1, 0, buf, 128, buf, 128, 0, 0) < 0)
 		return 0;
 	return buf[5];
@@ -670,15 +650,11 @@ int scePadSetActAlign(int port, int slot, const unsigned char *values)
 	buf[1] = port;
 	buf[2] = slot;
 	dest = (unsigned char *)&buf[3];
-	/* Keep the store in the branch delay slot. */
-	for (i = 0; i < 6; i++) {
-		__asm__ volatile("");
+	for (i = 0; i < 6; i++)
 		dest[i] = values[i];
-	}
 	if (sceSifCallRpc(padsif, 1, 0, buf, 128, buf, 128, 0, 0) < 0)
 		return 0;
 	result = buf[5];
-	__asm__ volatile("" ::: "memory");
 	if (result == 1)
 		scePadSetReqState(port, slot, 2);
 	return buf[5];
@@ -722,7 +698,6 @@ int scePadSetButtonInfo(int port, int slot, int buttons)
 	if (sceSifCallRpc(padsif, 1, 0, buffer, 128, buffer, 128, 0, 0) < 0)
 		return 0;
 	result = buffer[4];
-	__asm__ volatile("" ::: "memory");
 	if (result == 1)
 		scePadSetReqState(port, slot, 2);
 	return buffer[4];
@@ -787,7 +762,6 @@ int scePadSetVrefParam(int port, int slot, const unsigned char *values)
 	if (sceSifCallRpc(padsif, 1, 0, buffer, 128, buffer, 128, 0, 0) < 0)
 		return 0;
 	result = buffer[7];
-	__asm__ volatile("" ::: "memory");
 	if (result == 1)
 		scePadSetReqState(port, slot, 2);
 	return buffer[7];

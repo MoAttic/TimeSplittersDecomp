@@ -13,7 +13,7 @@ void sceGsSetHalfOffset(void *draw, short cx, short cy, short field);
 int sceGsGetIMR(void);
 void sceGsPutDispEnv(const unsigned long long *env);
 int sceGsPutDrawEnv(const unsigned long long *env);
-void GsPutIMR(int mask);
+int GsPutIMR(int mask);
 int RemoveIntcHandler(int cause, int handler);
 extern const char imageTooLarge[];
 int GsGetIMR(void);

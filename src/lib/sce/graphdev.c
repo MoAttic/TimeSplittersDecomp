@@ -32,11 +32,6 @@ static char __ps2_libinfo__[16] = "PsIIlibgraph1620";
 void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 {
 	struct gs_params *p;
-	/* The CRT arguments are kept in their own registers from entry. */
-	register int crt_interlace __asm__("$22") = interlace;
-	register int crt_mode __asm__("$20") = mode;
-	register int crt_frame __asm__("$21") = frame;
-	register int active __asm__("$3");
 
 	switch (reset) {
 	case 0:
@@ -46,15 +41,14 @@ void sceGsResetGraph(short reset, short interlace, short mode, short frame)
 		p->video = mode;
 		p->output = (*(volatile unsigned long long *)EE_GS_CSR >> 16) & 0xff;
 		GsPutIMR(0xff00);
-		active = frame != 0;
-		p->frame = active;
+		p->frame = frame != 0;
 		if (p->mode) {
 			DisableIntc(2);
 			RemoveIntcHandler(2, p->handler);
 			p->mode = 0;
 			p->handler = 0;
 		}
-		SetGsCrt(crt_interlace & 1, crt_mode & 255, crt_frame & 1);
+		SetGsCrt(interlace & 1, mode & 255, frame & 1);
 		break;
 	case 1:
 		*(volatile unsigned long long *)EE_GS_CSR = 0x100;

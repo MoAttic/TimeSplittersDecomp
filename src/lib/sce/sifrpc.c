@@ -195,16 +195,13 @@ void sceSifExitRpc(void)
 struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 {
 	int i;
-	char *cursor;
+	int id;
+	struct packet *packet;
 
 	disableInterrupts();
-	cursor = pool->packets;
-	for (i = 0; i < pool->count; i++, cursor += 64) {
-		struct packet *packet = (struct packet *)cursor;
-
+	packet = (struct packet *)pool->packets;
+	for (i = 0; i < pool->count; i++, packet = (struct packet *)((char *)packet + 64)) {
 		if (!(packet->flags & 1)) {
-			int id;
-
 			packet->flags = (i << 16) | 5;
 			if (++pool->serial == 1) {
 				pool->serial++;
@@ -309,7 +306,7 @@ struct end_packet {
 void _request_end(struct end_packet *reply, struct packet_pool *pool)
 {
 	struct rpc_client *client;
-	register struct rpc_client *target __asm__("$4");
+	struct rpc_client *target;
 
 	switch (reply->command) {
 	case 0x8000000a:
