@@ -435,6 +435,7 @@ Page: [libdma_layout](../include/libdma_layout.md)
 
 - [libdma_layout struct channel](../include/libdma_layout.md#struct-channel): Register block of one Emotion Engine DMA channel, with each register on a 16-byte boundary. The hardware maps CHCR, MADR, QWC and TADR at offsets 0x00, 0x10, 0x20 and 0x30; the alignment of the members places them there. Bug: sceDmaRestart clears the start bit 0x100 exactly as sceDmaPause does, so it does not restart a paused channel.
 - [libdma_layout struct environment](../include/libdma_layout.md#struct-environment): Global DMA controller settings applied with sceDmaPutEnv.
+- [libdma_layout struct channel_control](../include/libdma_layout.md#struct-channel_control): The control word of a DMA channel, D_CHCR.
 
 ## include/libpad.h
 

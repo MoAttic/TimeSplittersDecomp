@@ -57,7 +57,7 @@
 - [ingame_layout](include/ingame_layout.md): 6 types, 0 functions
 - [joy_layout](include/joy_layout.md): 1 type, 0 functions
 - [libc_stdlib](include/libc_stdlib.md): 1 type, 0 functions
-- [libdma_layout](include/libdma_layout.md): 2 types, 0 functions
+- [libdma_layout](include/libdma_layout.md): 3 types, 0 functions
 - [libpad](include/libpad.md): 1 type, 0 functions
 - [libscf](include/libscf.md): 1 type, 0 functions
 - [loading_layout](include/loading_layout.md): 1 type, 0 functions

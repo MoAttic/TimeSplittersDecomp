@@ -34,6 +34,18 @@ Behavior:
 
 - The caller fills one and passes it in; the library keeps a copy returned by sceDmaGetEnv. sceDmaReset applies an all-zero one.
 
+### struct channel_control
+
+```c
+struct channel_control
+```
+
+The control word of a DMA channel, D_CHCR.
+
+Behavior:
+
+- start is set to begin a transfer and reads 0 when the channel is idle.
+
 ## Functions
 
 None.

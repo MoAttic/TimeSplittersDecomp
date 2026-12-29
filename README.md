@@ -19,21 +19,21 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all     [███████████████▒▒░░░]  78.96% (~86.28%)  6,205,849 of 7,859,454 bytes</code><br><code>us-2.0  [███████████████▒▒░░░]  78.98% (~86.36%)  2,059,181 of 2,606,981 bytes</code><br><code>us-1.1  [███████████████▒▒░░░]  78.02% (~85.53%)  1,980,521 of 2,538,278 bytes</code><br><code>eu      [███████████████▒▒░░░]  79.80% (~86.89%)  2,166,147 of 2,714,195 bytes</code></pre>
+<pre><code>all     [███████████████▒▒░░░]  79.11% (~86.28%)  6,218,161 of 7,859,454 bytes</code><br><code>us-2.0  [███████████████▒▒░░░]  79.14% (~86.36%)  2,063,285 of 2,606,981 bytes</code><br><code>us-1.1  [███████████████▒▒░░░]  78.18% (~85.53%)  1,984,625 of 2,538,278 bytes</code><br><code>eu      [███████████████▒▒░░░]  79.95% (~86.89%)  2,170,251 of 2,714,195 bytes</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/#timesplitters-decomp-us-2.0"><img src="docs/Artifacts/overview-us-2.0.svg" width="720"></a>
 
 | us-2.0 (SLUS-20090, North America). NTSC release, v2.00. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|
-| <pre><code>code      [███████████████▒▒▒▒░]  77.71% (~97.35%)  760,732 of 978,924</code><br><code>data      [███████████░░░░░░░░░]  58.26%  460,092 of 789,700</code><br><code>functions [██████████████████▒░]  90.07% (~99.85%)  2,404 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,273 of 838,273</code></pre> |
+| <pre><code>code      [███████████████▒▒▒▒░]  78.12% (~97.35%)  764,804 of 978,924</code><br><code>data      [███████████░░░░░░░░░]  58.26%  460,124 of 789,700</code><br><code>functions [██████████████████▒░]  90.97% (~99.85%)  2,428 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,273 of 838,273</code></pre> |
 
 | us-1.1 (SLUS-20090, North America). NTSC release, v1.10. SHA256 `68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8` |
 |---|
-| <pre><code>code      [███████████████▒▒▒▒░]  77.42% (~97.35%)  740,732 of 956,756</code><br><code>data      [███████████░░░░░░░░░]  55.30%  422,771 of 764,504</code><br><code>functions [█████████████████▒▒░]  89.95% (~99.84%)  2,355 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
+| <pre><code>code      [███████████████▒▒▒▒░]  77.84% (~97.35%)  744,804 of 956,756</code><br><code>data      [███████████░░░░░░░░░]  55.30%  422,803 of 764,504</code><br><code>functions [██████████████████▒░]  90.87% (~99.84%)  2,379 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
 
 | eu (SLES-50078, Europe). PAL release (EnFrDeEsIt), v1.00. SHA256 `4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb` |
 |---|
-| <pre><code>code      [███████████████▒▒▒▒░]  77.72% (~97.36%)  761,608 of 979,820</code><br><code>data      [████████████░░░░░░░░]  63.18%  566,088 of 895,924</code><br><code>functions [██████████████████▒░]  90.07% (~99.85%)  2,404 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,367 of 838,367</code></pre> |
+| <pre><code>code      [███████████████▒▒▒▒░]  78.14% (~97.36%)  765,680 of 979,820</code><br><code>data      [████████████░░░░░░░░]  63.18%  566,120 of 895,924</code><br><code>functions [██████████████████▒░]  90.97% (~99.85%)  2,428 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,367 of 838,367</code></pre> |
 <!-- /progress -->
 
 ## License
@@ -44,7 +44,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
 <!-- dependencies -->
 - [CakeUnbake](https://github.com/MoAttic/CakeUnbake)
-- [GCC 2.9 ee-991111](https://github.com/decompme/compilers), for the game, newlib, libgcc and most library units
-- [GCC 2.9 ee-990721](https://github.com/decompme/compilers), for the Sony library units that `cakeunbake.toml` names
+- [GCC 2.9 ee-991111](https://github.com/decompme/compilers)
+- [GCC 2.9 ee-990721](https://github.com/decompme/compilers)
 - [GNU binutils](https://www.gnu.org/software/binutils/)
 <!-- /dependencies -->
