@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8573,
+    "fuzzy_match_percent": 97.8599,
     "total_code": "956756",
-    "matched_code": "835436",
-    "complete_code": "303700",
-    "matched_code_percent": 87.3197,
-    "complete_code_percent": 31.7427,
+    "matched_code": "835616",
+    "complete_code": "305028",
+    "matched_code_percent": 87.3385,
+    "complete_code_percent": 31.8815,
     "total_data": "764504",
-    "matched_data": "432063",
-    "complete_data": "432063",
-    "matched_data_percent": 56.5155,
-    "complete_data_percent": 56.5155,
+    "matched_data": "432287",
+    "complete_data": "432287",
+    "matched_data_percent": 56.5448,
+    "complete_data_percent": 56.5448,
     "total_functions": 2618,
-    "matched_functions": 2468,
-    "matched_functions_percent": 94.2704,
+    "matched_functions": 2470,
+    "matched_functions_percent": 94.3468,
     "total_units": 284,
-    "complete_units": 226
+    "complete_units": 228
   },
   "units": [
     {
@@ -19360,35 +19360,35 @@
     {
       "name": "lib/sce/libgifpk.c.2",
       "measures": {
-        "fuzzy_match_percent": 96.1538,
+        "fuzzy_match_percent": 100.0,
         "total_code": "104",
-        "matched_code": "0",
-        "complete_code": "0",
-        "matched_code_percent": 0.0,
-        "complete_code_percent": 0.0,
+        "matched_code": "104",
+        "complete_code": "104",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "0",
         "matched_data": "0",
         "complete_data": "0",
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 1,
-        "matched_functions": 0,
-        "matched_functions_percent": 0.0,
+        "matched_functions": 1,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "sceGifPkTerminate",
           "size": "100",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2932984"
           }
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -22284,28 +22284,28 @@
     {
       "name": "lib/sce/libmtap.c.0",
       "measures": {
-        "fuzzy_match_percent": 98.366,
+        "fuzzy_match_percent": 100.0,
         "total_code": "1224",
-        "matched_code": "1148",
-        "complete_code": "0",
-        "matched_code_percent": 93.7908,
-        "complete_code_percent": 0.0,
+        "matched_code": "1224",
+        "complete_code": "1224",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "224",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "224",
+        "complete_data": "224",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 7,
-        "matched_functions": 6,
-        "matched_functions_percent": 85.7143,
+        "matched_functions": 7,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
           "name": "DPRINT",
           "size": "56",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2956896"
           }
@@ -22360,7 +22360,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -29462,22 +29462,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.599,
+        "fuzzy_match_percent": 99.6176,
         "total_code": "128676",
-        "matched_code": "103732",
-        "complete_code": "78876",
-        "matched_code_percent": 80.6149,
-        "complete_code_percent": 61.2981,
+        "matched_code": "103912",
+        "complete_code": "80204",
+        "matched_code_percent": 80.7548,
+        "complete_code_percent": 62.3302,
         "total_data": "11257",
-        "matched_data": "7805",
-        "complete_data": "7805",
-        "matched_data_percent": 69.3346,
-        "complete_data_percent": 69.3346,
+        "matched_data": "8029",
+        "complete_data": "8029",
+        "matched_data_percent": 71.3245,
+        "complete_data_percent": 71.3245,
         "total_functions": 642,
-        "matched_functions": 558,
-        "matched_functions_percent": 86.9159,
+        "matched_functions": 560,
+        "matched_functions_percent": 87.2274,
         "total_units": 152,
-        "complete_units": 126
+        "complete_units": 128
       }
     }
   ]
