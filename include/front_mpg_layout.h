@@ -457,7 +457,9 @@ typedef struct {
     void *data;
     /** Ids focused by up, down, left and right; 0 for none. */
     u16 dir[4];
-} __attribute__((aligned(16))) FrontMpgMenuItem;
+    /** Last two words of the item (MenusMenuItem::extra). The static menus leave them zero and no code reads them. */
+    int pad18[2];
+} FrontMpgMenuItem;
 
 /**
  * Header of a multiplayer menu: item count and screen origin.
@@ -471,7 +473,11 @@ typedef struct {
     u16 x;
     /** Y origin in pixels. */
     u16 y;
-} __attribute__((aligned(16))) MenuDef;
+    /**
+     * Last two header words (MenusMenu::origin[1] and [2]). The static menus leave them zero and no code reads them.
+     */
+    int pad8[2];
+} MenuDef;
 
 /**
  * Value and range part of a menu option variable, as edited by menu items.

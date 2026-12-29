@@ -63,7 +63,7 @@ struct pad_data {
 	/**
 	 * Command block. scePadPortOpen clears its first 16 bytes, and _send_to_iop increments word 0 and transfers 20 bytes.
 	 */
-	int command[16] __attribute__((aligned(32)));
+	int command[16] __attribute__((aligned(16)));
 };
 
 struct pad_data;
