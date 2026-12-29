@@ -1089,169 +1089,74 @@ int scmd_prechk(int command)
  *   registers for power off.
  * @param requested init mode
  * @return 1 on success, 0 when busy or on RPC failure
- * @note Not hardware code. The assembly keeps copied address high halves and the order of the
- *   binding resets. The plain C tried did not match.
  */
 int sceCdInit(int requested)
 {
-	int *send;
-	register int delay __asm__("$2");
-	int mode = requested;
 	int result;
-	int code;
+	int delay;
+	int again;
 	int *response;
-	char *client;
-	register unsigned int modePage __asm__("$20");
-	register int *input __asm__("$19");
-	unsigned int bindPage;
-	unsigned int countPage;
-	unsigned int tmp;
-	unsigned int bind;
-	register int debugPage __asm__("$22");
-	int reset;
-	int current;
-	unsigned int thread;
-	register unsigned int threadPage __asm__("$7");
-	register unsigned int seqPage __asm__("$8");
-	unsigned int initial;
-	unsigned int sf;
-	unsigned int rd;
-	unsigned int ncmd;
-	unsigned int scmd;
-	unsigned int dr;
-	unsigned int bk;
-	unsigned int icmd;
-	unsigned int errorPage;
-	unsigned int clientPage;
-	unsigned int responsePage;
-	unsigned int ptr;
-	int flag;
-	unsigned int seq;
-	unsigned int format;
 
 	if (sceCdSyncS(1))
 		return 0;
-	__asm__ volatile(".macro jal call\n.purgem jal\n"
-		".macro daddu d,a,z\n.purgem daddu\ndaddu \\d,\\a,\\z\njal \\call\n.endm\n.endm");
 	sceSifInitRpc(0);
-	__asm__ volatile("lui %0,%%hi(_i_mode)" : "=r"(modePage));
-	__asm__ volatile("addiu %0,%1,%%lo(_i_mode)" : "=r"(input) : "r"(modePage));
-	/* Reset every RPC binding before asking the IOP for the init client. */
-	thread = GetThreadId();
-	__asm__ volatile("lui %0,%%hi(CD_debug)" : "=r"(debugPage));
-	__asm__ volatile("lui %0,%%hi(c_cnt)" : "=r"(tmp));
-	__asm__ volatile("lui %0,%%hi(my_thid)" : "=r"(threadPage));
-	__asm__ volatile("lw %0,%%lo(c_cnt)(%1)" : "=r"(current) : "r"(tmp) : "memory");
-	reset = -1;
-	__asm__ volatile("lui %0,%%hi(_it_bind)" : "=r"(bind));
-	__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seqPage));
-	current++;
-	initial = 1;
-	__asm__ volatile("lui %0,%%hi(_sf_bind)" : "=r"(sf));
-	__asm__ volatile("lui %0,%%hi(_rd_bind)" : "=r"(rd));
-	__asm__ volatile("lui %0,%%hi(_ncmd_bind)" : "=r"(ncmd));
-	__asm__ volatile("lui %0,%%hi(_scmd_bind)" : "=r"(scmd));
-	__asm__ volatile("lui %0,%%hi(_scmd_dr_bind)" : "=r"(dr));
-	__asm__ volatile("lui %0,%%hi(_scmd_bk_bind)" : "=r"(bk));
-	__asm__ volatile("lui %0,%%hi(_icmd_bind)" : "=r"(icmd));
-	__asm__ volatile("sw %0,%%lo(my_thid)(%1)" : : "r"(thread), "r"(threadPage) : "memory");
-	__asm__ volatile("lui %0,%%hi(cdit)" : "=r"(clientPage));
-	__asm__ volatile("sw %0,%%lo(_icmd_bind)(%1)" : : "r"(reset), "r"(icmd) : "memory");
-	__asm__ volatile("sw %0,%%lo(Init_seq)(%1)" : : "r"(initial), "r"(seqPage) : "memory");
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(countPage) : "r"(tmp));
-	__asm__ volatile("sw %0,%%lo(_sf_bind)(%1)" : : "r"(reset), "r"(sf) : "memory");
-	__asm__ volatile("daddu %0,%1,$0" : "=r"(bindPage) : "r"(bind));
-	__asm__ volatile("sw %0,%%lo(_rd_bind)(%1)" : : "r"(reset), "r"(rd) : "memory");
-	__asm__ volatile("addiu %0,%1,%%lo(cdit)" : "=r"(client) : "r"(clientPage));
-	__asm__ volatile("sw %0,%%lo(_ncmd_bind)(%1)" : : "r"(reset), "r"(ncmd) : "memory");
-	__asm__ volatile("lui %0,%%hi(initError)" : "=r"(errorPage));
-	__asm__ volatile("sw %0,%%lo(_scmd_bind)(%1)" : : "r"(reset), "r"(scmd) : "memory");
-	__asm__ volatile("sw %0,%%lo(_scmd_dr_bind)(%1)" : : "r"(reset), "r"(dr) : "memory");
-	__asm__ volatile("sw %0,%%lo(_scmd_bk_bind)(%1)" : : "r"(reset), "r"(bk) : "memory");
-	__asm__ volatile("sw %0,%%lo(c_cnt)(%1)" : : "r"(current), "r"(tmp) : "memory");
-	__asm__ volatile("sw %0,%%lo(_it_bind)(%1)" : : "r"(reset), "r"(bind) : "memory");
-	__asm__ volatile(".p2align 3");
-bind_client:
-	{
-		result = sceSifBindRpc(client, 0x80000592, 0);
+	my_thid = GetThreadId();
+	Init_seq = 1;
+	_it_bind = -1;
+	_sf_bind = -1;
+	_rd_bind = -1;
+	_ncmd_bind = -1;
+	_scmd_bind = -1;
+	_scmd_dr_bind = -1;
+	_scmd_bk_bind = -1;
+	_icmd_bind = -1;
+	c_cnt++;
+	for (;;) {
+		result = sceSifBindRpc(cdit, 0x80000592, 0);
 		if (result < 0) {
-			int count;
-			__asm__("lw %0,%%lo(CD_debug)(%1)" : "=r"(delay) : "r"(debugPage) : "memory");
-			__asm__("lw %0,%%lo(c_cnt)(%1)" : "=r"(count) : "r"(countPage) : "memory");
-			if (delay > 0) {
-				__asm__ volatile("addiu %0,%1,%%lo(initError)" : "=r"(format) : "r"(errorPage));
-				printf((const char *)format, result, count);
-			}
-			__asm__ volatile("" ::: "memory");
+			if (CD_debug > 0)
+				printf(initError, result, c_cnt);
 			delay = 0x100000;
-			RPC_BIND_DELAY(delay);
-			goto bind_client;
+			while (delay--)
+				;
+			continue;
 		}
-		if (!*(int *)(client + 36))
-			goto retry;
-		{
-			send = input;
-			__asm__("" : "+r"(send));
-			__asm__ volatile("sw $0,%%lo(_it_bind)(%0)" : : "r"(bindPage) : "memory");
-			__asm__ volatile("sw %0,%%lo(_i_mode)(%1)" : : "r"(mode), "r"(modePage) : "memory");
-			sceSifWriteBackDCache(send, 4);
-			__asm__ volatile("lui %0,%%hi(scmdrdata)" : "=r"(responsePage));
-			__asm__ volatile(".macro daddu dst,src,z\n.purgem daddu\ndaddu \\dst,\\src,\\z\n"
-				"addiu %0,%1,%%lo(scmdrdata)\n.endm" : "=r"(response) : "r"(responsePage));
-			/* Load the sequence page in the RPC success branch slot. */
-			__asm__(".macro jal rpc\n.purgem jal\njal \\rpc\n"
-				".macro daddu d,s,z\n.purgem daddu\ndaddu \\d,\\s,\\z\n"
-				"bgez $2,9f\nlui $2,%hi(Init_seq)\n"
-				".macro bgez r,target\n.purgem bgez\n.endm\n"
-				".macro lui d,h\n.purgem lui\n.endm\n.endm\n.endm");
-			if (sceSifCallRpc(client, 0, 0, input, 4, response, 16, 0, 0) < 0) {
-				__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seq));
-				__asm__ volatile("sw $0,%%lo(Init_seq)(%0)" : : "r"(seq) : "memory");
+		if (*(int *)(cdit + 36)) {
+			_it_bind = 0;
+			_i_mode = requested;
+			sceSifWriteBackDCache(&_i_mode, 4);
+			response = scmdrdata;
+			if (sceSifCallRpc(cdit, 0, 0, &_i_mode, 4, response, 16, 0, 0) < 0) {
+				Init_seq = 0;
 				return 0;
 			}
-			goto response_ready;
+			goto done;
 		}
-	retry:
-		delay = 0x100000;
-		while (delay--)
+		again = 0x100000;
+		while (again--)
 			;
-		goto bind_client;
 	}
-response_ready:
-	__asm__ volatile("9:");
-	ptr = (unsigned int)(response + 3);
-	ptr |= 0x20000000;
-	__asm__ volatile("" : "+r"(ptr));
-	flag = 255;
-	/* The non-debug case skips the second load of the sequence page. */
-	__asm__(".macro bne value,test,end\n.purgem bne\nbne \\value,\\test,8f\n"
-		"lui $2,%hi(Init_seq)\n.endm");
-	code = *(int *)ptr;
-	if (code != flag) {
-		if (code == 254)
+done:
+	if (*(int *)((unsigned int)&response[3] | 0x20000000) != 255) {
+		if (*(int *)((unsigned int)&response[3] | 0x20000000) == 254)
 			CD_debug = 1;
 	}
-	__asm__ volatile("lui %0,%%hi(Init_seq)" : "=r"(seq));
-	__asm__ volatile("8: sw $0,%%lo(Init_seq)(%0)" : : "r"(seq) : "memory");
-	if (mode < 0)
-		goto start;
-	if (mode < 2)
-		goto start;
-	switch (mode) {
+	Init_seq = 0;
+	switch (requested) {
 	case 5:
 		if (CD_debug > 0)
 			printf(initExit);
 		cdvd_exit();
-		flag = -1;
-		ncmd_semid = flag;
-		scmd_semid = flag;
-		__asm__ volatile("lui %0,%%hi(cb_semid)" : "=r"(seq));
-		__asm__ volatile("sw %0,%%lo(cb_semid)(%1)" : : "r"(flag), "r"(seq) : "memory");
-		return 1;
-	start:
+		ncmd_semid = -1;
+		scmd_semid = -1;
+		cb_semid = -1;
+		break;
+	case 0:
+	case 1:
 	default:
 		cmd_sem_init();
 		PowerOffCB();
+		break;
 	}
 	return 1;
 }
