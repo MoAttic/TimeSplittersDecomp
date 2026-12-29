@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.8674,
+    "fuzzy_match_percent": 97.8816,
     "total_code": "956756",
-    "matched_code": "837340",
-    "complete_code": "309764",
-    "matched_code_percent": 87.5187,
-    "complete_code_percent": 32.3765,
+    "matched_code": "840308",
+    "complete_code": "326020",
+    "matched_code_percent": 87.8289,
+    "complete_code_percent": 34.0756,
     "total_data": "764504",
-    "matched_data": "432599",
-    "complete_data": "432599",
-    "matched_data_percent": 56.5856,
-    "complete_data_percent": 56.5856,
+    "matched_data": "433595",
+    "complete_data": "433595",
+    "matched_data_percent": 56.7159,
+    "complete_data_percent": 56.7159,
     "total_functions": 2618,
-    "matched_functions": 2476,
-    "matched_functions_percent": 94.576,
+    "matched_functions": 2480,
+    "matched_functions_percent": 94.7288,
     "total_units": 284,
-    "complete_units": 230
+    "complete_units": 233
   },
   "units": [
     {
@@ -19086,22 +19086,22 @@
     {
       "name": "lib/sce/libdma.c.0",
       "measures": {
-        "fuzzy_match_percent": 98.1742,
+        "fuzzy_match_percent": 100.0,
         "total_code": "2848",
-        "matched_code": "2324",
-        "complete_code": "0",
-        "matched_code_percent": 81.6011,
-        "complete_code_percent": 0.0,
+        "matched_code": "2848",
+        "complete_code": "2848",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "368",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "368",
+        "complete_data": "368",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 21,
-        "matched_functions": 20,
-        "matched_functions_percent": 95.2381,
+        "matched_functions": 21,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -19139,7 +19139,7 @@
         {
           "name": "sceDmaPutEnv",
           "size": "472",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2930440"
           }
@@ -19274,7 +19274,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -21056,22 +21056,22 @@
     {
       "name": "lib/sce/kprintf.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.6923,
+        "fuzzy_match_percent": 100.0,
         "total_code": "2600",
-        "matched_code": "1224",
-        "complete_code": "0",
-        "matched_code_percent": 47.0769,
-        "complete_code_percent": 0.0,
+        "matched_code": "2600",
+        "complete_code": "2600",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "368",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "368",
+        "complete_data": "368",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 9,
-        "matched_functions": 8,
-        "matched_functions_percent": 88.8889,
+        "matched_functions": 9,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -21125,7 +21125,7 @@
         {
           "name": "_printf",
           "size": "1368",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2940064"
           }
@@ -21148,7 +21148,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -21160,9 +21160,9 @@
       "measures": {
         "fuzzy_match_percent": 98.4783,
         "total_code": "1840",
-        "matched_code": "396",
+        "matched_code": "716",
         "complete_code": "0",
-        "matched_code_percent": 21.5217,
+        "matched_code_percent": 38.913,
         "complete_code_percent": 0.0,
         "total_data": "0",
         "matched_data": "0",
@@ -21170,8 +21170,8 @@
         "matched_data_percent": 100.0,
         "complete_data_percent": 100.0,
         "total_functions": 16,
-        "matched_functions": 12,
-        "matched_functions_percent": 75.0,
+        "matched_functions": 13,
+        "matched_functions_percent": 81.25,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21267,7 +21267,7 @@
         {
           "name": "_sceSifSendCmd",
           "size": "320",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2942544"
           }
@@ -24578,22 +24578,22 @@
     {
       "name": "lib/sce/eecdvd.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.2968,
+        "fuzzy_match_percent": 100.0,
         "total_code": "10808",
-        "matched_code": "10060",
-        "complete_code": "0",
-        "matched_code_percent": 93.0792,
-        "complete_code_percent": 0.0,
+        "matched_code": "10808",
+        "complete_code": "10808",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "260",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "260",
+        "complete_data": "260",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 45,
-        "matched_functions": 44,
-        "matched_functions_percent": 97.7778,
+        "matched_functions": 45,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -24799,7 +24799,7 @@
         {
           "name": "sceCdInit",
           "size": "672",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2997512"
           }
@@ -24958,7 +24958,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -29462,22 +29462,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.6736,
+        "fuzzy_match_percent": 99.7793,
         "total_code": "128676",
-        "matched_code": "105636",
-        "complete_code": "84940",
-        "matched_code_percent": 82.0946,
-        "complete_code_percent": 66.0108,
+        "matched_code": "108604",
+        "complete_code": "101196",
+        "matched_code_percent": 84.4011,
+        "complete_code_percent": 78.644,
         "total_data": "11257",
-        "matched_data": "8341",
-        "complete_data": "8341",
-        "matched_data_percent": 74.0961,
-        "complete_data_percent": 74.0961,
+        "matched_data": "9337",
+        "complete_data": "9337",
+        "matched_data_percent": 82.9439,
+        "complete_data_percent": 82.9439,
         "total_functions": 642,
-        "matched_functions": 566,
-        "matched_functions_percent": 88.162,
+        "matched_functions": 570,
+        "matched_functions_percent": 88.785,
         "total_units": 152,
-        "complete_units": 130
+        "complete_units": 133
       }
     }
   ]
