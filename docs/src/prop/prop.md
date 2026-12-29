@@ -1689,6 +1689,40 @@ Parameters:
 
 Returns: Index of the new marker, or 99 when the list of 100 is full.
 
+### pickupposRef
+
+```c
+static __inline__ void pickupposRef(u32 next, int qwc);
+```
+
+Adds a DMA reference tag to the display list.
+
+Behavior:
+
+- Writes id 48, the address and the length at gfxtag, then steps gfxtag.
+
+Parameters:
+
+- `next`: Address of the referenced data.
+- `qwc`: Length in quadwords.
+
+### pickupposHead
+
+```c
+static __inline__ void pickupposHead(u32 *packet, u32 word);
+```
+
+Starts a one quadword VIF packet and adds its DMA reference tag.
+
+Behavior:
+
+- Writes the first word of the packet, then a tag of length 1 at gfxtag, then steps gfxtag.
+
+Parameters:
+
+- `packet`: Packet to start.
+- `word`: First word of the packet.
+
 ### pickupposGfx
 
 ```c
@@ -1700,8 +1734,6 @@ Draws the pickup ground markers.
 Behavior:
 
 - Builds one DMA and VIF packet chain for every 16 markers, with depth and blend modes set and then restored.
-
-Note: The stride local holds 48, both the DMA ref tag id and the bytes per marker, so GCC multiplies by it with mult as the original does. One DMA tag pointer is pinned to $2 to keep the original registers.
 
 ### pickupGetExtraHeight
 

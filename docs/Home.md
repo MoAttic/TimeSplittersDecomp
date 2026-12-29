@@ -220,7 +220,7 @@
   - [player](src/player/player.md): 1 type, 27 functions
 - prop
   - [car](src/prop/car.md): 0 types, 7 functions
-  - [prop](src/prop/prop.md): 0 types, 117 functions
+  - [prop](src/prop/prop.md): 0 types, 119 functions
   - [special](src/prop/special.md): 0 types, 58 functions
 - propsetup
   - [propsetup](src/propsetup/propsetup.md): 0 types, 8 functions
