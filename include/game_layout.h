@@ -101,22 +101,6 @@ typedef struct {
     int deadline;
 } LsData;
 
-/** A player's prop as Last Stand tests it against the area; its door member points to its LsData. */
-typedef Prop LsProp;
-
-/**
- * A 1820 byte player record as the game modes read it: the movement state and the player's prop.
- * @behavior Element type of the players array, owned by the player module.
- */
-typedef struct {
-    u8 pad0[296];
-    /** Movement state; 4 is dead. */
-    int moveState;
-    u8 pad12c[84];
-    /** The player's prop. */
-    LsProp *prop;
-    u8 pad184[1432];
-} LsPlayer;
 
 /** The front end state of one player; gameTick clears flags and numpages to close the menus. */
 typedef FrontDef GameTickFront;

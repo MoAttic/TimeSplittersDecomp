@@ -3,6 +3,8 @@
 
 #include "move_layout.h"
 
+struct CnChr;
+
 float moveFindFloorHeight(Floor **floors, int mask, float *pos, Floor **pfloor);
 float calcfloorheight(float *a, float *b, float *c, float x, float z);
 float moveFindFloorRoom(int room, float *pos, int *pflags, void **pprop);
@@ -19,7 +21,7 @@ extern float moveFloorMin[];
 
 extern RoomRef **roomprops;
 extern float lastfloorheight;
-extern SlideChr *chrinfo;
+extern struct CnChr *chrinfo;
 extern MoveTag *gfxtag;
 
 extern float moveLastfloorheight[4] __asm__("lastfloorheight");

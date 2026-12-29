@@ -67,7 +67,7 @@ extern u8 flashalpha;
 extern unsigned char fontflags;
 extern HudFont *curfont;
 extern HudParms hudparms[4];
-extern HudPlayer *currentplayer;
+extern struct PlayerRecord *currentplayer;
 extern int curgameparms[];
 extern HudGun guns[];
 extern float g_SinTable[];

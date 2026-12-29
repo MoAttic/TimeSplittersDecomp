@@ -15,40 +15,6 @@ typedef ObInstance RoomDef;
 /** A room prop of the roomprops array, indexed by room number, whose ob is its RoomDef. */
 typedef Prop RoomRef;
 
-/**
- * Movement code's view of a character record, holding the cached floor and collision results of its last move.
- * @behavior The chrinfo array is indexed by character number with this 4624 byte stride. moveTest and moveTestDoSlide
- * read and update these members; the array is owned by the character code.
- * @note The member room does not hold a room number: moveTest stores the value returned by the floor search, which is
- * the pointer to the floor polygon found.
- */
-typedef struct {
-    int pad[1125];
-    /**
-     * Set to 1 when the last updating move hit something, else 0; a blocked character is treated as moving even when the
-     * target equals the start.
-     */
-    int blocked;
-    /** Floor height found by the last updating move. */
-    float floor;
-    /** Floor polygon under the character, stored as an int; 0 when none. */
-    int room;
-    /** Prop carrying that floor, or null. */
-    void *prop;
-    /** spawnfx: Spawn effect handle. effect: Second effect handle. */
-    void *spawnfx, *effect;
-    /** Suppresses the next spawn effect. */
-    int skipSpawnfx;
-    int pad2[2];
-    /**
-     * hit: 1 when the last move struck a prop part, else 0. part: Value returned by propMoveTestRoom for the part that
-     * was struck; valid when hit is set.
-     */
-    int hit, part;
-    /** Remote mine bullets placed by the character, or 0 for a free slot. */
-    struct Bullet *mines[20];
-} SlideChr;
-
 /** The DMA tag moveCylGfx fills at gfxtag, with id 48, to send a packet from memdbAlloc. */
 typedef DmaTagPtr MoveTag;
 

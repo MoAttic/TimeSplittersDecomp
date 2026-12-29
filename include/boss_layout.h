@@ -28,45 +28,6 @@ typedef struct {
 } DmaChan;
 
 /**
- * The leading words of a player's prop, up to its state bits, for per-viewport visibility.
- * @behavior bossMainLoop reaches it through BossPlayer.prop and sets or clears the bit of that player before ticking
- * the player.
- */
-typedef struct {
-    /** extref: Setup file reference number. id: Index into proptable. type: Prop kind. room: Current room number. */
-    int extref, id, type, room;
-    /**
-     * State bits of Prop.flags10; bit 0x1000000 shifted by the player number is cleared in normal views and set in
-     * camera mode 2 and on level 6.
-     */
-    unsigned int flags10;
-} BossProp;
-
-/**
- * View of a player record with the viewport, body prop and matrix the frame loop needs.
- * @behavior players is an array with 1820 bytes per player, allocated by the player module; currentplayer points at the
- * one being ticked or drawn. bossMainLoop walks it once to tick and once to draw.
- */
-typedef struct {
-    /**
-     * index: Player number; forced to 3 to set up the blank fourth quarter of a three player screen. left: Viewport
-     * left edge in pixels. top: Viewport top edge in pixels. right: Viewport right edge in pixels. bottom: Viewport
-     * bottom edge in pixels.
-     */
-    int index, left, top, right, bottom;
-    /** Player data not accessed through this view. */
-    unsigned char pad14[364];
-    /** The player's prop, or null. */
-    BossProp *prop;
-    /** Player data not accessed through this view. */
-    unsigned char pad184[1372];
-    /** Sixteen words copied into the draw list as the view's vector unit matrix. */
-    BossWord *matrix;
-    /** Rest of the record; keeps the stride at 1820 bytes. */
-    unsigned char pad6e4[56];
-} BossPlayer;
-
-/**
  * A source chain DMA tag of the display list; bossMainLoop writes id 48 to send data at next and 112 to close the list
  * that the GS thread sends on VIF1.
  */

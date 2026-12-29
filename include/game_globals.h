@@ -10,7 +10,7 @@ extern GameGameParms curgameparms;
 extern EscortObject *escort[];
 extern char **languages[];
 extern BagPad *levelpads;
-extern LsPlayer *players;
+extern struct PlayerRecord *players;
 extern int selectedcheats;
 extern int unlockedcheats;
 

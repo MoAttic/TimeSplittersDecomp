@@ -5,6 +5,7 @@
 #include "../../include/game_layout.h"
 #include "../../include/game.h"
 #include "../../include/game_globals.h"
+#include "../../include/player_layout.h"
 #include "../../include/enemy.h"
 #include "../../include/front_mpg_layout.h"
 #include "../../include/lv.h"
@@ -727,7 +728,7 @@ void gmDeathmatchTick(void) {
 
 void hudMessage(int player, const char *message);
 void hudShowScore(int player, int value);
-void playerMessage(LsPlayer *player, const char *message);
+void playerMessage(PlayerRecord *player, const char *message);
 
 /**
  * Tracks the bag holder and adds up the holding time.
@@ -1013,7 +1014,7 @@ int gmLastStandAllBasesDestroyed(void) {
 }
 int gmLastStandAllBasesDestroyed(void);
 float sqrtf(float x);
-void propKill(LsProp *prop);
+void propKill(Prop *prop);
 void hudMessage(int player, const char *message);
 char *vafmt(char *fmt, ...);
 
@@ -1053,7 +1054,7 @@ void gmLastStandTick(void) {
         return;
     }
     for (i = 0; i < lvnumplayers; i++) {
-        LsProp *p = players[i].prop;
+        Prop *p = players[i].prop;
         LsData *d = (LsData *)p->door;
         float dx = p->pos[0] - info->x;
         float dz = -(p->pos[2] - info->z);

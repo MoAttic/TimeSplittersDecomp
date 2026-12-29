@@ -43,31 +43,6 @@ typedef struct {
 } HudParms;
 
 /**
- * View of the player record with the number, position, heading, death state and prop the HUD reads.
- * @behavior Reached through currentplayer while each local player's HUD is ticked and drawn; read only.
- */
-typedef struct {
-    /** Player number, index into hudparms. */
-    int id;
-    /** Not accessed through this type. */
-    int pad4[34];
-    /** World position, the centre of the radar. */
-    float pos[3];
-    /** Not accessed through this type. */
-    int pad98[31];
-    /** View heading in degrees, used to rotate the radar. */
-    float heading;
-    /** Not accessed through this type. */
-    int pad118[4];
-    /** Death state; 4 hides the meters and weapon display and holds painTimer at its maximum. */
-    int deathState;
-    /** Not accessed through this type. */
-    int pad12c[21];
-    /** The player's prop; its scale is the health from 0 to 1 and its door word the character record. */
-    Prop *prop;
-} HudPlayer;
-
-/**
  * The selected font, of which the HUD reads the line height in h.
  * @behavior Reached through curfont, which textSelect changes; the HUD only reads it. The height is halved when bit 1
  * of fontflags is set.

@@ -4,6 +4,7 @@
 /* TimeSplitters (USA) v2.00, boss/boss.c. */
 #include "../../include/timer.h"
 #include "../../include/boss_layout.h"
+#include "../../include/player_layout.h"
 
 
 
@@ -438,7 +439,7 @@ int ilinkGetNumLocalPlayers(void);
 void lvGfx(void);
 int dlSetBlend(int);
 void dlFillRectangle(int, int, int, int, int);
-void playerSetWindow(BossPlayer *);
+void playerSetWindow(PlayerRecord *);
 void zbtestAdvanceAddPtr(void);
 void zbtestAdvanceDrawPtr(void);
 void guiLoadingGfx(void);
@@ -562,10 +563,10 @@ void bossMainLoop(void) {
         register BossWord flush __asm__("$7");
         register BossTag *tag __asm__("$5");
         BossWord first;
-        BossPlayer *cp;
+        PlayerRecord *cp;
         BossTag *next;
         currentplayer = &players[i];
-        windowSet(currentplayer->left, currentplayer->top, currentplayer->right, currentplayer->bottom);
+        windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         /* Keep the VIF command and matrix stores interleaved on the EE. */
         p = memdbAlloc(80);
         tag = gfxtag;
@@ -582,7 +583,7 @@ void bossMainLoop(void) {
         __asm__("" : : "r"(cp), "r"(end));
         tag = gfxtag;
         flush = 0x11000000;
-        m = cp->matrix;
+        m = (BossWord *)cp->projectionMatrix;
         tag->next = (BossWord)p;
         next = tag + 1;
         first = *m;
@@ -626,22 +627,22 @@ void bossMainLoop(void) {
 #else
         dlSetBlend(0);
 #endif
-        dlFillRectangle(currentplayer->left - 2, currentplayer->top - 1, currentplayer->right + 1,
-                        currentplayer->top, 128);
-        dlFillRectangle(currentplayer->left - 2, currentplayer->bottom, currentplayer->right + 1,
-                        currentplayer->bottom + 1, 128);
-        dlFillRectangle(currentplayer->left - 2, currentplayer->top - 1, currentplayer->left + 1,
-                        currentplayer->bottom + 1, 128);
-        dlFillRectangle(currentplayer->right - 1, currentplayer->top - 1, currentplayer->right + 2,
-                        currentplayer->bottom + 1, 128);
+        dlFillRectangle(currentplayer->x1 - 2, currentplayer->y1 - 1, currentplayer->x2 + 1,
+                        currentplayer->y1, 128);
+        dlFillRectangle(currentplayer->x1 - 2, currentplayer->y2, currentplayer->x2 + 1,
+                        currentplayer->y2 + 1, 128);
+        dlFillRectangle(currentplayer->x1 - 2, currentplayer->y1 - 1, currentplayer->x1 + 1,
+                        currentplayer->y2 + 1, 128);
+        dlFillRectangle(currentplayer->x2 - 1, currentplayer->y1 - 1, currentplayer->x2 + 2,
+                        currentplayer->y2 + 1, 128);
     }
     if (ilinkGetNumLocalPlayers() == 3 && lvGetBgCol() != 128) {
-        BossPlayer *player = &players[3];
+        PlayerRecord *player = &players[3];
         int old = dlSetZB(1);
         player->index = 3;
         playerSetWindow(player);
-        windowSet(player->left, player->top, player->right, player->bottom);
-        dlClearFB(player->left - 2, player->top - 1, player->right + 2, player->bottom, 128);
+        windowSet(player->x1, player->y1, player->x2, player->y2);
+        dlClearFB(player->x1 - 2, player->y1 - 1, player->x2 + 2, player->y2, 128);
         dlSetZB(old);
     }
     zbtestAdvanceAddPtr();

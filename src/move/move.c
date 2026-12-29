@@ -4,6 +4,7 @@
 #include "../../include/timer.h"
 
 #include "../../include/move_layout.h"
+#include "../../include/chr_layout.h"
 
 
 
@@ -467,7 +468,7 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
     float y = from[1], target = to[1];
     float best = 1, distance = radius;
     int i, count, result = 0;
-    SlideChr *chr = &chrinfo[id];
+    CnChr *chr = &chrinfo[id];
     int moving, part;
     float *dest;
     part = -1;
@@ -631,18 +632,18 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
     dest = out ? out : to;
     moving = 1;
     if (dest[0] == from[0] && dest[2] == from[2]) moving = 0;
-    if (!moving && chr->floor <= from[1]) {
-        dest[1] = chr->floor;
-        if (room) *room = chr->room;
+    if (!moving && chr->floorHeight <= from[1]) {
+        dest[1] = chr->floorHeight;
+        if (room) *room = chr->stamp;
         if (dest[1] < target) dest[1] = target;
         else result |= 1;
     } else {
         dest[1] = y;
         dest[1] = moveFindFloor(dest, &flags, &prop, 1.01f, radius);
         if (update) {
-            chr->floor = dest[1];
-            chr->room = flags;
-            chr->prop = prop;
+            chr->floorHeight = dest[1];
+            chr->stamp = flags;
+            chr->floor = prop;
         }
         if (room) *room = flags;
         if (dest[1] < target) dest[1] = target;
@@ -651,9 +652,9 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
     s_HitNormFrac[0] = hit[0];
     s_HitNormFrac[1] = hit[1];
     if (part >= 0) {
-        chr->part = part;
-        chr->hit = 1;
-    } else chr->hit = 0;
+        chr->attacker = part;
+        chr->hitMarker = 1;
+    } else chr->hitMarker = 0;
     return result;
 }
 
@@ -665,10 +666,10 @@ int moveTest(int id, float *from, float *to, float height, float radius, float *
  * @param hit Hit flag saved after the first pass.
  * @param part Part saved with that hit.
  */
-static inline void moveKeepHit(SlideChr *chr, int hit, int part) {
-    if (hit && !chr->hit) {
-        chr->hit = hit;
-        chr->part = part;
+static inline void moveKeepHit(CnChr *chr, int hit, int part) {
+    if (hit && !chr->hitMarker) {
+        chr->hitMarker = hit;
+        chr->attacker = part;
     }
 }
 
@@ -692,9 +693,9 @@ static inline void moveKeepHit(SlideChr *chr, int hit, int part) {
  */
 int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float radius, float height) {
     float a[3], b[3], normal[2], dir[2], dest[3], delta[2], slide[2], remain[2];
-    SlideChr *chr = &chrinfo[id];
-    float oldfloor = chr->floor;
-    int oldroom = chr->room;
+    CnChr *chr = &chrinfo[id];
+    float oldfloor = chr->floorHeight;
+    int oldroom = chr->stamp;
     float oldy = to[1];
     int result;
     int hit;
@@ -706,8 +707,8 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
     dest[1] = to[1];
     dest[2] = to[2];
     result = moveTest(id, from, to, radius, height, a, room, mask);
-    hit = chr->hit;
-    part = chr->part;
+    hit = chr->hitMarker;
+    part = chr->attacker;
     if (id >= lvnumplayers) {
         if ((result & 2) && (to[0] != a[0] || to[2] != a[2])) {
             result = moveTest(id, to, a, radius, height, 0, room, mask);
@@ -765,9 +766,9 @@ int moveTestDoSlide(int id, float *from, float *to, int *room, int mask, float r
             to[1] = from[1];
             to[2] = from[2];
             if (oldroom) {
-                chr->floor = oldfloor;
+                chr->floorHeight = oldfloor;
                 to[1] = oldfloor;
-                chr->room = oldroom;
+                chr->stamp = oldroom;
                 if (room) *room = oldroom;
                 if (to[1] < oldy) to[1] = oldy;
                 else result |= 1;

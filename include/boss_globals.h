@@ -4,9 +4,9 @@
 #include "boss.h"
 
 /* The program globals boss.c reads, with the types it reads them through. */
-extern BossPlayer *currentplayer;
+extern struct PlayerRecord *currentplayer;
 extern BossTag *gfxtag;
-extern BossPlayer *players;
+extern struct PlayerRecord *players;
 extern int window[];
 
 #endif

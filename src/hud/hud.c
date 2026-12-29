@@ -358,14 +358,14 @@ __asm__(".purgem hudHigh");
  *   advances the score popup and calls hudMessageTick.
  */
 void hudTick(void) {
-    HudParms *hp = &hudparms[currentplayer->id];
-    if (currentplayer->id == 0) {
+    HudParms *hp = &hudparms[currentplayer->index];
+    if (currentplayer->index == 0) {
         bludangle += 0.6f;
         while (bludangle >= 360.0f) {
             bludangle -= 360.0f;
         }
     }
-    if (currentplayer->deathState == 4) {
+    if (currentplayer->moveState == 4) {
         hp->painTimer = HUD_TIMER_TICKS;
     } else {
         hp->painTimer -= updateframesi;
@@ -387,7 +387,7 @@ void hudTick(void) {
             hp->scoretime = 0;
         }
     }
-    hudMessageTick(currentplayer->id);
+    hudMessageTick(currentplayer->index);
 }
 
 /**
@@ -973,8 +973,8 @@ float sqrtf(float x);
 void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, int texV0, int texU1, int texV1, u32 colour);
 
 #define RADAR_SPOT(prop, colourValue) { \
-    float dx = (prop)->pos[0] - currentplayer->pos[0]; \
-    float dz = -((prop)->pos[2] - currentplayer->pos[2]); \
+    float dx = (prop)->pos[0] - currentplayer->feet[0]; \
+    float dz = -((prop)->pos[2] - currentplayer->feet[2]); \
     spots[count].distance = sqrtf(dx * dx + dz * dz) / 50.0f; \
     spots[count].angle = atan2f(dz, dx) - heading; \
     spots[count].colour = (colourValue); \
@@ -992,7 +992,7 @@ void dlTextureRectangleFloat(float x0, float y0, float x1, float y1, int texU0, 
 int hudRadarGfx(void)
 {
     RadarPair pairs[17];
-    float heading = currentplayer->heading * 3.14159274f / 180.0f;
+    float heading = currentplayer->turn[0] * 3.14159274f / 180.0f;
     register int *out;
     int count, i;
     float rx, ry, cx, cy;
@@ -1005,11 +1005,11 @@ int hudRadarGfx(void)
     out = (int *)pairs;
     if (lvnumplayers + numactivechars > 0) do {
         HudProp *prop = (HudProp *)chrinfo[count].prop;
-        if (count == currentplayer->id || !chrinfo[count].behavior) {
+        if (count == currentplayer->index || !chrinfo[count].behavior) {
             spots[count].colour = 0;
         } else {
-            float dx = prop->pos[0] - currentplayer->pos[0];
-            float dz = -(prop->pos[2] - currentplayer->pos[2]);
+            float dx = prop->pos[0] - currentplayer->feet[0];
+            float dz = -(prop->pos[2] - currentplayer->feet[2]);
             spots[count].distance = sqrtf(dx * dx + dz * dz) / 50.0f;
             spots[count].angle = atan2f(dz, dx) - heading;
             if (curgameparms[20] & 1)
@@ -1204,7 +1204,7 @@ int gunIsLeftGunVisible(int *, int *);
  */
 void hudGfx(void)
 {
-    HudParms *hp = &hudparms[currentplayer->id];
+    HudParms *hp = &hudparms[currentplayer->index];
     int font, zb;
     int *menu;
     if (lvlevelnum == 6 || gamestate != 3)
@@ -1243,7 +1243,7 @@ void hudGfx(void)
         hp->health = HUD_PROP->scale;
     }
     if (curgameparms[20] & 0x2000) {
-        if (!currentplayer->id) {
+        if (!currentplayer->index) {
             int previous = textSelect(2);
             int x = 32 >> window.xwide;
             flashcount = (flashcount + updateframesi) % (HUD_TIMER_TICKS / 10);
@@ -1297,8 +1297,8 @@ void hudGfx(void)
             textSelect(previous);
             dlSetDitherMatrix(dither);
         }
-        hudMessageDraw(currentplayer->id);
-        if (currentplayer->deathState != 4) {
+        hudMessageDraw(currentplayer->index);
+        if (currentplayer->moveState != 4) {
             int height = 8 >> window.ywide;
             int width = 160 >> window.xwide;
             int x = window.x0 + (32 >> window.xwide);
