@@ -5529,22 +5529,20 @@ void enemyPatrol(Enemy *e) {
             setAnim(e, 450, 0.25f, 1.0f);
         }
     }
-    {
-        register int last __asm__("$20") = -1;
-        if (p == -2) {
-            enemySetMoveMode(e, 8);
-            return;
-        }
-        if (p == last) {
-            c->pathIndex++;
-            c->padStepsLeft = 0;
-            c->padRetries = 0;
-            if (path[c->pathIndex] == -1) c->pathIndex = 0;
-            c->nextpad = padNumFromExtref(path[c->pathIndex]);
-            findNextPad(&c->curpad);
-            __asm__ volatile("");
-            return;
-        }
+    if (p == -2) {
+        enemySetMoveMode(e, 8);
+        return;
+    }
+    if (p == -1) {
+        c->pathIndex++;
+        c->padStepsLeft = 0;
+        c->padRetries = 0;
+        if (path[c->pathIndex] == -1) c->pathIndex = 0;
+        c->nextpad = padNumFromExtref(path[c->pathIndex]);
+        p = findNextPad(&c->curpad);
+        /* Fakematch: nobody reads p after this test. It leaves no code and only keeps -1 in a saved register. */
+        if (p == -1) p = c->curpad;
+        return;
     }
     c->speedLimit = 1.4f;
     c->walkTarget[0] = levelpads[p].pos[0];
