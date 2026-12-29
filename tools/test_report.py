@@ -256,8 +256,9 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             self.assertTrue(readme.endswith("<!-- /progress -->\nafter"))
             self.assertNotIn("Matched = exact + fuzzy", readme)
             self.assertNotIn("exact 2   fuzzy 4", readme)
-            # 84 header bytes, 48 exact code and 48 exact data; fuzzy code and data reach 80 more.
-            self.assertIn("all  [███████▒▒▒░░░░░░░░░░]  35.15% (~50.78%)  180 of 512 bytes", readme)
+            # Code weighs 80, data 12 and blobs 8: 0.80 * 48/128 + 0.12 * 48/96, and with the fuzzy bytes
+            # 0.80 * 112/128 + 0.12 * 64/96. No blob is decoded.
+            self.assertIn("all  [███████▒▒▒▒▒▒▒▒░░░░░]  36.00% (~78.00%)", readme)
             self.assertIn("code      [███████▒▒▒▒▒▒▒▒▒▒░░░]  37.50% (~87.50%)  48 of 128", readme)
             self.assertIn("data      [██████████▒▒▒░░░░░░░]  50.00% (~66.66%)  48 of 96", readme)
             self.assertIn("functions [█████▒▒▒▒▒▒▒▒▒▒▒▒░░░]  28.57% (~85.71%)  2 of 7", readme)
