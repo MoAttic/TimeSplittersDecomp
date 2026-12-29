@@ -38,6 +38,11 @@ DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
 # A function that uses a macro of this header counts as C. Each holds one instruction of `guard.hardware_asm`.
 HARDWARE_HEADER = os.path.join("include", "eesync.h")
 HARDWARE_DEFINE = re.compile(r'#define (\w+)\(\) __asm__ volatile\("([^"]*)"\)')
+# Functions that give the bytes of the program only through a construct nobody would write, by unit and name. Each
+# counts as fuzzy. The comment in the source names the construct. An entry goes when a natural form is found.
+FAKEMATCHES = frozenset({
+    ("lib/sce/sdr_main.c", "sceSdRemote"),  # an unused local that only sets the size of the frame
+})
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 
@@ -392,7 +397,7 @@ def report_version(root, project, version):
     def whole(p, o):
         if p.endswith(HAND):
             return True
-        if dump_data_unit(root, p, data_paths) or is_fb(p, o):
+        if dump_data_unit(root, p, data_paths) or is_fb(p, o) or any(p == unit for unit, _ in FAKEMATCHES):
             return False
         return names(p, o).isdisjoint(WORD.findall(NON_CODE.sub(" ", stub(p, o))))
 
@@ -403,6 +408,7 @@ def report_version(root, project, version):
             part[p, o] = NON_CODE.sub(" ", stub(p, o))
     fn_c = set()
     fuzzy = set()
+    declared = set()
     for n, a, _s, label in funcs:
         # Start at the declaration so a call inside a condition cannot match.
         definition = r"^[ \t]*(?!(?:else|return)\b)[A-Za-z_][\w\s*]*[\s*]%s\s*\([^;{]*\)\s*{" % re.escape(n)
@@ -412,8 +418,14 @@ def report_version(root, project, version):
                 match = re.search(definition, source, re.MULTILINE)
                 if match:
                     fn_c.add(label)
-                    if not names(p, o).isdisjoint(body_words(source, match.end())):
+                    if (p, n) in FAKEMATCHES:
+                        declared.add((p, n))
                         fuzzy.add(label)
+                    elif not names(p, o).isdisjoint(body_words(source, match.end())):
+                        fuzzy.add(label)
+    stale = {(p, n) for p, n in FAKEMATCHES if any(p == unit for unit, *_ in units)} - declared
+    if stale:
+        raise SystemExit("report: a declared fakematch names no function: %s" % sorted(stale))
     hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for _, a, s, label in funcs if label in fn_c]
     hand_code = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in CODE) + sum(

@@ -130,6 +130,16 @@ class InlineAssembly(unittest.TestCase):
                                             "void menuTick(void) {\n}\n"})
         self.assertEqual(states, {"menuGfx": "fuzzy", "menuTick": "exact"})
 
+    def test_declared_fakematch_is_fuzzy_without_any_assembly(self):
+        text = "void padded(void) {\n    int spare[2];\n}\nvoid clean(void) {\n}\n"
+        with patch("report.FAKEMATCHES", frozenset({("frame.c", "padded")})):
+            states = self.states({"src/frame.c": text, "src/other.c": "void padded2(void) {\n}\n"})
+        self.assertEqual(states, {"padded": "fuzzy", "clean": "exact", "padded2": "exact"})
+
+    def test_declared_fakematch_that_names_no_function_stops_the_report(self):
+        with patch("report.FAKEMATCHES", frozenset({("frame.c", "gone")})), self.assertRaisesRegex(SystemExit, "gone"):
+            self.states({"src/frame.c": "void clean(void) {\n}\n"})
+
     def test_assembly_named_only_in_comments_and_strings_stays_exact(self):
         states = self.states({"src/note.c": '// __asm__ and asm(\nvoid note(void) {\n    puts("asm");\n}\n'})
         self.assertEqual(states, {"note": "exact"})
