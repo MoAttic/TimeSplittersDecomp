@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.362,
     "total_code": "979820",
-    "matched_code": "755480",
+    "matched_code": "761608",
     "complete_code": "218236",
-    "matched_code_percent": 77.104,
+    "matched_code_percent": 77.7294,
     "complete_code_percent": 22.2731,
     "total_data": "895924",
     "matched_data": "566088",
@@ -13,8 +13,8 @@
     "matched_data_percent": 63.1848,
     "complete_data_percent": 63.1848,
     "total_functions": 2669,
-    "matched_functions": 2398,
-    "matched_functions_percent": 89.8464,
+    "matched_functions": 2404,
+    "matched_functions_percent": 90.0712,
     "total_units": 297,
     "complete_units": 218
   },
@@ -6388,9 +6388,9 @@
       "measures": {
         "fuzzy_match_percent": 99.577,
         "total_code": "78496",
-        "matched_code": "66852",
+        "matched_code": "68100",
         "complete_code": "0",
-        "matched_code_percent": 85.1661,
+        "matched_code_percent": 86.756,
         "complete_code_percent": 0.0,
         "total_data": "15304",
         "matched_data": "0",
@@ -6398,8 +6398,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 149,
-        "matched_functions": 140,
-        "matched_functions_percent": 93.9597,
+        "matched_functions": 141,
+        "matched_functions_percent": 94.6309,
         "total_units": 1,
         "complete_units": 0
       },
@@ -6943,7 +6943,7 @@
         {
           "name": "chrplayerPageDraw",
           "size": "1248",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2323312"
           }
@@ -10988,9 +10988,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6118,
         "total_code": "59760",
-        "matched_code": "47984",
+        "matched_code": "48644",
         "complete_code": "0",
-        "matched_code_percent": 80.2945,
+        "matched_code_percent": 81.3989,
         "complete_code_percent": 0.0,
         "total_data": "61484",
         "matched_data": "0",
@@ -10998,8 +10998,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 115,
-        "matched_functions": 105,
-        "matched_functions_percent": 91.3043,
+        "matched_functions": 106,
+        "matched_functions_percent": 92.1739,
         "total_units": 1,
         "complete_units": 0
       },
@@ -11871,7 +11871,7 @@
         {
           "name": "baseDamage",
           "size": "660",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2576104"
           }
@@ -14148,9 +14148,9 @@
       "measures": {
         "fuzzy_match_percent": 90.7674,
         "total_code": "48264",
-        "matched_code": "23304",
+        "matched_code": "25068",
         "complete_code": "0",
-        "matched_code_percent": 48.2844,
+        "matched_code_percent": 51.9393,
         "complete_code_percent": 0.0,
         "total_data": "3960",
         "matched_data": "0",
@@ -14158,8 +14158,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 54,
-        "matched_functions": 40,
-        "matched_functions_percent": 74.0741,
+        "matched_functions": 41,
+        "matched_functions_percent": 75.9259,
         "total_units": 1,
         "complete_units": 0
       },
@@ -14487,7 +14487,7 @@
         {
           "name": "particleExplosionGfx",
           "size": "1764",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2742448"
           }
@@ -15826,9 +15826,9 @@
       "measures": {
         "fuzzy_match_percent": 99.4862,
         "total_code": "12456",
-        "matched_code": "5388",
+        "matched_code": "7480",
         "complete_code": "0",
-        "matched_code_percent": 43.2563,
+        "matched_code_percent": 60.0514,
         "complete_code_percent": 0.0,
         "total_data": "2220",
         "matched_data": "0",
@@ -15836,8 +15836,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 20,
-        "matched_functions_percent": 74.0741,
+        "matched_functions": 21,
+        "matched_functions_percent": 77.7778,
         "total_units": 1,
         "complete_units": 0
       },
@@ -16045,7 +16045,7 @@
         {
           "name": "hudGfx",
           "size": "2092",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2830544"
           }
@@ -19222,9 +19222,9 @@
       "measures": {
         "fuzzy_match_percent": 98.1742,
         "total_code": "2848",
-        "matched_code": "356",
+        "matched_code": "576",
         "complete_code": "0",
-        "matched_code_percent": 12.5,
+        "matched_code_percent": 20.2247,
         "complete_code_percent": 0.0,
         "total_data": "368",
         "matched_data": "0",
@@ -19232,8 +19232,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 21,
-        "matched_functions": 11,
-        "matched_functions_percent": 52.381,
+        "matched_functions": 12,
+        "matched_functions_percent": 57.1429,
         "total_units": 1,
         "complete_units": 0
       },
@@ -19257,7 +19257,7 @@
         {
           "name": "sceDmaReset",
           "size": "220",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2946272"
           }
@@ -21776,9 +21776,9 @@
       "measures": {
         "fuzzy_match_percent": 100.0,
         "total_code": "600",
-        "matched_code": "232",
+        "matched_code": "376",
         "complete_code": "0",
-        "matched_code_percent": 38.6667,
+        "matched_code_percent": 62.6667,
         "complete_code_percent": 0.0,
         "total_data": "4",
         "matched_data": "0",
@@ -21786,8 +21786,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 4,
-        "matched_functions": 2,
-        "matched_functions_percent": 50.0,
+        "matched_functions": 3,
+        "matched_functions_percent": 75.0,
         "total_units": 1,
         "complete_units": 0
       },
@@ -21795,7 +21795,7 @@
         {
           "name": "sceSifInitIopHeap",
           "size": "144",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2965336"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 97.0095,
         "total_code": "844152",
-        "matched_code": "660856",
+        "matched_code": "666620",
         "complete_code": "143712",
-        "matched_code_percent": 78.2864,
+        "matched_code_percent": 78.9692,
         "complete_code_percent": 17.0244,
         "total_data": "883060",
         "matched_data": "557964",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 63.1853,
         "complete_data_percent": 63.1853,
         "total_functions": 1989,
-        "matched_functions": 1857,
-        "matched_functions_percent": 93.3635,
+        "matched_functions": 1861,
+        "matched_functions_percent": 93.5646,
         "total_units": 138,
         "complete_units": 95
       }
@@ -30257,9 +30257,9 @@
       "measures": {
         "fuzzy_match_percent": 99.5548,
         "total_code": "135668",
-        "matched_code": "94624",
+        "matched_code": "94988",
         "complete_code": "74524",
-        "matched_code_percent": 69.7467,
+        "matched_code_percent": 70.015,
         "complete_code_percent": 54.9312,
         "total_data": "12864",
         "matched_data": "8124",
@@ -30267,8 +30267,8 @@
         "matched_data_percent": 63.153,
         "complete_data_percent": 63.153,
         "total_functions": 680,
-        "matched_functions": 541,
-        "matched_functions_percent": 79.5588,
+        "matched_functions": 543,
+        "matched_functions_percent": 79.8529,
         "total_units": 159,
         "complete_units": 123
       }
