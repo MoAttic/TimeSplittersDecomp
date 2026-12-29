@@ -85,6 +85,9 @@ struct tty_info {
 	struct queue *queue;
 };
 
+/** The channel state in its storage. */
+#define TTY_INFO ((struct tty_info *)tinfo)
+
 /**
  * The 12 byte header of a DECI2 terminal packet; the text follows it.
  * @behavior size counts the header and the text.
@@ -281,31 +284,20 @@ int sceTtyWrite(const char *data, int len)
  * @param buf destination of at least size bytes
  * @param size most bytes to read; zero or less reads nothing
  * @return number of bytes stored
- * @note A pinned queue register and a compiler barrier remain so that the
- *   queue is loaded again after the wait, in the order of the program.
  */
 int sceTtyRead(void *buf, int size)
 {
 	char *buffer = buf;
-	struct tty_info *info;
-	int i = 0;
+	int i;
 
-	if (size <= 0)
-		goto end;
-	info = (struct tty_info *)tinfo;
-	do {
-		register struct queue *input __asm__("$4") = info->queue;
-
-		while (!*(volatile int *)&input->count)
+	for (i = 0; i < size; i++) {
+		while (!*(volatile int *)&TTY_INFO->queue->count)
 			;
-		__asm__ volatile("" ::: "memory");
-		buffer[i] = *info->queue->read;
-		QueuePeekReadDone(info->queue);
+		buffer[i] = *TTY_INFO->queue->read;
+		QueuePeekReadDone(TTY_INFO->queue);
 		if (buffer[i] == '\n' || buffer[i] == '\r')
 			return i + 1;
-		i++;
-	} while (i < size);
-end:
+	}
 	return i;
 }
 
