@@ -1229,8 +1229,6 @@ void updatePos(Enemy *e) {
     v.y = INST(e)->a.y;
     v.z = INST(e)->a.z;
     if (c->animFlags & 0x1000) {
-        register Enemy *room __asm__("$4");
-        int reset;
         double speed;
 #ifdef VERSION_EU
         c->fallSpeed -= updateframesf * 0.012f;
@@ -1261,15 +1259,12 @@ void updatePos(Enemy *e) {
                 return;
             }
             enemyCheckValidPad(c->chrnum);
-            room = e;
-            reset = 1;
+            enemySetRoom(e, 1);
+            c->stateFlags &= ~0x200u;
         } else {
-            room = e;
-            reset = 0;
+            enemySetRoom(e, 0);
+            c->stateFlags &= ~0x200;
         }
-        enemySetRoom(room, reset);
-        c->stateFlags &= ~0x200u;
-        __asm__("" ::: "memory");
         e->pos[0] = pos[0];
         e->pos[1] = pos[1];
         e->pos[2] = pos[2];
