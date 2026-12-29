@@ -1083,78 +1083,51 @@ int hudRadarGfx(void)
 void hudPainGfx(u32 colour)
 {
     HudVertex verts[38];
-
-    u32 col = colour;
-    register HudWindow *win __asm__("$6") = &window;
-    float cy = win->yc;
-    float width = win->w;
-    float cx = win->xc;
-    float scale = 0.75f;
-    int h = win->h;
-    register int half __asm__("$5") = h / 2;
-    int quarter = h / 4;
-    float iy = quarter;
-    float ix = half;
-    float rx = width * scale;
-    float height = h;
-    float ry = height * scale;
-    u32 mask = 0xffffff00;
+    int w = window.w;
+    int h = window.h;
+    float ix = h / 2;
+    float rx = w * 0.75f;
+    float iy = h / 4;
+    float ry = h * 0.75f;
+    float cx = window.xc;
+    float cy = window.yc;
     float a = 0.0f, b = bludangle;
-    u32 clear = col & mask;
-    int i;
-    int old;
-    HudVertex *p = verts;
-    int *xy;
-    for (i = 0, xy = &verts[0].x; i < 19; i++, a += 20.0f) {
+    u32 clear = colour & 0xffffff00;
+    int i, old;
+    int *p = (int *)verts;
+
+    for (i = 0; i < 19; i++, a += 20.0f) {
         int angle = (int)(a * 3.14159274f / 180.0f * 325.94931f + 0.5f);
         int phase = (int)(b * 3.14159274f / 180.0f * 325.94931f + 0.5f);
         float c = g_SinTable[(angle + 512) & 2047];
-        int x = cx + c * ix;
         float s = g_SinTable[angle & 2047];
+        int x = cx + c * ix;
         int y = cy - s * iy;
-        register int u __asm__("$3") = g_SinTable[(phase + 512) & 2047] * 64.0f + s * 16.0f;
-        register int v __asm__("$2") = g_SinTable[phase & 2047] * 64.0f + c * 16.0f;
+        int u = g_SinTable[(phase + 512) & 2047] * 64.0f + s * 16.0f;
+        int v = g_SinTable[phase & 2047] * 64.0f + c * 16.0f;
 
         b += 20.0f;
-        p[0].col = clear;
-        xy[0] = x;
-        xy[1] = y;
-        xy[2] = (x + u + 1024) << 2;
-        xy[3] = (y + v + 1024) << 3;
-        xy[4] = col;
-        xy[5] = x = cx + c * rx;
-        xy[6] = y = cy - s * ry;
-        u = (u >> 1) + 1024;
-        xy[7] = (x + u) << 2;
-        v = (v >> 1) + 1024;
-        p[1].v = (y + v) << 3;
-        xy += 10;
-        {
+        *p++ = clear;
+        *p++ = x;
+        *p++ = y;
+        *p++ = (x + u + 1024) << 2;
+        *p++ = (y + v + 1024) << 3;
+        *p++ = colour;
+        *p++ = x = cx + c * rx;
+        *p++ = y = cy - s * ry;
+        *p++ = (x + 1024 + (u >> 1)) << 2;
+        *p++ = (y + 1024 + (v >> 1)) << 3;
+        if (i == 18) {
             /* Close both rings with the first pair of positions. */
-            int *end = xy + 7;
-            p += 2;
-            if (i == 18) {
-                int x0 = verts[0].x;
-                register int y0 __asm__("$3");
-                __asm__ volatile("sw %1,-68(%0)" : : "r"(end), "r"(x0) : "memory");
-                y0 = verts[0].y;
-                __asm__ volatile("sw %1,-64(%0)" : : "r"(end), "r"(y0) : "memory");
-                x0 = verts[1].x;
-                __asm__ volatile("sw %1,-48(%0)" : : "r"(end), "r"(x0) : "memory");
-                y0 = verts[1].y;
-                __asm__ volatile("sw %1,-44(%0)" : : "r"(end), "r"(y0) : "memory");
-            }
+            p[-9] = verts[0].x;
+            p[-8] = verts[0].y;
+            p[-4] = verts[1].x;
+            p[-3] = verts[1].y;
         }
     }
     dlSelectTextureKick(txblood);
     old = dlSetDitherMatrix(2);
-    
-    {
-        int count;
-        int mode;
-        __asm__("li %0,38\n\tli %1,1" : "=r"(count), "=r"(mode) : "r"(old) : "$4");
-        dlDrawTriangleStrip(verts, count, mode);
-    }
+    dlDrawTriangleStrip(verts, 38, 1);
     dlSetDitherMatrix(old);
 }
 /**
