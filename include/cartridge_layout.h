@@ -64,18 +64,6 @@ typedef union {
     void *p;
 } MatrixValue;
 
-/**
- * Integer overlay used to zero a casing's velocity and spin words when it comes to rest.
- * @behavior cartridgesTick casts the float arrays vel and spin to this type and stores Stopped, which writes the bit
- * pattern of 0.0f.
- */
-typedef enum {
-    /** Value 0, stored into each velocity and spin component when the bounce speed drops below 0.01. */
-    Stopped = 0,
-    /** Value 1. Not used by any code. */
-    Moving = 1
-} Motion;
-
 /** The hand of the shooter, giving the casing points of a remote shot. */
 typedef GunHandState CaseHand;
 /** The first person view record of the firing gun. */

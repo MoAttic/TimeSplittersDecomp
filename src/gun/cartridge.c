@@ -242,66 +242,62 @@ void cartridgesTick(void) {
         int count = group->num;
         int index = group->next;
         for (j = 0; j < count; j++) {
-            Cartridge *c = &group->items[index];
-            Prop *p = c->prop;
-            register Prop *obj asm("$18") = p;
+            Cartridge *c = group->items + index;
             float m[16];
-            if (++index >= 10) index = 0;
-            if (!p->room) p->flags10 &= ~1;
-            __asm__("" : "+r"(obj));
+            if (++index >= 10)
+                index = 0;
+            if (!c->prop->room)
+                c->prop->flags10 &= ~1;
             if (c->age >= 100) {
-                Cartridge *old = &group->items[group->next];
                 group->num--;
-                if (old->prop) {
-                    propDelete(old->prop);
-                    group->items[group->next].prop = 0;
+                if ((group->items + group->next)->prop) {
+                    propDelete((group->items + group->next)->prop);
+                    (group->items + group->next)->prop = 0;
                 }
-                if (++group->next >= 10) group->next = 0;
+                if (++group->next >= 10)
+                    group->next = 0;
                 continue;
             }
-            if (!p->flags10) {
-                obInstSetAnim(p->ob, 1, 0.0f);
-                p = c->prop;
-                p->flags10 = c->flags | 0x40000000;
+            if (!c->prop->flags10) {
+                obInstSetAnim(c->prop->ob, 1, 0.0f);
+                c->prop->flags10 = c->flags | 0x40000000;
             } else {
-                p->pos[0] += p->fpos[0] * updateframesf;
-                p->pos[1] += p->fpos[1] * updateframesf;
-                p->pos[2] += p->fpos[2] * updateframesf;
+                c->prop->pos[0] += c->prop->fpos[0] * updateframesf;
+                c->prop->pos[1] += c->prop->fpos[1] * updateframesf;
+                c->prop->pos[2] += c->prop->fpos[2] * updateframesf;
 #ifdef VERSION_EU
-                p->pitch += c->spin[0] * updateframesf * 1.2f;
-                p->rollOffset += c->spin[2] * updateframesf * 1.2f;
-                p->fpos[1] -= updateframesf * 0.0039200001f;
+                c->prop->pitch += c->spin[0] * updateframesf * 1.2f;
+                c->prop->rollOffset += c->spin[2] * updateframesf * 1.2f;
+                c->prop->fpos[1] -= updateframesf * 0.0039200001f;
 #else
-                p->pitch += c->spin[0] * updateframesf;
-                p->rollOffset += c->spin[2] * updateframesf;
-                p->fpos[1] -= updateframesf * 0.00272222236f;
+                c->prop->pitch += c->spin[0] * updateframesf;
+                c->prop->rollOffset += c->spin[2] * updateframesf;
+                c->prop->fpos[1] -= updateframesf * 0.00272222236f;
 #endif
-                k = 0;
-                if (updateframesi > 0) {
-                    int more;
-                    do {
-                        more = ++k < updateframesi;
-                        __asm__("" : "+m"(obj->pos[1]) : "r"(more), "r"(k));
-                        obj->fpos[0] *= 0.97f;
-                        obj->fpos[2] *= 0.97f;
-                    } while (more);
+                for (k = 0; k < updateframesi; k++) {
+                    c->prop->fpos[0] *= 0.97f;
+                    c->prop->fpos[2] *= 0.97f;
                 }
-                if (obj->pos[1] <= c->floor) {
-                    p->pos[1] = c->floor;
-                    p->fpos[1] *= -0.5f;
-                    p->fpos[0] *= 0.5f;
-                    p->fpos[2] *= 0.5f;
-                    if (p->fpos[1] < 0.01) {
-                        ((Motion *)obj->fpos)[2] = ((Motion *)obj->fpos)[0] = ((Motion *)obj->fpos)[1] = 0;
-                        ((Motion *)c->spin)[2] = ((Motion *)c->spin)[1] = ((Motion *)c->spin)[0] = 0;
+                if (c->prop->pos[1] <= c->floor) {
+                    c->prop->pos[1] = c->floor;
+                    c->prop->fpos[1] *= -0.5f;
+                    c->prop->fpos[0] *= 0.5f;
+                    c->prop->fpos[2] *= 0.5f;
+                    if (c->prop->fpos[1] < 0.01) {
+                        c->prop->fpos[1] = 0;
+                        c->prop->fpos[0] = 0;
+                        c->prop->fpos[2] = 0;
+                        c->spin[0] = 0;
+                        c->spin[1] = 0;
+                        c->spin[2] = 0;
                     } else {
-                        c->spin[0] = obj->fpos[0] * 1000.0f;
-                        c->spin[2] = obj->fpos[2] * 1000.0f;
+                        c->spin[0] = c->prop->fpos[0] * 1000.0f;
+                        c->spin[2] = c->prop->fpos[2] * 1000.0f;
                     }
                 }
             }
             c->age += updateframesi;
-            matrixRotZXY(m, p->pitch * 3.1415927f / 180.0f, 0.0f, p->rollOffset * 3.1415927f / 180.0f);
+            matrixRotZXY(m, c->prop->pitch * 3.1415927f / 180.0f, 0.0f, c->prop->rollOffset * 3.1415927f / 180.0f);
             sceVu0MulMatrix(c->prop->ob->mtx, m, c->matrix);
             ((MatrixValue *)c->prop->ob->mtx)[12].f = 0;
             ((MatrixValue *)c->prop->ob->mtx)[13].f = 0;
