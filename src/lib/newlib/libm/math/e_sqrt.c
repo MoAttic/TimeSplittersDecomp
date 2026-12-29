@@ -61,18 +61,13 @@ static const double tiny RODATA = 1.0e-300;
  *
  * @param input any double
  * @return the square root of input
- * @note Three empty assembly statements remain. No C form found reproduces the 16 spare bytes of
- * the retail stack frame, or its order of the exponent shift against the load of the bias.
  */
 double __ieee754_sqrt(double input)
 {
 	double z;
-	/* Never read or written; its stack slot gives the frame its retail size. */
-	double frame_slot;
 	int sign = (int)0x80000000;
 	unsigned int r, t1, s1, ix1, q1;
 	int ix0, s0, q, m, t, i;
-	int half_root, bias;
 
 	EXTRACT_WORDS(ix0, ix1, input);
 
@@ -157,12 +152,8 @@ double __ieee754_sqrt(double input)
 				q1 += q1 & 1;
 		}
 	}
+	ix0 = (q >> 1) + 0x3fe00000;
 	ix1 = q1 >> 1;
-	half_root = q >> 1;
-	/* Orders the shift after the low word, then the bias load after the shift. */
-	__asm__("" : "+r"(half_root) : "r"(ix1));
-	__asm__("" : "=r"(bias) : "0"(0x3fe00000), "r"(half_root));
-	ix0 = half_root + bias;
 	if ((q & 1) == 1)
 		ix1 |= sign;
 	ix0 += m << 20;

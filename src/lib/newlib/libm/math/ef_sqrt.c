@@ -73,18 +73,11 @@ float __ieee754_sqrtf(float x)
 
 	/* take care of zero */
 	if (ix <= 0) {
-		/* The zero and NaN cases share a return of their own. The pinned register and
-		 * the barrier keep the compiler from merging it with the final return. */
-		register float result __asm__("$f0") = x;
-
-		if ((ix & 0x7fffffff) != 0) {
-			if (ix >= 0)
-				goto positive;
-			result = (x - x) / (x - x);
-		}
-		return result;
+		if ((ix & 0x7fffffff) == 0)
+			return x;
+		else if (ix < 0)
+			return (x - x) / (x - x);
 	}
-positive:
 
 	/* normalize x */
 	m = ix >> 23;
