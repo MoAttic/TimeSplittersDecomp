@@ -2565,197 +2565,36 @@ void particleRayGfx(void *group, int input, float *matrix)
         }
     }
 }
-#define TAKE(op, args...) ".macro " #op " " #args "\n.purgem " #op "\n"
-#define PASS(op, name) TAKE(op, name:vararg) #op " \\" #name "\n"
-#define END ".endm\n"
-#define START(name, op, reg) \
-    ".macro " #name "\n" TAKE(op, dst,rest:vararg) \
-    ".ifnc \\dst," #reg "\n" #op " \\dst,\\rest\n" #name "\n.exitm\n.endif\n"
-#define ARM(name) END END #name "\n"
-
-/* The assembler puts the trail setup in the order of the program: the particle table first, the timing fields on their own
-   bases, both scale constants in loop registers, one copy of the count for the test and the division, and the packet
-   length after the second vertex. */
-__asm__(HOLD(lui, textureBase)
-        HOLD(sd, saveInfo)
-        HOLD(daddu, clearIndex)
-        HOLD(sd, saveGroup)
-        HOLD(sd, saveTexture)
-        HOLD(daddu, copyGroup)
-        HOLD(s.s, saveScale)
-        TAKE(lui, table,high)
-        TAKE(sd, link,linkSlot)
-        TAKE(addiu, tableOut,tableIn,low)
-        HOLD(sd, saveFrame)
-        "lui $3,\\high\nsaveInfo\naddiu $3,$3,\\low\nsaveGroup\ntextureBase\n"
-        "saveTexture\ncopyGroup\nsaveScale\n"
-        PASS(addiu, textureLow)
-        "sd \\link,\\linkSlot\nclearIndex\nsaveFrame\n"
-        END4 END4 END4);
-__asm__(TAKE(lw, player,current)
-        "lw $6,\\current\n"
-        TAKE(lw, type,field)
-        "lw $4,\\field\n"
-        TAKE(l.s, fov,offset)
-        "l.s \\fov,260(\\type)\n"
-        TAKE(mult, product,kind,stride)
-        "mult $4,$4,\\stride\n"
-        TAKE(addu, info,index,base)
-        "addu \\info,\\base,\\player\n"
-        TAKE(addu, timing,from,step)
-        "addu \\timing,\\player,\\base\n"
-        PASS(lw, trailColour)
-        HOLD(sw, saveColour)
-        TAKE(daddu, texturePtr,src,zero)
-        TAKE(lw, texture,textureSlot)
-        TAKE(daddu, risePtr,lifePtr,nil)
-        "daddu \\type,\\src,\\zero\ndaddu \\player,\\src,\\nil\nsaveColour\n"
-        "lw \\texturePtr,\\textureSlot\n"
-        TAKE(l.s, rise,riseOffset)
-        TAKE(sll, texOff,texIdx,shift)
-        TAKE(l.s, life,lifeOffset)
-        "l.s \\life,12(\\src)\nsll \\texturePtr,\\texturePtr,\\shift\nl.s \\rise,24(\\type)\n"
-        TAKE(addu, tex,baseTex,idxTex)
-        "addu \\texturePtr,\\baseTex,\\texturePtr\n"
-        TAKE(l.s, decay,decayOffset)
-        "l.s \\decay,28(\\player)\n"
-        TAKE(lw, arg,textureAddress)
-        "lw \\arg,12(\\texturePtr)\n"
-        END4 END4 END4 END4 END);
-__asm__(".macro trailProject divide\n"
-        TAKE(li.s, one,unit)
-        TAKE(li.s, half,scale)
-        "li.s \\half,\\unit\nli.s \\one,\\scale\n"
-        START(trailRadians, li.s, $f2)
-        "li.s \\dst,\\rest\n"
-        TAKE(l.s, tmp,lifeSlot)
-        "l.s $f1,\\lifeSlot\n"
-        TAKE(l.s, spin,spinSlot)
-        "l.s \\tmp,\\spinSlot\n"
-        TAKE(div.s, fraction,age,life)
-        "\\divide \\fraction,\\age,$f1\n"
-        TAKE(mul.s, product,raw,time)
-        "mul.s \\product,\\tmp,\\time\n"
-        TAKE(div.s, angle:vararg)
-        "\\divide \\angle\ntrailPerspective div.s\n"
-        END4 END ARM(trailRadians)
-        END END END);
-__asm__(".macro trailPerspective divide\n"
-        ".macro trailInv\n"
-        TAKE(div.s, dest,num,den)
-        ".ifnc \\dest,$f6\n\\divide \\dest,\\num,\\den\ntrailInv\n.exitm\n.endif\n"
-        "\\divide \\dest,$f26,\\den\n"
-        TAKE(add.s, idx,radians,bias)
-        "add.s \\idx,\\radians,\\num\n"
-        TAKE(add.s, w,width,unitX)
-        "add.s \\w,\\width,\\bias\n"
-        TAKE(add.s, h,height,unitY)
-        "add.s \\h,\\height,\\bias\n"
-        TAKE(lw, tw,heightSlot)
-        "lw $21,\\heightSlot\n"
-        TAKE(lw, th,widthSlot)
-        "lw \\tw,\\widthSlot\n"
-        PASS(li.s, depthScale)
-        PASS(li.s, depthCentre)
-        TAKE(li.s, alpha,opacityValue)
-        HOLD(mul.s, rotatedX)
-        TAKE(li.s, depth,depthValue)
-        "li.s \\alpha,\\depthValue\nrotatedX\nli.s \\depth,\\opacityValue\n"
-        PASS(mul.s, depthProduct)
-        TAKE(mul.s, halfY,yRadius,yHalf)
-        "mul.s \\halfY,\\yRadius,\\num\n"
-        TAKE(mul.s, halfX,xRadius,xHalf)
-        "mul.s \\halfX,\\xRadius,\\num\n"
-        PASS(add.s, centredDepth)
-        PASS(add.s, leftEdge)
-        PASS(add.s, topEdge)
-        PASS(add.s, otherEdge)
-        TAKE(add.s, z,scaledZ,depthBias)
-        "add.s \\z,\\scaledZ,\\alpha\n"
-        TAKE(mul.s, opacity,fade,opacityScale)
-        "mul.s \\opacity,\\fade,\\depth\n"
-        PASS(s.s, leftPoint)
-        PASS(s.s, topPoint)
-        PASS(s.s, storeDepth)
-        HOLD(s.s, screenDepth)
-        PASS(mov.s, convertOpacity)
-        "screenDepth\n"
-        PASS(sll, opacityBits)
-        TAKE(sll, maxV,heightBits,shiftV)
-        "sll \\maxV,\\th,\\shiftV\n"
-        TAKE(sll, maxU,widthBits,shiftU)
-        "sll \\maxU,\\tw,\\shiftU\n"
-        END4 END4 END4 END4 END4 END4 END4
-        END "trailInv\n" END);
-__asm__(TAKE(blez, count,empty)
-        "trailPacket\ntrailProject div.s\ndaddu $5,\\count,$0\nblez $5,\\empty\n"
-        TAKE(mtc1, countArg,fpCount)
-        "mtc1 \\countArg,\\fpCount\n"
-        TAKE(mtc1, countReg,fpLimit)
-        "mtc1 $5,\\fpLimit\n"
-        TAKE(slt, result,index,limit)
-        "daddu $5,\\limit,$0\nslt \\result,\\index,$5\n"
-        END4);
-__asm__(START(trailPacket, addu, $13)
-        HOLD(l.s, firstCoord)
-        TAKE(li, length,amount)
-        "addu \\length,\\rest\nfirstCoord\n"
-        PASS(sw, formatWord)
-        TAKE(sw, next,dest)
-        "sw \\length,\\dest\n"
-        TAKE(sh, count,tag)
-        HOLD(sw, padding)
-        PASS(addu, offsetXTrail)
-        "padding\n"
-        HOLD(addu, nextU)
-        PASS(addu, offsetYTrail)
-        "nextU\n"
-        HOLD(sw, textureU)
-        PASS(sll, shiftYTrail)
-        "textureU\n"
-        HOLD(addu, nextV)
-        PASS(andi, maskXTrail)
-        "nextV\n"
-        HOLD(sw, textureV)
-        TAKE(or, xy,x,y)
-        "or \\xy,\\x,\\y\ntextureV\nli \\y,\\amount\n"
-        PASS(addu, nextXYZTrail)
-        "sh \\y,\\tag\n"
-        HOLD(li, endTag)
-        PASS(sw, vertexTag)
-        "endTag\n"
-        END4 END4 END4 END4 END4);
 /**
  * Draws the particles of a trail group as rotated sprites.
  * @behavior Selects the info texture, staggers the particle ages by the info fadeIn time and draws the live, visible
  * ones with size growth and fade.
- * @param group Trail group.
+ * @param g Trail group.
  * @param m World to clip matrix.
  */
-void particleTrailGfx(void *group, float *m)
+void particleTrailGfx(TrailGroup *g, float *m)
 {
-    TrailGroup *g = group;
     float screen[4], clip[4], a[4], b[4], c[4], d[4];
-    ParticleInfo *info = &particleinfos[g->type];
-    float scale = 60.0f / currentplayer->fov;
-    unsigned int colour = info->colour;
+    int qwc = 11;
     float life = particleinfos[g->type].lifetime;
     float rise = particleinfos[g->type].fadeIn;
     float decay = particleinfos[g->type].duration;
-    int i, limit;
+    ParticleInfo *info = &particleinfos[g->type];
+    float scale = 60.0f / currentplayer->fov;
+    unsigned int colour = info->colour;
+    int i;
 
     dlSelectTextureKick(particletextures[info->texture].tex);
     dlSetDitherMatrix(2);
-    limit = g->count;
-    for (i = 0; i < limit; i++) {
-        float age = g->time - i * rise / limit;
+    for (i = 0; i < g->count; i++) {
+        int count = g->count;
+        float age = g->time - i * rise / count;
         if (age >= 0 && age < life) {
+            float spin = g->offset[i] * age;
+            float angle = spin * 3.14159265f / 180;
             float fraction = age / info->lifetime;
-            register float spin __asm__("$f5") = g->offset[i] * age;
-            register float rad __asm__("$f2") = 3.14159265f;
-            float angle = spin * rad / 180;
             float alpha = 1;
-            register float vertical __asm__("$f1") = spin;
+            float vertical = spin;
             if (age < rise)
                 alpha = age / rise;
             else if (age > life - decay)
@@ -2776,18 +2615,16 @@ void particleTrailGfx(void *group, float *m)
 #endif
                 int w, h, index, width, height;
                 float size, x, y;
-                float inv = 1.0f / clip[3];
                 unsigned int opacity;
                 unsigned int *p;
-                clip[0] *= inv;
-                clip[1] *= inv;
-                clip[2] *= inv;
+                clip[0] *= 1.0f / clip[3];
+                clip[1] *= 1.0f / clip[3];
+                clip[2] *= 1.0f / clip[3];
                 size = info->size / clip[2] * scale;
                 w = size * (1 + fraction * info->growthX);
                 h = size * (1 + fraction * info->growthY);
                 width = particletextures[info->texture].w;
                 height = particletextures[info->texture].h;
-                fraction = alpha * 300;
                 screen[0] = window.xc + window.hw * clip[0];
                 screen[1] = window.yc + -window.hh * clip[1];
                 screen[2] = clip[2] * -32767.0f + 32768.0f + 100.0f;
@@ -2806,14 +2643,14 @@ void particleTrailGfx(void *group, float *m)
                 d[0] = screen[0] - x;
                 d[1] = screen[1] - y * 0.5f;
                 d[2] = screen[2];
-                opacity = fraction * (screen[2] * (1.0 / 32768)) > 127.0 ? 127 :
-                    (unsigned int)(fraction * (screen[2] * (1.0 / 32768))) & 255;
+                opacity = alpha * 300 * (screen[2] * (1.0 / 32768)) > 127.0 ? 127 :
+                    (unsigned int)(alpha * 300 * (screen[2] * (1.0 / 32768))) & 255;
                 p = memdbAlloc(176);
                 gfxtag->id = 48;
                 *p = 0x6c0a8000;
                 gfxtag->next = p;
                 p++;
-                gfxtag->qwc = 11;
+                gfxtag->qwc = qwc;
                 gfxtag++;
                 *p++ = 0x8001;
                 *p++ = 0x90ae4000;
@@ -2835,12 +2672,9 @@ void particleTrailGfx(void *group, float *m)
                 *p++ = 0x11000000;
                 *p++ = 0;
             }
-            limit = g->count;
         }
     }
 }
-__asm__(".purgem trailRadians\n.purgem trailPacket");
-__asm__(".purgem trailProject\n.purgem trailInv\n.purgem trailPerspective");
 void particleRender(int w, int h, unsigned int colour, float *a, float *b, float *c, float *d);
 
 /**
@@ -3100,11 +2934,6 @@ void particleManualGfx(ManualGroup *g, float *matrix)
     if (count)
         SPRITE_FLUSH(count);
 }
-#undef START
-#undef ARM
-#undef END
-#undef PASS
-#undef TAKE
 #undef END4
 #undef HOLD
 #undef SPRITE_FLUSH
@@ -3327,7 +3156,7 @@ void particleGfx(void)
             break;
         case 6:
             if (particleinfos[g->index].blend == PARTICLE_BLEND)
-                particleTrailGfx(g, matrix);
+                particleTrailGfx((TrailGroup *)g, matrix);
             break;
         case 4:
             if (particleinfos[g->index].blend == PARTICLE_BLEND)
@@ -3404,7 +3233,7 @@ void particleGfx(void)
             break;
         case 6:
             if (particleinfos[g->index].blend == PARTICLE_ADD)
-                particleTrailGfx(g, matrix);
+                particleTrailGfx((TrailGroup *)g, matrix);
             break;
         case 4:
             if (particleinfos[g->index].blend == PARTICLE_ADD)
