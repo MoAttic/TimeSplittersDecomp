@@ -707,7 +707,8 @@ void joySetCentreZone(int player, float zone)
 	base = controllers;
 	base += playercontrollers[player];
 	base->centrezone = zone;
-	/* Fakematch: nobody reads zone after this test. It leaves no code and only steers the register choice. */
+	/* Fakematch: nobody reads zone after this test. It leaves no code and only steers the register choice. An empty test
+	   of the whole range, 0 or more and below 1, gives the same bytes, so a removed range check may have stood here. */
 	if (zone < 0)
 		zone = 0;
 }

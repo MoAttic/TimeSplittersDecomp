@@ -950,7 +950,8 @@ void padSetRoomNums(void) {
             int room = moveFindRoom(levelpads[i].pos, 1.25f, 0.0f);
             float moved = lastfloorheight - levelpads[i].pos[1];
             levelpads[i].room = room;
-            /* Fakematch: nobody reads room after this test. It leaves no code and only steers the register choice. */
+            /* Fakematch: nobody reads room after this test. It leaves no code and only steers the register choice. An empty
+               test that the pad moved less than 1 either way gives the same bytes, so a removed check may have stood here. */
             if (moved > 1.0f)
                 room = -1;
             levelpads[i].pos[1] = lastfloorheight + 0.01f;

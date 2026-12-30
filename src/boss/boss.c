@@ -474,9 +474,10 @@ static __inline__ void bossRef(void *next, int count) {
  * border, blanks the fourth quadrant for three players, then adds the overlays and the end tag.
  * @note Changes currentplayer and the GS and VU setup of each view. us-1.1 also calls logevent and
  * selects a different blend mode for the borders.
- * @note Fakematch: paused is never set, its test only leaves the label behind lvTickAfter that the code needs. The
- * program shows that lvTickAfter ended a condition the compiler resolved. What it tested and where it began are not
- * recovered.
+ * @note Fakematch: paused is never set. Its test makes the compiler leave an empty instruction behind a call, and the
+ * scheduler needs that instruction to order the packet length of the view after the first tag. The place is not
+ * recovered: a resolved test that ends with memdbAlloc(48), dlSetClip, dlSetZB or dlClearFB before the view loop gives
+ * the same bytes as one that ends with lvTickAfter.
  * @hazard The display list is written with no bounds check against its buffer.
  */
 void bossMainLoop(void) {
