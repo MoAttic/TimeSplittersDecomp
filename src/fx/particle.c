@@ -1695,6 +1695,21 @@ void *memdbAlloc(int);
     *p++ = reg; \
     *p++ = 0
 
+/**
+ * Appends a DMA reference tag to the display list.
+ *
+ * @behavior Writes a ref tag at gfxtag and advances the cursor.
+ * @param next Packet data. MUST stay valid until the DMA has read it.
+ * @param count Length in quadwords.
+ */
+static __inline__ void spriteRef(void *next, int count)
+{
+    gfxtag->id = 48;
+    gfxtag->next = next;
+    gfxtag->qwc = count;
+    gfxtag++;
+}
+
 #define SPRITE_FLUSH(n) { \
     *header++ = 0; \
     *header++ = 0; \
@@ -1704,10 +1719,7 @@ void *memdbAlloc(int);
     *header++ = 0x90ae4000; \
     *header++ = 0xeeeeeeee; \
     *header++ = 14; \
-    gfxtag->id = 48; \
-    gfxtag->next = vif_entry_pass; \
-    gfxtag->qwc = 1; \
-    gfxtag++; \
+    spriteRef(vif_entry_pass, 1); \
 }
 
 #define HOLD(op, name) \
@@ -2973,15 +2985,6 @@ void particleStreamGfx(StreamGroup *g, float *m)
 }
 void sceVu0MulMatrix(float *, float *, float *);
 
-/* Spill the combined texture size after both loop constants, and store the address of the flush tag in the delay slot of
-   the branch back to the loop. */
-__asm__(".macro manualStore\n.macro sw reg,slot:vararg\n.purgem sw\n"
-        ".ifc \\slot,168($sp)\n"
-        ".macro li.s half,value\n.purgem li.s\nli.s \\half,\\value\nsw \\reg,\\slot\nmanualStore\n.endm\n.exitm\n.endif\n"
-        ".ifc \\reg:\\slot,$5:4($2)\n"
-        ".macro b target\n.purgem b\n"
-        ".macro sw tag,place\n.purgem sw\nsw \\tag,\\place\nb \\target\nsw \\reg,\\slot\n.endm\n.endm\n.exitm\n.endif\n"
-        "sw \\reg,\\slot\nmanualStore\n.endm\n.endm\nmanualStore");
 /**
  * Draws the particles of a manual group.
  * @behavior Projects through the group matrix, fades by the group age and queues the visible sprites in batches of 23.
@@ -3039,10 +3042,7 @@ void particleManualGfx(ManualGroup *g, float *matrix)
                 if (!count) {
                     int n = 2;
                     header = memdbAlloc(n * 16);
-                    gfxtag->id = 48;
-                    gfxtag->next = header;
-                    gfxtag->qwc = n;
-                    gfxtag++;
+                    spriteRef(header, n);
                 }
 
                 size = info->size / clip[2] * scale;
@@ -3091,19 +3091,8 @@ void particleManualGfx(ManualGroup *g, float *matrix)
                 *p++ = (width << 4) | (height << 20);
                 PARTICLE_VERTEX(d, d);
                 if (++count == 23) {
-                        *header++ = 0;
-                        *header++ = 0;
-                        *header++ = 0;
-                        { register unsigned int word __asm__("$3") = 0x6cd08000; *header++ = word; }
-                        { register unsigned int word __asm__("$5") = 0x8017; *header++ = word; }
-                        *header++ = 0x90ae4000;
-                        *header++ = 0xeeeeeeee;
-                        *header++ = 14;
-                        gfxtag->id = 48;
-                        gfxtag->next = vif_entry_pass;
-                        gfxtag->qwc = 1;
-                        gfxtag++;
-                        count = 0;
+                    SPRITE_FLUSH(count);
+                    count = 0;
                 }
             }
         }
