@@ -153,6 +153,7 @@ static GameVarUnits gv_tileset __attribute__((section(".data")));
 #ifdef VERSION_US_1_1
 char s_cheats_on[16] __attribute__((section(".rodata"))) = "CHEATS ON";
 char s_kills_losses[16] __attribute__((section(".rodata"))) = "Kills - Losses";
+char s_kills[8] __attribute__((section(".sdata"))) = "Kills";
 char s_cheats_menu[16] __attribute__((section(".rodata"))) = "^1 Cheats Menu";
 char playerDialogTitleFormat[16] __attribute__((section(".rodata"))) = " (Player %d)";
 char playerSignOnFormat[16] __attribute__((section(".rodata"))) = "~PLAYER %d\n`";
@@ -918,7 +919,7 @@ void signonLoadRetry(void *p)
         mcseqSetCurCard(mcseqGetCurCard());
     }
 #ifdef VERSION_US_1_1
-    mcseqLoad(10, title, signonLoadingText, signonPath, signon_buf, signonFileSize(), 0);
+    mcseqLoad(10, title, "Loading", signonPath, signon_buf, signonFileSize(), 0);
 #else
     mcseqLoad(10, title, languages[cur_language][472], signonPath, signon_buf, signonFileSize(), 0);
 #endif
@@ -971,6 +972,7 @@ int signonFileGetName(void *file, const char *name);
 void signonFileDelete(void *file, int index);
 void signonDelete(int index);
 #ifdef VERSION_US_1_1
+#define deletePrompt "^2 OK"
 #else
 #define deleteLoad languages[cur_language][475]
 #define deleteSave languages[cur_language][474]
@@ -983,12 +985,8 @@ int signonFileCount(void *data);
 void signonAddFile(void *file, int slot);
 #ifdef VERSION_US_1_1
 #define retryPrompt badLoadPrompt
-/* Distinct names for one function and one string keep the compiler from merging the two message calls. */
-__asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, deletePrompt");
 #else
 #define retryPrompt languages[cur_language][404]
-#define loadedPrompt deletePrompt
-#define emptySignOnMessage getPlayerSignOnMessage
 #endif
 /**
  * Carries a sign on load to its end, showing what went wrong and offering retries.
@@ -1002,6 +1000,7 @@ __asm__(".set emptySignOnMessage, getPlayerSignOnMessage\n.set loadedPrompt, del
  */
 int signonLoadTick(int player) {
     int done = 0;
+    char *msg;
     switch (mcseqGetState()) {
     case 10:
         switch (mcseqGetResult()) {
@@ -1011,7 +1010,6 @@ int signonLoadTick(int player) {
                 int *header = (int *)signon_buf + 1;
                 int duplicate = 0;
                 int i;
-                char *msg;
                 if (!signonFileCount(file->data)) {
         case 5:
                     soundStart(142, 0);
@@ -1020,7 +1018,7 @@ int signonLoadTick(int player) {
 #else
                     msg = vafmt(emptyFormat, languages[cur_language][139], languages[cur_language][140], mcseqSlotGetLongName());
 #endif
-                    mcseqMessage(2, emptySignOnMessage(player, msg), deletePrompt);
+                    mcseqMessage(2, getPlayerSignOnMessage(player, msg), deletePrompt);
                     break;
                 }
                 for (i = 0; i < signonCount(); i++) {
@@ -1041,7 +1039,7 @@ int signonLoadTick(int player) {
                 } else {
                     msg = mcseqGetMsg(4);
                 }
-                mcseqMessage(2, getPlayerSignOnMessage(player, msg), loadedPrompt);
+                mcseqMessage(2, getPlayerSignOnMessage(player, msg), deletePrompt);
                 break;
             }
         case 2:
@@ -1068,7 +1066,9 @@ int signonLoadTick(int player) {
             break;
         default:
             soundStart(142, 0);
-            mcseqMessage(2, getPlayerSignOnMessage(player, mcseqGetMsg(3)), deletePrompt);
+            msg = mcseqGetMsg(3);
+            msg = getPlayerSignOnMessage(player, msg);
+            mcseqMessage(2, msg, deletePrompt);
             break;
         }
         break;
@@ -1136,6 +1136,7 @@ int signonMakeFileId(void);
 void signonCheckSlot(int *header, int slot);
 int signonFileGetFree(MpgSignon *data);
 #ifdef VERSION_US_1_1
+#define savingTitle "Saving"
 #else
 #define updateTitle languages[cur_language][480]
 #define skipOption languages[cur_language][482]
@@ -1402,9 +1403,9 @@ char deleteUnavailable[64] __attribute__((section(".rodata"))) = "MEMORY CARD (P
 #undef updateTitle
 #undef skipOption
 #undef replacePrompt
-#undef savingTitle
 char deleteMismatch[16] __attribute__((section(".rodata"))) = "%s\n%s %s\n%s\n%s";
 #endif
+#undef savingTitle
 
 /**
  * Arms the sequence that removes a profile from a card.
@@ -1541,13 +1542,11 @@ char botsWarn[24] __attribute__((section(".rodata"))) = "Team not set in map";
 #else
 #undef deleteLoad
 #undef deleteSave
-#undef deletePrompt
-#undef loadedPrompt
-#undef retryPrompt
-#undef emptySignOnMessage
 const WeaponSetUnlock weaponSetUnlock = {{6, 11, 2, 0}};
 const WeaponColours weaponColours = {{0x00640080, 0x32640080, 0x64640080, 0x64320080, 0x64000080}};
 #endif
+#undef deletePrompt
+#undef retryPrompt
 /**
  * Looks up which weapon fills a slot of the chosen weapon set.
  *
@@ -4168,7 +4167,7 @@ void arcadeMmloadPageTick(PageInfo *page) {
             return;
         }
         mcseqUnvalidateCards();
-        mcseqLoad(1, MAP_TEXT(486, mapLoadTitle), MAP_TEXT(472, signonLoadingText),
+        mcseqLoad(1, MAP_TEXT(486, mapLoadTitle), MAP_TEXT(472, "Loading"),
             mapPath, mapdir1, mmfileDirSize(), 0);
         mcseqAddOption((int)MAP_TEXT(488, sampleMaps));
         mfstate = 1;
@@ -4329,7 +4328,7 @@ reload:
             }
             offset = mmfileOffset(mapdir1->files[entrynum].block);
             __builtin_memcpy(&entryinfo, &mapdir1->files[entrynum], sizeof(MapEntry));
-            mcseqLoad(1, MAP_TEXT(472, signonLoadingText), 0, mapPath, mmtempbuffer, entryinfo.length, offset);
+            mcseqLoad(1, MAP_TEXT(472, "Loading"), 0, mapPath, mmtempbuffer, entryinfo.length, offset);
             mfstate = 5;
             return;
         } else menutick(page, &mapfile_menu);
@@ -7579,10 +7578,6 @@ void animTick(PageInfo *page) {
  */
 /* US 1.1 keeps most menu strings here by name. The data tables reach some of them only by address. */
 #ifdef VERSION_US_1_1
-char s_kills[8] __attribute__((section(".sdata"))) = "Kills";
-char signonLoadingText[8] __attribute__((section(".sdata"))) = "Loading";
-char deletePrompt[8] __attribute__((section(".sdata"))) = "^2 OK";
-char savingTitle[8] __attribute__((section(".sdata"))) = "Saving";
 int gunzlistrowtop __attribute__((section(".sdata"))) = 0;
 int gunzlistrow __attribute__((section(".sdata"))) = 0;
 char chrSetText168[8] __attribute__((section(".sdata"))) = "Exit";

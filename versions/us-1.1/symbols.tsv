@@ -5203,9 +5203,6 @@ editCapsOn	0x003a2b68	0	label	front/textbox.c	local
 editOK	0x003a2b70	0	label	front/textbox.c	local
 textbox	0x003a2b74	4	data	front/textbox.c	global
 curselect	0x003a2b90	4	data	front/frontred.c	local
-signonLoadingText	0x003a2ba0	0	label	front/front_mpg.c	local
-deletePrompt	0x003a2ba8	0	label	front/front_mpg.c	local
-savingTitle	0x003a2bb0	0	label	front/front_mpg.c	local
 gunzlistrowtop	0x003a2bb8	4	data	front/front_mpg.c	local
 gunzlistrow	0x003a2bbc	4	data	front/front_mpg.c	local
 chrSetText168	0x003a2bc0	0	label	front/front_mpg.c	local
