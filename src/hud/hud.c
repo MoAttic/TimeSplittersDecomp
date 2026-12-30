@@ -427,7 +427,7 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
     int right;
     int bottom;
     int split;
-    register u32 alpha __asm__("$16");
+    u32 alpha;
     fontflags |= 1;
     if (w == -1)
         w = textWidth(str) + 8;
@@ -441,7 +441,8 @@ void drawTitleBox(int num, int x, int y, int w, int h, u32 bg) {
         alpha = bg & 255;
         guiVGradient(x, split, right + 1, bottom, bg, (alpha + 8) >> 2, (alpha + 8) >> 1);
     } else {
-        alpha &= 255;
+        bg = alpha;
+        alpha = bg & 255;
     }
     fontflags |= 1;
     textOutline(x + (w - textWidth(str)) / 2, y + 1, str, alpha | 0x7f7f7f00, 32);
