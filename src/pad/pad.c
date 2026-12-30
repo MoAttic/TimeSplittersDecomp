@@ -748,12 +748,9 @@ void padLinkTileSetPads(void) {
                 l->flags = 1;
                 l->from = i;
                 l->to = twin;
+                l->fileCost = 0.0f;
                 l->cost = 0.0f;
-                {
-                    int twinflags = levelpads[twin].flags;
-                    l->fileCost = 0.0f;
-                    levelpads[twin].flags = twinflags | 0x200;
-                }
+                levelpads[twin].flags |= 0x200;
                 levelpads[i].flags |= 0x200;
                 numactivehalllinks++;
             }
