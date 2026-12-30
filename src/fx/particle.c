@@ -309,8 +309,7 @@ void particleEnd(void) {
  * @param p Head of the list, or null.
  */
 void particleprintlist(ParticleList *p) {
-    while (p != 0) {
-        p = p->next;
+    for (; p != 0; p = p->next) {
     }
 }
 
@@ -373,8 +372,7 @@ void particleFree(ParticleList *pl) {
 ParticleList *getlastinusedlist(int idx) {
     ParticleList *p = usedpgroups[idx];
     if (p != 0) {
-        while (p->next != 0) {
-            p = p->next;
+        for (; p->next != 0; p = p->next) {
         }
     }
     return p;
@@ -417,8 +415,7 @@ void *getgroup(int type) {
                 if (j >= 16) exit(0);
 #endif
                 p = getlastinusedlist(j);
-                while (p && p->busy) {
-                    p = p->prev;
+                for (; p && p->busy; p = p->prev) {
                 }
                 j++;
             } while (!p);
@@ -1485,7 +1482,7 @@ void particleStreamTick(StreamGroup *g)
         g->count = 100;
         g->cursor -= 100.0f;
     }
-    while (i != (int)g->cursor) {
+    for (; i != (int)g->cursor;) {
         ((ParticleArrays *)g->pos)->point[i][0] = g->origin[0];
         ((ParticleArrays *)g->pos)->point[i][1] = g->origin[1];
         ((ParticleArrays *)g->pos)->point[i][2] = g->origin[2];
@@ -1581,22 +1578,37 @@ int bgIsAnyRoomsVisibleByPlayer(int *rooms, int player);
 #define MOVE_PARTICLE(v) ((v) * updateframesf)
 #endif
 
-#ifdef VERSION_EU
-/* The EU program keeps the switch table in $20 and the type table in $19. The compiler ties the two and picks the
-   other way round, so their address loads and uses trade registers here. */
-__asm__(".macro lui table,types:vararg\n.purgem lui\n"
-        ".macro sd saved,slot\n.purgem sd\n"
-        ".macro lui second,target:vararg\n.purgem lui\n"
-        "lui \\table,\\target\nsd \\saved,\\slot\nlui \\second,\\types\ntickBase\n.endm\n.endm\n.endm\n"
-        ".macro tickBase\n.macro addiu dst,base,low:vararg\n.purgem addiu\n"
-        ".ifc \\base,$20\naddiu \\dst,$19,\\low\ntickBase\n.exitm\n.endif\n"
-        ".ifc \\base,$19\naddiu \\dst,$20,\\low\n.purgem tickBase\n.exitm\n.endif\n"
-        "addiu \\dst,\\base,\\low\ntickBase\n.endm\n.endm");
-#endif
+/**
+ * Marks a group as visible to one local player.
+ * @behavior Sets the flag when the player sees any room of the group. It never clears it.
+ * @param g Group to mark.
+ * @param player Local player, 0 to 3.
+ * @param flag Visibility bit of that player in the group flags.
+ */
+static inline void particleSeeRooms(TickGroup *g, int player, int flag)
+{
+    if (bgIsAnyRoomsVisibleByPlayer(g->rooms, player)) g->flags |= flag;
+}
+
+/**
+ * Ends the start delay of a group once it has passed.
+ * @behavior Takes the delay off the age, so the group starts at the time that is left over.
+ * @param g Group to start.
+ */
+static inline void particleEndDelay(TickGroup *g)
+{
+    if (g->delay > 0 && g->age >= g->delay) {
+        g->age -= g->delay;
+        g->delay = 0;
+    }
+}
+
 /**
  * Ages every particle group and runs its per-type update.
  * @behavior Ends start delays, frees expired groups of types that do not respawn, refreshes the room visibility flags
  * and calls the tick of each type. It MUST run once per game frame.
+ * @note The compiler orders the switch table and the type table by its label count over the whole file, so a function
+ *   above that gains or loses a branch can trade their registers on EU.
  */
 void particleTick(void)
 {
@@ -1606,10 +1618,7 @@ void particleTick(void)
         if (g->type == -1)
             continue;
         g->age += updateframesf / PARTICLE_FPS;
-        if (g->delay > 0 && g->age >= g->delay) {
-            g->age -= g->delay;
-            g->delay = 0;
-        }
+        particleEndDelay(g);
         if (g->age >= g->life && particletypeinfos[g->type].respawns)
             particleFree((ParticleList *)g);
         if (g->type == -1 || g->delay != 0)
@@ -1617,10 +1626,10 @@ void particleTick(void)
         /* The EE reads flags and age together but writes only the flag word. */
         if (*(volatile unsigned long long *)&g->flags & 6) {
             g->flags &= ~0x78;
-            if (bgIsAnyRoomsVisibleByPlayer(g->rooms, 0)) g->flags |= 8;
-            if (bgIsAnyRoomsVisibleByPlayer(g->rooms, 1)) g->flags |= 16;
-            if (bgIsAnyRoomsVisibleByPlayer(g->rooms, 2)) g->flags |= 32;
-            if (bgIsAnyRoomsVisibleByPlayer(g->rooms, 3)) g->flags |= 64;
+            particleSeeRooms(g, 0, 8);
+            particleSeeRooms(g, 1, 16);
+            particleSeeRooms(g, 2, 32);
+            particleSeeRooms(g, 3, 64);
         }
         ((volatile TickGroup *)g)->flags = g->flags | 0x80;
         if ((*(volatile unsigned long long *)&g->flags & 0x7a) == 2)
@@ -1661,6 +1670,8 @@ void particleTick(void)
             break;
         case 7:
             particleGlassTick((GlassGroup *)g);
+            break;
+        default:
             break;
         }
     }
