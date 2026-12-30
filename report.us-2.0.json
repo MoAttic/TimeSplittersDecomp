@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.8822,
     "total_code": "978924",
-    "matched_code": "870444",
+    "matched_code": "871432",
     "complete_code": "344924",
-    "matched_code_percent": 88.9184,
+    "matched_code_percent": 89.0194,
     "complete_code_percent": 35.235,
     "total_data": "789700",
     "matched_data": "475532",
@@ -13,8 +13,8 @@
     "matched_data_percent": 60.2168,
     "complete_data_percent": 60.2168,
     "total_functions": 2669,
-    "matched_functions": 2558,
-    "matched_functions_percent": 95.8411,
+    "matched_functions": 2559,
+    "matched_functions_percent": 95.8786,
     "total_units": 297,
     "complete_units": 251
   },
@@ -6388,9 +6388,9 @@
       "measures": {
         "fuzzy_match_percent": 99.5667,
         "total_code": "78464",
-        "matched_code": "76004",
+        "matched_code": "76992",
         "complete_code": "0",
-        "matched_code_percent": 96.8648,
+        "matched_code_percent": 98.124,
         "complete_code_percent": 0.0,
         "total_data": "15304",
         "matched_data": "0",
@@ -6398,8 +6398,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 149,
-        "matched_functions": 146,
-        "matched_functions_percent": 97.9866,
+        "matched_functions": 147,
+        "matched_functions_percent": 98.6577,
         "total_units": 1,
         "complete_units": 0
       },
@@ -6863,7 +6863,7 @@
         {
           "name": "drawLittleGuys",
           "size": "988",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2317792"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 97.56,
         "total_code": "843280",
-        "matched_code": "749112",
+        "matched_code": "750100",
         "complete_code": "227808",
-        "matched_code_percent": 88.8331,
+        "matched_code_percent": 88.9503,
         "complete_code_percent": 27.0145,
         "total_data": "776836",
         "matched_data": "464164",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 59.7506,
         "complete_data_percent": 59.7506,
         "total_functions": 1989,
-        "matched_functions": 1925,
-        "matched_functions_percent": 96.7823,
+        "matched_functions": 1926,
+        "matched_functions_percent": 96.8326,
         "total_units": 138,
         "complete_units": 105
       }
