@@ -5,19 +5,10 @@
 #include "../../include/timer.h"
 
 
-
-
-
 #include "../../include/anim_layout.h"
 #include "../../include/anim.h"
 #include "../../include/anim_globals.h"
 #include "../../include/anim_calls.h"
-
-
-
-
-
-
 
 
 void *memAlloc(int size, int align);
@@ -33,26 +24,25 @@ AnimEntry *pAnimations[715] = {0};
 /** Fourth header word (the right foot tag) of the animation in each table slot, saved by loadAnimation. */
 int animRightTag[715] = {0};
 
-/**
- * Float constants of calMatrices, which its assembly body loads at fixed offsets from the global
- * pointer. They open the literal pool of this unit, so their order and count MUST NOT change.
- */
-float calMatricesLiterals[] __attribute__((section(".lit4"))) = {
 #ifdef VERSION_EU
-    0.6f, 0.6f, 1.22f, 3.14159265f, 1.8f, 3.14159265f, 0.01f,
+#define FRAME_RATE 50.0f
+/** Seconds a turn on the spot takes. */
+#define TURN_TIME 0.6f
+/** Seconds a zombie takes for the same turn. */
+#define ZOMBIE_TURN_TIME 1.22f
 #else
-    1.0166667f, 3.14159265f, 1.8f, 3.14159265f, 0.01f,
+#define FRAME_RATE 60.0f
+/** Seconds a turn on the spot takes. */
+#define TURN_TIME 0.5f
+/** Seconds a zombie takes for the same turn. */
+#define ZOMBIE_TURN_TIME 1.0166667f
 #endif
-};
 
 /** Depth of the modelview stack top inside animMTX. */
 int animMTX_stackpos = 0;
 
 /** 1 after a multiply without push, whose result sits one above the stack top; else 0. */
 int animMTX_offset = 0;
-
-/** Height offset of the rf animation set; the assembly body of calMatrices reads it for character type 24. */
-static float heightoffset_rf = -0.708821f;
 
 /** Matrix array bound by animSetMatrixArray and read by animLoadMatrix. */
 void *animMTXarray __attribute__((nocommon, section(".sbss")));
@@ -73,7 +63,8 @@ float animMTX[50][16] __attribute__((nocommon, section(".bss")));
  * animation, not its own.
  * @bug When a looping blend target wraps, its previous root position is moved by the first key minus
  * the first key, so it does not move; slot a uses first minus last.
- * @note The body is still retail assembly, included from asm/fn/calMatrices.s.
+ * @note Only parts of characters below lvnumplayers, of corpses and of props with a bit of 0xf000000 are all posed. Other
+ * props get their first track alone.
  */
 void calMatrices(AnimUpdateOb *ob);
 
@@ -112,10 +103,6 @@ void animUpdate(AnimUpdateOb *ob) {
         sceVu0UnitMatrix(ob->u.mtx[i]);
     }
 }
-__asm__(".include \"asm/fn/calMatrices.s\"");
-
-
-
 
 
 /**
@@ -163,6 +150,426 @@ void quaternionSlerp(float *, float *, float, float *);
 void quaternionToMatrix(float (*)[4], float *);
 void getKeyFrames(int, AnimKeyRef *, float, int *, int *);
 void calGlobalMatrices(CalOb *, float (*)[16], int, int);
+
+/**
+ * One part matrix of an instance, as sixteen floats or as rows.
+ *
+ * @behavior calMatrices writes the translation through it.
+ */
+typedef union {
+    /** The elements in memory order; 12 to 14 are the translation. */
+    float flat[16];
+    /** The same elements by row. */
+    float rows[4][4];
+} PartMatrix;
+
+float anglediff(float a, float b);
+void matrixRotZXY(float m[4][4], float rx, float ry, float rz);
+void matrixScaleSet(float m[4][4], float sx, float sy, float sz);
+void sceVu0MulMatrix(float *dst, float *m1, float *m2);
+void sceVu0CopyMatrix(float *dst, float *src);
+
+void calMatrices(AnimUpdateOb *ob) {
+    static float heightoffset_rf = -0.708821f;
+    float q[4], q0[4], q1[4], q2[4], q3[4], qa[4], qb[4];
+    float a[7], b[7], c[7], d[7], last[7], first[7];
+    float rot[4][4], out[4][4], size[4][4];
+    float pos[3];
+    int k0, k1, k2, k3;
+    AnimSlot *s, *s2;
+    AnimKeyEntry *anim, *anim2;
+    EnemyChr *chr;
+    float mix, start, stop, scale, end, end2, t, t2, turn, angle, aimPitch, aimYaw;
+    int i, n, bone;
+
+    if (ob->prop->type == 4096) {
+        scale = ((CorpseData *)ob->prop->door)->scale;
+    } else {
+        scale = ((EnemyChr *)ob->prop->door)->scale;
+    }
+    ob->prop->yaw = ob->prop->yawMax;
+    s = &ob->a;
+    s2 = &ob->b;
+    if (ob->blend > 0.0f) {
+        ob->weight += updateframesf / FRAME_RATE;
+        ob->fraction = ob->weight / ob->blend;
+        if (ob->fraction >= 1.0f) {
+            ob->blendDone = 1;
+            ob->a.anim = ob->b.anim;
+            ob->a.frame = ob->b.frame;
+            ob->a.side = ob->b.side;
+            ob->b.side = -1;
+            ob->a.prev[0] = ob->b.prev[0];
+            ob->a.prev[1] = ob->b.prev[1];
+            ob->a.prev[2] = ob->b.prev[2];
+            ob->a.pos[0] = ob->b.pos[0];
+            ob->a.pos[1] = ob->b.pos[1];
+            ob->a.pos[2] = ob->b.pos[2];
+            ob->a.x = ob->b.x;
+            ob->a.y = ob->b.y;
+            ob->a.z = ob->b.z;
+            ob->a.speed = ob->b.speed;
+            ob->a.time = ob->b.time;
+            ob->blend = 0.0f;
+            ob->b.anim = 0;
+            ob->a.done = ob->b.done;
+            ob->fraction = 0.0f;
+            ob->weight = 0.0f;
+        }
+    }
+    anim = (AnimKeyEntry *)pAnimations[s->anim];
+    end = anim->endFrame;
+    if (end > 0.0f) {
+        s->done = 0;
+        s->frame += updateframesf * s->speed / FRAME_RATE;
+        if (anim->prop & 1) {
+            while (s->frame > end) {
+                s->frame -= end;
+                s->done = 1;
+            }
+        } else if (s->frame > end) {
+            s->frame = end;
+            s->done = 1;
+        }
+        while (s->frame < 0.0f) {
+            s->frame += end;
+            s->done = 1;
+        }
+        if (s->done && (anim->prop & 1)) {
+            extractAnimData(ob, (AnimEntry *)anim, 0, anim->frameCount - 1, last, scale);
+            extractAnimData(ob, (AnimEntry *)anim, 0, 0, first, scale);
+            s->prev[0] = first[0] + s->prev[0] - last[0];
+            s->prev[1] = first[1] + s->prev[1] - last[1];
+            s->prev[2] = first[2] + s->prev[2] - last[2];
+        }
+    }
+    getKeyFrames((int)ob, (AnimKeyRef *)s, end, &k0, &k1);
+    if (ob->blend > 0.0f) {
+        anim2 = (AnimKeyEntry *)pAnimations[s2->anim];
+        end2 = anim2->endFrame;
+        if (end2 > 0.0f) {
+            s2->done = 0;
+            s2->frame += updateframesf * s2->speed / FRAME_RATE;
+            if (anim2->prop & 1) {
+                while (s2->frame > end2) {
+                    s2->frame -= end2;
+                    s2->done = 1;
+                }
+            } else if (s2->frame > end2) {
+                s2->frame = end;
+                s2->done = 1;
+            }
+            while (s2->frame < 0.0f) {
+                s2->frame += end2;
+                s2->done = 1;
+            }
+            if (s2->done && (anim2->prop & 1)) {
+                extractAnimData(ob, (AnimEntry *)anim2, 0, anim2->frameCount - 1, last, scale);
+                extractAnimData(ob, (AnimEntry *)anim2, 0, 0, first, scale);
+                s2->prev[0] = first[0] + s2->prev[0] - first[0];
+                s2->prev[1] = first[1] + s2->prev[1] - first[1];
+                s2->prev[2] = first[2] + s2->prev[2] - first[2];
+            }
+        }
+        getKeyFrames((int)ob, (AnimKeyRef *)s2, end2, &k2, &k3);
+    }
+    if (ob->prop->type == 4096) {
+        n = anim->tracks.count;
+    } else if (((EnemyChr *)ob->prop->door)->chrnum < lvnumplayers || (ob->prop->flags10 & 0xf000000)) {
+        n = anim->tracks.count;
+    } else {
+        n = 1;
+    }
+    if (ob->blend == 0.0f) {
+        if (k0 != k1) {
+            start = anim->keys[k0] / 60.0f;
+            stop = anim->keys[k1] / 60.0f;
+            t = (s->frame - start) / (stop - start);
+        } else {
+            t = 0.0f;
+        }
+        for (i = 0; i < n; i++) {
+            int part = ob->bones->matrixToPart[i];
+            extractAnimData(ob, (AnimEntry *)anim, i, k0, a, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, k1, b, scale);
+            q0[0] = a[3];
+            q0[1] = a[4];
+            q0[2] = a[5];
+            q0[3] = a[6];
+            q1[0] = b[3];
+            q1[1] = b[4];
+            q1[2] = b[5];
+            q1[3] = b[6];
+            quaternionSlerp(q0, q1, t, q);
+            quaternionToMatrix((float (*)[4])ob->u.mtx[part], q);
+            if (i == 0) {
+                if (anim->prop & 2) {
+                    ob->a.pos[0] = a[0] + (b[0] - a[0]) * t;
+                    ob->a.pos[1] = a[1] + (b[1] - a[1]) * t;
+                    ob->a.pos[2] = a[2] + (b[2] - a[2]) * t;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[12] = 0.0f;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[13] = ob->a.pos[1];
+                    ((PartMatrix *)ob->u.mtx)[0].flat[14] = 0.0f;
+                } else {
+                    ((PartMatrix *)ob->u.mtx)[0].flat[12] = 0.0f;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[13] = a[1] + (b[1] - a[1]) * t;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[14] = 0.0f;
+                }
+            } else {
+                ((PartMatrix *)ob->u.mtx)[part].flat[12] = a[0];
+                ((PartMatrix *)ob->u.mtx)[part].flat[13] = a[1];
+                ((PartMatrix *)ob->u.mtx)[part].flat[14] = a[2];
+            }
+        }
+    } else {
+        mix = 0.0f;
+        if (k0 != k1) {
+            start = anim->keys[k0] / 60.0f;
+            stop = anim->keys[k1] / 60.0f;
+            t = (s->frame - start) / (stop - start);
+        } else {
+            t = mix;
+        }
+        /* The second reset is needed for the retail bytes: mix is zero here already. */
+        mix = 0.0f;
+        if (k2 != k3) {
+            start = anim2->keys[k2] / 60.0f;
+            stop = anim2->keys[k3] / 60.0f;
+            t2 = (s2->frame - start) / (stop - start);
+        } else {
+            t2 = mix;
+        }
+        for (i = 0; i < n; i++) {
+            int part = ob->bones->matrixToPart[i];
+            float x, y, z, x2, y2, z2;
+            extractAnimData(ob, (AnimEntry *)anim, i, k0, a, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, k1, b, scale);
+            extractAnimData(ob, (AnimEntry *)anim2, i, k2, c, scale);
+            extractAnimData(ob, (AnimEntry *)anim2, i, k3, d, scale);
+            q0[0] = a[3];
+            q0[1] = a[4];
+            q0[2] = a[5];
+            q0[3] = a[6];
+            q1[0] = b[3];
+            q1[1] = b[4];
+            q1[2] = b[5];
+            q1[3] = b[6];
+            q2[0] = c[3];
+            q2[1] = c[4];
+            q2[2] = c[5];
+            q2[3] = c[6];
+            q3[0] = d[3];
+            q3[1] = d[4];
+            q3[2] = d[5];
+            q3[3] = d[6];
+            quaternionSlerp(q0, q1, t, qa);
+            quaternionSlerp(q2, q3, t2, qb);
+            mix = ob->fraction;
+            quaternionSlerp(qa, qb, mix, q);
+            quaternionToMatrix((float (*)[4])ob->u.mtx[part], q);
+            if (i == 0) {
+                if (anim->prop & 2) {
+                    x = -(a[0] + (b[0] - a[0]) * t);
+                    y = a[1] + (b[1] - a[1]) * t;
+                    z = a[2] + (b[2] - a[2]) * t;
+                    x2 = -(c[0] + (d[0] - c[0]) * t2);
+                    y2 = c[1] + (d[1] - c[1]) * t2;
+                    z2 = c[2] + (d[2] - c[2]) * t2;
+                    ob->a.pos[0] = x;
+                    ob->a.pos[1] = y + (y2 - y) * ob->fraction;
+                    ob->a.pos[2] = z;
+                    ob->b.pos[0] = x2;
+                    ob->b.pos[1] = y2;
+                    ob->b.pos[2] = z2;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[12] = 0.0f;
+                    ((PartMatrix *)ob->u.mtx)[0].flat[13] = ob->a.pos[1];
+                    ((PartMatrix *)ob->u.mtx)[0].flat[14] = 0.0f;
+                } else {
+                    y = a[1] + (b[1] - a[1]) * t;
+                    y2 = c[1] + (d[1] - c[1]) * t2;
+                    ((PartMatrix *)ob->u.mtx)[part].flat[12] = 0.0f;
+                    ((PartMatrix *)ob->u.mtx)[part].flat[13] = y + (y2 - y) * ob->fraction;
+                    ((PartMatrix *)ob->u.mtx)[part].flat[14] = 0.0f;
+                }
+            } else {
+                x = a[0] + (b[0] - a[0]) * t;
+                y = a[1] + (b[1] - a[1]) * t;
+                z = a[2] + (b[2] - a[2]) * t;
+                ((PartMatrix *)ob->u.mtx)[part].flat[12] = x;
+                ((PartMatrix *)ob->u.mtx)[part].flat[13] = y;
+                ((PartMatrix *)ob->u.mtx)[part].flat[14] = z;
+            }
+        }
+    }
+    if (ob->prop->type == 4096) {
+        turn = TURN_TIME;
+    } else if (((EnemyChr *)ob->prop->door)->mode == 1) {
+        turn = ZOMBIE_TURN_TIME;
+    } else {
+        turn = TURN_TIME;
+    }
+    if (ob->a.side == 0 && ob->a.frame <= turn) {
+        angle = ob->a.frame / turn * 90.0f;
+        ob->prop->yawMax += anglediff(ob->a.time, angle);
+        if (ob->prop->yawMax > 360.0f) {
+            ob->prop->yawMax -= 360.0f;
+        }
+        ob->a.time = angle;
+    }
+    if (ob->b.side == 0 && ob->b.frame <= turn) {
+        angle = ob->b.frame / turn * 90.0f;
+        ob->prop->yawMax += anglediff(ob->b.time, angle);
+        if (ob->prop->yawMax > 360.0f) {
+            ob->prop->yawMax -= 360.0f;
+        }
+        ob->b.time = angle;
+    }
+    if (ob->a.side == 1 && ob->a.frame <= turn) {
+        angle = ob->a.frame / turn * 90.0f;
+        ob->prop->yawMax -= anglediff(ob->a.time, angle);
+        if (ob->prop->yawMax < 0.0f) {
+            ob->prop->yawMax += 360.0f;
+        }
+        ob->a.time = angle;
+    }
+    if (ob->b.side == 1 && ob->b.frame <= turn) {
+        angle = ob->b.frame / turn * 90.0f;
+        ob->prop->yawMax -= anglediff(ob->b.time, angle);
+        if (ob->prop->yawMax < 0.0f) {
+            ob->prop->yawMax += 360.0f;
+        }
+        ob->b.time = angle;
+    }
+    if (ob->prop->hitTimer > 0.0f) {
+        animHitReactUpdate(ob->prop);
+        if (ob->prop->parentIndex >= 0) {
+            sceVu0MulMatrix(ob->u.mtx[ob->prop->parentIndex], ob->u.mtx[ob->prop->parentIndex], ob->prop->matrixA);
+        }
+        if (ob->prop->childIndex >= 0) {
+            sceVu0MulMatrix(ob->u.mtx[ob->prop->childIndex], ob->u.mtx[ob->prop->childIndex], (float *)ob->prop->matrixB);
+        }
+    }
+    calGlobalMatrices(ob, ob->u.mtx, 0, -1);
+    chr = 0;
+    calDoubleFillets(ob, 0, 0.5f);
+    bone = ob->bones->boneMatrix[1];
+    if (ob->prop->type == 4096) {
+        aimPitch = ((CorpseData *)ob->prop->door)->aimPitch;
+        aimYaw = ((CorpseData *)ob->prop->door)->aimYaw;
+    } else {
+        chr = (EnemyChr *)ob->prop->door;
+        aimPitch = chr->aimPitch;
+        aimYaw = chr->facing;
+    }
+    if (ob->prop->room >= 201 && ob->prop->room < lvnumplayers + 201) {
+        CalModel *model = ob->model;
+        int numparts = model->numparts;
+        CalPart *parts = (CalPart *)((unsigned char *)model - numparts * 80);
+        float pitch, d1, d2;
+        pitch = -(aimPitch * 3.14159265f / 180.0f);
+        d1 = anglediff(ob->prop->yaw, ob->prop->yawMin);
+        d2 = anglediff(aimYaw, ob->prop->yawMin);
+        matrixRotZXY(rot, pitch, d1 * 3.14159265f / 180.0f - d2 * 3.14159265f / 180.0f, 0.0f);
+        for (i = 0; i < numparts; i++) {
+            if (ob->bones->partToBone[i] >= 7 && ob->bones->partToBone[i] <= 10) {
+                int m = parts[i].matrix;
+                if (m >= 0 && m < ob->model->numMatrices) {
+                    ((PartMatrix *)ob->u.mtx)[m].flat[13] -= 1.8f;
+                    if (chr && chr->type == 24) {
+                        ((PartMatrix *)ob->u.mtx)[m].flat[13] -= heightoffset_rf;
+                    }
+                    sceVu0MulMatrix((float *)out, (float *)rot, ob->u.mtx[m]);
+                    out[3][1] += 1.8f;
+                    if (chr && chr->type == 24) {
+                        out[3][1] += heightoffset_rf;
+                    }
+                    sceVu0CopyMatrix(ob->u.mtx[m], (float *)out);
+                }
+            }
+        }
+    } else {
+        float pitch, half;
+        pos[0] = ((PartMatrix *)ob->u.mtx)[bone].flat[12];
+        pos[1] = ((PartMatrix *)ob->u.mtx)[bone].flat[13];
+        pos[2] = ((PartMatrix *)ob->u.mtx)[bone].flat[14];
+        ((PartMatrix *)ob->u.mtx)[bone].flat[12] = 0.0f;
+        ((PartMatrix *)ob->u.mtx)[bone].flat[13] = 0.0f;
+        ((PartMatrix *)ob->u.mtx)[bone].flat[14] = 0.0f;
+        pitch = aimPitch * 3.14159265f / 180.0f;
+        half = pitch * -0.5f;
+        pitch = -pitch;
+        {
+            float d1, d2;
+            d1 = anglediff(ob->prop->yaw, ob->prop->yawMin);
+            d2 = anglediff(aimYaw, ob->prop->yawMin);
+            matrixRotZXY(rot, half, (d1 * 3.14159265f / 180.0f - d2 * 3.14159265f / 180.0f) * 0.5f, 0.0f);
+        }
+        sceVu0MulMatrix((float *)out, (float *)rot, ob->u.mtx[bone]);
+        out[3][0] = pos[0];
+        out[3][1] = pos[1];
+        out[3][2] = pos[2];
+        sceVu0CopyMatrix(ob->u.mtx[bone], (float *)out);
+        {
+            float d1, d2;
+            d1 = anglediff(ob->prop->yaw, ob->prop->yawMin);
+            d2 = anglediff(aimYaw, ob->prop->yawMin);
+            matrixRotZXY(rot, pitch, d1 * 3.14159265f / 180.0f - d2 * 3.14159265f / 180.0f, 0.0f);
+        }
+        for (i = ob->bones->boneMatrix[2]; i <= ob->bones->boneMatrix[3]; i++) {
+            ((PartMatrix *)ob->u.mtx)[i].flat[12] -= ((PartMatrix *)ob->u.mtx)[bone].flat[12];
+            ((PartMatrix *)ob->u.mtx)[i].flat[13] -= ((PartMatrix *)ob->u.mtx)[bone].flat[13];
+            ((PartMatrix *)ob->u.mtx)[i].flat[14] -= ((PartMatrix *)ob->u.mtx)[bone].flat[14];
+            sceVu0MulMatrix((float *)out, (float *)rot, ob->u.mtx[i]);
+            out[3][0] += ((PartMatrix *)ob->u.mtx)[bone].flat[12];
+            out[3][1] += ((PartMatrix *)ob->u.mtx)[bone].flat[13];
+            out[3][2] += ((PartMatrix *)ob->u.mtx)[bone].flat[14];
+            sceVu0CopyMatrix(ob->u.mtx[i], (float *)out);
+        }
+    }
+    if (allowedcheats & selectedcheats & unlockedcheats & 1) {
+        matrixScaleSet(size, 2.0f, 2.0f, 2.0f);
+        sceVu0MulMatrix(ob->u.mtx[ob->bones->boneMatrix[3]], ob->u.mtx[ob->bones->boneMatrix[3]], (float *)size);
+    }
+    if (allowedcheats & selectedcheats & unlockedcheats & 2) {
+        matrixScaleSet(size, 0.5f, 0.5f, 0.5f);
+        sceVu0MulMatrix(ob->u.mtx[ob->bones->boneMatrix[3]], ob->u.mtx[ob->bones->boneMatrix[3]], (float *)size);
+    }
+    if (allowedcheats & selectedcheats & unlockedcheats & 4) {
+        matrixScaleSet(size, 2.0f, 2.0f, 2.0f);
+        sceVu0MulMatrix(ob->u.mtx[ob->bones->boneMatrix[4]], ob->u.mtx[ob->bones->boneMatrix[4]], (float *)size);
+        sceVu0MulMatrix(ob->u.mtx[ob->bones->boneMatrix[5]], ob->u.mtx[ob->bones->boneMatrix[5]], (float *)size);
+    }
+    if ((ob->prop->flags10 & 0x10000000) || (allowedcheats & selectedcheats & unlockedcheats & 0x2000)) {
+        matrixScaleSet(size, 0.01f, 0.01f, 0.01f);
+        sceVu0MulMatrix(ob->u.mtx[ob->bones->boneMatrix[3]], ob->u.mtx[ob->bones->boneMatrix[3]], (float *)size);
+    }
+    if (anim->prop & 2) {
+        ob->a.x = ob->a.pos[0] - ob->a.prev[0];
+        ob->a.y = ob->a.pos[1] - ob->a.prev[1];
+        ob->a.z = ob->a.pos[2] - ob->a.prev[2];
+        ob->a.prev[0] = ob->a.pos[0];
+        ob->a.prev[1] = ob->a.pos[1];
+        ob->a.prev[2] = ob->a.pos[2];
+        ob->b.x = ob->b.pos[0] - ob->b.prev[0];
+        ob->b.y = ob->b.pos[1] - ob->b.prev[1];
+        ob->b.z = ob->b.pos[2] - ob->b.prev[2];
+        ob->b.prev[0] = ob->b.pos[0];
+        ob->b.prev[1] = ob->b.pos[1];
+        ob->b.prev[2] = ob->b.pos[2];
+        if (ob->blend > 0.0f) {
+            ob->a.x = (1.0f - ob->fraction) * ob->a.x + ob->fraction * ob->b.x;
+            ob->a.y = 0.0f;
+            ob->a.z = (1.0f - ob->fraction) * ob->a.z + ob->fraction * ob->b.z;
+        }
+    } else {
+        ob->a.x = 0.0f;
+        ob->a.y = 0.0f;
+        ob->a.z = 0.0f;
+        ob->b.x = 0.0f;
+        ob->b.y = 0.0f;
+        ob->b.z = 0.0f;
+    }
+}
 
 /**
  * Advances the animation of a prop and poses its part matrices from the two nearest keyframes.
@@ -1106,7 +1513,6 @@ void curAnimSpeed(CurAnim *a, float speed) {
 void animHitReact(Prop *anim) {
     anim->hitTimer = 0.3f;
 }
-
 
 
 void matrixRotZ(float m[4][4], float ang);
