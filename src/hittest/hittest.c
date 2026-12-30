@@ -625,18 +625,53 @@ found:
 }
 #undef HITTEST_CYL_HIT
 double sqrt(double x);
-#define HTLC_ABS(x) ((x) >= 0 ? (x) : -(x))
-#define HTLC_ARM ({ \
-    double q_ = sqrt(rr); \
-    d0 = dir[0]; \
-    d1 = dir[1]; \
-    d2 = dir[2]; \
-    dout = d0 * o[0]; \
-    dout += d1 * o[1]; \
-    dout += d2 * o[2]; \
-    q_ / dout; \
-})
-#define HTLC_FABS(x) ((x) >= zero ? (x) : -(x))
+/* Vector steps of the cylinder test. The arguments are evaluated more than once. */
+#define HTLC_SUB(d, a, b)                                                                               \
+    {                                                                                                   \
+        (d)[0] = (a)[0] - (b)[0];                                                                       \
+        (d)[1] = (a)[1] - (b)[1];                                                                       \
+        (d)[2] = (a)[2] - (b)[2];                                                                       \
+    }
+#define HTLC_DOT(a, b) ((a)[0] * (b)[0] + (a)[1] * (b)[1] + (a)[2] * (b)[2])
+#define HTLC_CROSS(d, a, b)                                                                             \
+    {                                                                                                   \
+        (d)[0] = (a)[1] * (b)[2] - (a)[2] * (b)[1];                                                     \
+        (d)[1] = (a)[2] * (b)[0] - (a)[0] * (b)[2];                                                     \
+        (d)[2] = (a)[0] * (b)[1] - (a)[1] * (b)[0];                                                     \
+    }
+#define HTLC_NEG(d, a)                                                                                  \
+    {                                                                                                   \
+        (d)[0] = -(a)[0];                                                                               \
+        (d)[1] = -(a)[1];                                                                               \
+        (d)[2] = -(a)[2];                                                                               \
+    }
+#define HTLC_COPY(d, a)                                                                                 \
+    {                                                                                                   \
+        (d)[0] = (a)[0];                                                                                \
+        (d)[1] = (a)[1];                                                                                \
+        (d)[2] = (a)[2];                                                                                \
+    }
+#define HTLC_SCALE(v, s)                                                                                \
+    {                                                                                                   \
+        (v)[0] *= (s);                                                                                  \
+        (v)[1] *= (s);                                                                                  \
+        (v)[2] *= (s);                                                                                  \
+    }
+#define HTLC_ALONG(d, a, s, b)                                                                          \
+    {                                                                                                   \
+        (d)[0] = (a)[0] + (s) * (b)[0];                                                                 \
+        (d)[1] = (a)[1] + (s) * (b)[1];                                                                 \
+        (d)[2] = (a)[2] + (s) * (b)[2];                                                                 \
+    }
+#define HTLC_BACK(d, a, s, b)                                                                           \
+    {                                                                                                   \
+        (d)[0] = (a)[0] - (s) * (b)[0];                                                                 \
+        (d)[1] = (a)[1] - (s) * (b)[1];                                                                 \
+        (d)[2] = (a)[2] - (s) * (b)[2];                                                                 \
+    }
+#define HTLC_FABS(x) ((x) >= 0 ? (x) : -(x))
+#define HTLC_FABSF(x) ((x) >= zero ? (x) : -(x))
+
 /**
  * Tests a line against a cylinder between two end points and gives the hit point and normal.
  * @behavior A direction parallel to the axis hits within the radius and reports the end cap plane
@@ -655,336 +690,107 @@ double sqrt(double x);
  *   instead of being radial.
  * @bug Hits behind the origin are not rejected. With both outputs null, the end points are ignored
  *   and an infinite cylinder is tested.
- * @note Quirk: register pins and the final empty asm statement keep the original register use in the
- *   side hit path. The side hit distance sums the dot product of the direction and the radial vector
- *   in dout, which later holds the far end distance.
+ * @note The steps are those of the ray and cylinder test in Graphics Gems IV. The end planes are tested with dot products.
  */
 int hitTestLineCylinder(float origin[3], float dir[3], float p0[3], float p1[3],
         float radiusSquared, float intersection[3], float normal[3]) {
-    float rc[3];
-    float n[3];
-    float d3[3];
-    float o[3];
-    float axis[3];
-    float len;
-    float inv;
-    float ln;
-#define rs radiusSquared
-    float one;
-    float zero;
+    float rc[3], n[3], perp[3], o[3], axis[3];
+    float zero, one;
+    float ln, d;
 
-    axis[0] = p1[0] - p0[0];
-    axis[1] = p1[1] - p0[1];
-    axis[2] = p1[2] - p0[2];
-    len = sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
-    one = 1.0f;
-    inv = one / len;
-    axis[0] *= inv;
-    axis[1] *= inv;
-    axis[2] *= inv;
-    n[0] = dir[1] * axis[2] - dir[2] * axis[1];
-    n[1] = dir[2] * axis[0] - dir[0] * axis[2];
-    n[2] = dir[0] * axis[1] - dir[1] * axis[0];
-    rc[0] = origin[0] - p0[0];
-    rc[1] = origin[1] - p0[1];
-    rc[2] = origin[2] - p0[2];
-    ln = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    HTLC_SUB(axis, p1, p0);
+    {
+        float len = sqrtf(HTLC_DOT(axis, axis));
+        float inv;
+        one = 1.0f;
+        inv = one / len;
+        HTLC_SCALE(axis, inv);
+    }
+    HTLC_CROSS(n, dir, axis);
+    HTLC_SUB(rc, origin, p0);
+    ln = sqrtf(HTLC_DOT(n, n));
     zero = 0.0f;
     if (ln == zero) {
-        float m[3];
+        /* The line runs along the axis, so it can only meet the end caps. */
+        float back[3];
         float t;
-        float d;
-
-        d = rc[0] * axis[0] + rc[1] * axis[1] + rc[2] * axis[2];
-        d3[0] = rc[0] - d * axis[0];
-        d3[1] = rc[1] - d * axis[1];
-        d3[2] = rc[2] - d * axis[2];
-        if (rs < d3[0] * d3[0] + d3[1] * d3[1] + d3[2] * d3[2]) {
-            return 0;
-        }
-        if (intersection == 0 && normal == 0) {
-            return 1;
-        }
-        m[0] = -axis[0];
-        m[1] = -axis[1];
-        m[2] = -axis[2];
-        rc[0] = origin[0] - p1[0];
-        rc[1] = origin[1] - p1[1];
-        rc[2] = origin[2] - p1[2];
-        t = rc[0] * m[0] + rc[1] * m[1] + rc[2] * m[2];
-        if (HTLC_FABS(d) < HTLC_FABS(t)) {
-            if (intersection) {
-                intersection[0] = origin[0] - d * axis[0];
-                intersection[1] = origin[1] - d * axis[1];
-                intersection[2] = origin[2] - d * axis[2];
-            }
-            if (normal) {
-                normal[0] = m[0];
-                normal[1] = m[1];
-                normal[2] = m[2];
-            }
+        d = HTLC_DOT(rc, axis);
+        HTLC_BACK(perp, rc, d, axis);
+        if (HTLC_DOT(perp, perp) > radiusSquared) return 0;
+        if (!intersection && !normal) return 1;
+        HTLC_NEG(back, axis);
+        HTLC_SUB(rc, origin, p1);
+        t = HTLC_DOT(rc, back);
+        if (HTLC_FABSF(d) < HTLC_FABSF(t)) {
+            if (intersection) HTLC_BACK(intersection, origin, d, axis);
+            if (normal) HTLC_COPY(normal, back);
         } else {
-            if (intersection) {
-                intersection[0] = origin[0] - t * m[0];
-                intersection[1] = origin[1] - t * m[1];
-                intersection[2] = origin[2] - t * m[2];
-            }
-            if (normal) {
-                normal[0] = axis[0];
-                normal[1] = axis[1];
-                normal[2] = axis[2];
-            }
+            if (intersection) HTLC_BACK(intersection, origin, t, back);
+            if (normal) HTLC_COPY(normal, axis);
         }
         return 1;
     } else {
-        float pin[3];
-        float pout[3];
-        float vin[3];
-        float vout[3];
-        float neg[3];
-        float c[3];
-        float dd;
-        float t;
-        float s;
-        double sr;
-        register float d0 __asm__("$f20");
-        float d1;
-        float d2;
-        register float din __asm__("$f8");
-        register float dout __asm__("$f0");
-        register float d __asm__("$f8");
-        float inv2;
-        float rr;
-        float n0;
-        float n1;
-        float n2;
-        float r0;
-        float r1;
-        float r2;
-        float axisX;
-        float axisY;
-        float axisZ;
-
+        float pin[3], pout[3], vin[3], vout[3], back[3], foot[3];
+        float in, out, dout, dd, t, s, nx, ny, nz;
+        /* The shortest distance from the line to the axis stands along n. */
         ln = one / ln;
-        r0 = rc[0];
-        r1 = rc[1];
-        r2 = rc[2];
-        n0 = n[0] * ln;
-        n1 = n[1] * ln;
-        n2 = n[2] * ln;
-        n[1] = n1;
-        n[0] = n0;
-        n[2] = n2;
-        {
-            float m1 = r1 * n1;
-            register float m0 __asm__("$f0") = r0 * n0;
-            register float m2 __asm__("$f1") = r2 * n2;
-
-            d = m0 + m1 + m2;
-        }
-        d = HTLC_FABS(d);
+        nx = n[0] * ln;
+        ny = n[1] * ln;
+        nz = n[2] * ln;
+        n[0] = nx;
+        n[1] = ny;
+        n[2] = nz;
+        d = rc[0] * nx + rc[1] * ny + rc[2] * nz;
+        d = HTLC_FABSF(d);
         dd = d * d;
-        if (rs < dd) {
-            return 0;
-        }
-        if (intersection == 0 && normal == 0) {
-            return 1;
-        }
-        axisX = axis[0];
-        axisY = axis[1];
-        axisZ = axis[2];
+        if (dd > radiusSquared) return 0;
+        if (!intersection && !normal) return 1;
+        /* The line enters at t - s and leaves at t + s. */
+        HTLC_NEG(back, axis);
+        HTLC_CROSS(o, rc, axis);
+        t = -(o[0] * nx + o[1] * ny + o[2] * nz) * ln;
+        o[0] = ny * axis[2] - nz * axis[1];
+        o[1] = nz * axis[0] - nx * axis[2];
+        o[2] = nx * axis[1] - ny * axis[0];
         {
-            register float o0 __asm__("$f0");
-            float o1;
-            float o2;
-            float c0;
-            float c1;
-            register float c2 __asm__("$f4");
-
-            register float ta __asm__("$f4");
-            float tb;
-            float tc;
-            register float te __asm__("$f5");
-            float sq;
-
-            o1 = n2 * axisX;
-            ta = n2 * axisY;
-            tb = n0 * axisZ;
-            o0 = n1 * axisZ;
-            o2 = n0 * axisY;
-            o1 = o1 - tb;
-            o0 = o0 - ta;
-            tc = n1 * axisX;
-            ta = r2 * axisY;
-            o[1] = o1;
-            c1 = r2 * axisX;
-            o[0] = o0;
-            te = r0 * axisZ;
-            c0 = r1 * axisZ;
-            o2 = o2 - tc;
-            o0 = o0 * o0;
-            o1 = o1 * o1;
-            c0 = c0 - ta;
-            o[2] = o2;
-            c1 = c1 - te;
-            c2 = r0 * axisY;
-            te = r1 * axisX;
-            o0 = o0 + o1;
-            o2 = o2 * o2;
-            c0 = c0 * n0;
-            c2 = c2 - te;
-            c1 = c1 * n1;
-            sq = o0 + o2;
-            c2 = c2 * n2;
-            c0 = c0 + c1;
-            c0 = c0 + c2;
-            neg[0] = -axisX;
-            neg[1] = -axisY;
-            neg[2] = -axisZ;
-            t = -c0 * ln;
-            len = sqrtf(sq);
+            float len = sqrtf(HTLC_DOT(o, o));
+            float inv = one / len;
+            HTLC_SCALE(o, inv);
         }
-        inv2 = one / len;
-        o[0] *= inv2;
-        o[1] *= inv2;
-        o[2] *= inv2;
-        rr = rs - dd;
-        s = sqrt(rr) / (dir[0] * o[0] + dir[1] * o[1] + dir[2] * o[2]) >= 0
-            ? HTLC_ARM : -HTLC_ARM;
-        {
-            float tin = t - s;
-            float tout = t + s;
-            float x = origin[0];
-            float y = origin[1];
-            float z = origin[2];
-            register float q0 __asm__("$f3");
-            float q1;
-            register float q2 __asm__("$f2");
-            float e0 = p1[0];
-            float e1 = p1[1];
-            float e2 = p1[2];
-            float g0 = neg[0];
-            float g1 = neg[1];
-            float g2 = neg[2];
-
-            q0 = x + tin * d0;
-            q1 = y + tin * d1;
-            q2 = z + tin * d2;
-            pin[0] = q0;
-            pin[1] = q1;
-            pin[2] = q2;
-            {
-                float u1 = tout * d1;
-                register float u0 __asm__("$f7") = tout * d0;
-
-                q0 = q0 - e0;
-                q1 = q1 - e1;
-                y = y + u1;
-                x = x + u0;
-                vin[0] = q0;
-                tout = tout * d2;
-                vin[1] = q1;
-                q2 = q2 - e2;
-                pout[1] = y;
-                pout[0] = x;
-                z = z + tout;
-                vin[2] = q2;
-                pout[2] = z;
-            }
-            x = x - e0;
-            y = y - e1;
-            z = z - e2;
-            vout[0] = x;
-            vout[1] = y;
-            vout[2] = z;
-            q0 = q0 * g0;
-            q1 = q1 * g1;
-            q0 = q0 + q1;
-            q2 = q2 * g2;
-            x = x * g0;
-            y = y * g1;
-            din = q0 + q2;
-            z = z * g2;
-            x = x + y;
-            dout = x + z;
-        }
-        {
-            float zero1 = 0.0f;
-
-            if (din < zero1 && dout < zero1) {
-                return 0;
-            }
-        }
-        {
-            float i0 = pin[0];
-            register float i1 __asm__("$f15") = pin[1];
-            register float i2 __asm__("$f13") = pin[2];
-            float b0 = axis[0];
-            register float b1 __asm__("$f12") = axis[1];
-            float b2 = axis[2];
-
-            {
-                register float baseX __asm__("$f0") = p0[0];
-                register float baseY __asm__("$f6") = p0[1];
-                register float baseZ __asm__("$f9") = p0[2];
-                register float w0 __asm__("$f7") = i0 - baseX;
-                register float w1 __asm__("$f8") = i1 - baseY;
-                register float w2 __asm__("$f5") = i2 - baseZ;
-                float h0 = pout[0] - baseX;
-                float h1 = pout[1] - baseY;
-                register float h2 __asm__("$f0");
-                register float s4 __asm__("$f4");
-                register float s1 __asm__("$f1");
-                register float s6 __asm__("$f6");
-                register float s5 __asm__("$f5");
-
-                s4 = w0 * b0;
-                s1 = w1 * b1;
-                h2 = pout[2] - baseZ;
-                s4 = s4 + s1;
-                vin[2] = w2;
-                s6 = w2 * b2;
-                vin[1] = w1;
-                vout[0] = h0;
-                s1 = h0 * b0;
-                vin[0] = w0;
-                s5 = h1 * b1;
-                vout[1] = h1;
-                din = s4 + s6;
-                vout[2] = h2;
-                s1 = s1 + s5;
-                h2 = h2 * b2;
-                dout = s1 + h2;
-            }
-            {
-                float zero2 = 0.0f;
-
-                if (din < zero2 && dout < zero2) {
-                    return 0;
-                }
-            }
-            if (intersection) {
-                intersection[0] = i0;
-                intersection[1] = i1;
-                intersection[2] = i2;
-            }
-            if (normal) {
-                float baseZ = p0[2];
-                float baseY = p0[1];
-                register float baseX __asm__("$f1") = p0[0];
-
-                c[2] = baseZ - din * b2;
-                c[0] = baseX - din * b0;
-                c[1] = baseY - din * b1;
-                normal[2] = i2 - c[2];
-                normal[0] = i0 - c[0];
-                normal[1] = i1 - c[1];
-                __asm__ volatile ("" : : "f" (b0), "f" (b1), "f" (b2), "f" (i0), "f" (i1), "f" (i2), "f" (din));
-            }
+        s = HTLC_FABS(sqrt(radiusSquared - dd) / HTLC_DOT(dir, o));
+        in = t - s;
+        out = t + s;
+        HTLC_ALONG(pin, origin, in, dir);
+        HTLC_ALONG(pout, origin, out, dir);
+        /* Both points beyond one end miss the cylinder. */
+        HTLC_SUB(vin, pin, p1);
+        HTLC_SUB(vout, pout, p1);
+        d = HTLC_DOT(vin, back);
+        dout = HTLC_DOT(vout, back);
+        if (d < 0 && dout < 0) return 0;
+        HTLC_SUB(vin, pin, p0);
+        HTLC_SUB(vout, pout, p0);
+        d = HTLC_DOT(vin, axis);
+        dout = HTLC_DOT(vout, axis);
+        if (d < 0 && dout < 0) return 0;
+        if (intersection) HTLC_COPY(intersection, pin);
+        if (normal) {
+            HTLC_BACK(foot, p0, d, axis);
+            HTLC_SUB(normal, pin, foot);
         }
         return 1;
     }
 }
+#undef HTLC_SUB
+#undef HTLC_DOT
+#undef HTLC_CROSS
+#undef HTLC_NEG
+#undef HTLC_COPY
+#undef HTLC_SCALE
+#undef HTLC_ALONG
+#undef HTLC_BACK
+#undef HTLC_FABS
+#undef HTLC_FABSF
 /**
  * Tests a line against a sphere and gives the first intersection along the direction.
  * @behavior Solves the quadratic. Writes intersection and normal only on a hit; no other side
