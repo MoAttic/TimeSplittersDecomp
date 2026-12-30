@@ -1955,12 +1955,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     Prop *target, *model;
     GunInfo *gun;
     GunMode *info;
-#ifdef VERSION_US_1_1
     GunMode *damage;
-#else
-    /* The animation test of the later editions uses chr and prop five times more, which puts both before damage. */
-    register GunMode *damage asm("$18");
-#endif
     ObPart *seg;
     int *base;
     float *point;
@@ -1969,8 +1964,7 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     float dist;
     float inv;
     int count, i;
-    point = zero;
-    memset(point, 0, sizeof(zero));
+    memset(zero, 0, sizeof(zero));
     chr = (GunChr *)prop->door;
     df = 0;
     target = (Prop *)chr->target;
@@ -1979,19 +1973,12 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     case 8:
         if (((GunChr *)target->door)->chrnum >= lvnumplayers && ((target->flags10 & 128) || !(target->flags10 & 0xf000000))) {
             float scale;
+            GunInfo *held;
             pos[0] = target->pos[0];
             pos[1] = target->pos[1] + 1.4f;
             pos[2] = target->pos[2];
-            {
-#ifdef VERSION_US_1_1
-                GunInfo *held = &guns[hand->type];
-                damage = !mode ? &held->modes[0] : &held->modes[1];
-#else
-                register int id asm("$2") = hand->type;
-                register GunInfo *held asm("$2") = &guns[id];
-                damage = (GunMode *)((char *)held + (!mode ? 52 : 188));
-#endif
-            }
+            held = &guns[hand->type];
+            damage = !mode ? &held->modes[0] : &held->modes[1];
             if (damage->type == 4)
                 count = 6;
             else
@@ -2088,7 +2075,10 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     }
     hand->shotTimer = 0;
     chrMuzzleFlash(hand);
-    if (df < (signed char)seg->numpoints) point = ((float(*)[3])seg->points)[df];
+    if (df < (signed char)seg->numpoints)
+        point = ((float(*)[3])seg->points)[df];
+    else
+        point = zero;
     if ((prop->flags10 & 0xf000000)
 #ifndef VERSION_US_1_1
         && model->ob->mtx
