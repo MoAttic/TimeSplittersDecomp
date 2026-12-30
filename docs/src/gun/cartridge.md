@@ -79,7 +79,6 @@ Parameters:
 - `chr`: shooting character. Its prop gives the floor height and the motion since last frame.
 
 Note: A local shot from gun 23 subtracts 0.03 from the X scatter.
-Note: The empty asm in the local shot branch keeps the matrix translation stores ahead of the barrel point loads, as in the original code.
 
 ### cartridgesTick
 
