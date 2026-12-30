@@ -186,14 +186,13 @@ int textWidth(char *str);
  * @behavior Draws the label if any. Items with flag 4 then get a slider (flag 8) or the value
  *     text, with left and right arrows unless disabled.
  * @param ptr TextBox of the item
- * @note The code pins many values to fixed registers to match the original.
  */
 void drawMenuItem(void *ptr) {
     TextBox *box = ptr;
     EditorMenuEntry *item = box->item;
     MenuValue *gv;
-    register int x, left __asm__("$18");
-    int fg, bg, old, y, right;
+    int x, left;
+    int fg, bg, old, y;
     char *label;
     if (box->label) drawmenuitemtext(box);
     if (item->itemflags & 4) {
@@ -207,55 +206,40 @@ void drawMenuItem(void *ptr) {
             old = 0;
             label = gvGetStringValue(gv);
             if (item->itemflags & 0x100) old = textSelect(menuitem_bigfont);
-            {
-                register int fixed __asm__("$2") = gv->right;
-                if (!fixed) {
-                    int origin = window.x0;
-                    x = box->x;
-                    if (item->itemflags & 0x8000) {
-                        int xx = x + 252;
-                        x = xx + origin;
-                    } else {
-                        int xx = x + 300;
-                        x = xx + origin;
-                    }
-                } else
-                    x = fixed;
-            }
-            left = x;
+            if (!gv->right) {
+                int origin = window.x0;
+                x = box->x;
+                if (item->itemflags & 0x8000) {
+                    int end = x + 252;
+                    x = end + origin;
+                } else {
+                    int end = x + 300;
+                    x = end + origin;
+                }
+            } else
+                x = gv->right;
             y = window.y0 + box->y;
+            left = x;
             textOutline(left - textWidth(label), y, label, fg, bg);
             if (!(item->itemflags & 0x40)) {
                 int found = 0;
                 if (!gv->leftOffset) {
-                    register int width __asm__("$17") = 8, i __asm__("$19");
-                    if (gv->choices && gv->choices[0].label) {
-                        left += 16;
-                        __asm__("" : "+r"(left));
-                        right = left;
-                        for (i = 0; gv->choices[i].label; ++i) {
+                    int width = 8, i;
+                    if (gv->choices) {
+                        for (i = 0; gv->choices[i].label; i++) {
                             int w = textWidth(gv->choices[i].label);
                             if (w > width) width = w;
                             found |= gv->choices[i].value == gv->value;
                         }
-                    } else {
-                        left += 16;
-                        __asm__("" : "+r"(left));
-                        right = left;
                     }
                     if (!found) {
                         width = textWidth(vafmt(mmValueFormat, gv->value)) < width
                                     ? width
                                     : textWidth(vafmt(mmValueFormat, gv->value));
                     }
-                    {
-                        register int xx __asm__("$2") = x - width;
-                        left = xx - 32;
-                    }
-                } else {
+                    left = x - width - 32;
+                } else
                     left += gv->leftOffset;
-                    right = x + 16;
-                }
                 if (item == highlightitem[front->curpage_idx])
                     fg = (front->flags & 0x100) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
@@ -265,14 +249,8 @@ void drawMenuItem(void *ptr) {
                     fg = (front->flags & 0x200) ? 0x7f7f7f80 : 0x800000 | (64 + (flashalpha >> 1));
                 else
                     fg = 0x400030;
-                {
-                    int delta = gv->rightOffset;
-                    int xx = x + delta;
-                    int yy = box->y + 3;
-                    int alt = right;
-                    if (!delta) xx = alt;
-                    guiDrawImage(xx, yy, 21, fg);
-                }
+                left = gv->rightOffset ? x + gv->rightOffset : x + 16;
+                guiDrawImage(left, box->y + 3, 21, fg);
             }
             if (item->itemflags & 0x100) textSelect(old);
         }
