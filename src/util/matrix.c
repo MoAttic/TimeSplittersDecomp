@@ -1,5 +1,6 @@
 #include "../../include/matrix.h" /* TimeSplitters (USA) v2.00, util/matrix.c. */
 #include "../../include/libvu0.h"
+#include "../../include/eesync.h"
 #include "../../include/libm_math.h"
 
 
@@ -417,18 +418,16 @@ void matrixVecMul(float m[4][4], float v[3])
  */
 void matrixVecMulAligned(float m[4][4], float v[4])
 {
-	__asm__ __volatile__(
-		"lqc2 $vf8,0(%1)\n"
-		"lqc2 $vf4,0(%0)\n"
-		"lqc2 $vf5,16(%0)\n"
-		"lqc2 $vf6,32(%0)\n"
-		"lqc2 $vf7,48(%0)\n"
-		"vmulax.xyz ACC,$vf4,$vf8x\n"
-		"vmadday.xyz ACC,$vf5,$vf8y\n"
-		"vmaddaz.xyz ACC,$vf6,$vf8z\n"
-		"vmaddw.xyz $vf8,$vf7,$vf0w\n"
-		"sqc2 $vf8,0(%1)\n"
-		: : "r"(m), "r"(v) : "memory");
+	EE_VU_LOAD(8, 0, v);
+	EE_VU_LOAD(4, 0, m);
+	EE_VU_LOAD(5, 16, m);
+	EE_VU_LOAD(6, 32, m);
+	EE_VU_LOAD(7, 48, m);
+	EE_VU_MULA_XYZ_X(4, 8);
+	EE_VU_MADDA_XYZ_Y(5, 8);
+	EE_VU_MADDA_XYZ_Z(6, 8);
+	EE_VU_MADD_XYZ_W(8, 7, 0);
+	EE_VU_STORE(8, 0, v);
 }
 /**
  * Transforms a point into a homogeneous four component result.
@@ -459,18 +458,16 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
  */
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 {
-	__asm__ __volatile__(
-		"lqc2 $vf8,0(%1)\n"
-		"lqc2 $vf4,0(%0)\n"
-		"lqc2 $vf5,16(%0)\n"
-		"lqc2 $vf6,32(%0)\n"
-		"lqc2 $vf7,48(%0)\n"
-		"vmulax.xyzw ACC,$vf4,$vf8x\n"
-		"vmadday.xyzw ACC,$vf5,$vf8y\n"
-		"vmaddaz.xyzw ACC,$vf6,$vf8z\n"
-		"vmaddw.xyzw $vf9,$vf7,$vf0w\n"
-		"sqc2 $vf9,0(%2)\n"
-		: : "r"(m), "r"(v), "r"(out) : "memory");
+	EE_VU_LOAD(8, 0, v);
+	EE_VU_LOAD(4, 0, m);
+	EE_VU_LOAD(5, 16, m);
+	EE_VU_LOAD(6, 32, m);
+	EE_VU_LOAD(7, 48, m);
+	EE_VU_MULA_XYZW_X(4, 8);
+	EE_VU_MADDA_XYZW_Y(5, 8);
+	EE_VU_MADDA_XYZW_Z(6, 8);
+	EE_VU_MADD_XYZW_W(9, 7, 0);
+	EE_VU_STORE(9, 0, out);
 }
 /**
  * Rotates a vector by a matrix in place, ignoring translation.
@@ -503,16 +500,14 @@ void matrixVecRot(float m[4][4], float v[3])
  */
 void matrixVecRotAligned(float m[4][4], float v[4])
 {
-	__asm__ __volatile__(
-		"lqc2 $vf8,0(%1)\n"
-		"lqc2 $vf4,0(%0)\n"
-		"lqc2 $vf5,16(%0)\n"
-		"lqc2 $vf6,32(%0)\n"
-		"vmulax.xyz ACC,$vf4,$vf8x\n"
-		"vmadday.xyz ACC,$vf5,$vf8y\n"
-		"vmaddz.xyz $vf8,$vf6,$vf8z\n"
-		"sqc2 $vf8,0(%1)\n"
-		: : "r"(m), "r"(v) : "memory");
+	EE_VU_LOAD(8, 0, v);
+	EE_VU_LOAD(4, 0, m);
+	EE_VU_LOAD(5, 16, m);
+	EE_VU_LOAD(6, 32, m);
+	EE_VU_MULA_XYZ_X(4, 8);
+	EE_VU_MADDA_XYZ_Y(5, 8);
+	EE_VU_MADD_XYZ_Z(8, 6, 8);
+	EE_VU_STORE(8, 0, v);
 }
 
 /**
@@ -610,6 +605,18 @@ void matrixToQuaternion(float *q, float m[4][4])
 }
 
 /**
+ * Copies four floats through VU0.
+ *
+ * @param out Receives the copy. It MUST be 16 byte aligned.
+ * @param in Floats to copy. They MUST be 16 byte aligned.
+ */
+static __inline__ void vuCopyVector(float *out, float *in)
+{
+	EE_VU_LOAD(1, 0, in);
+	EE_VU_STORE(1, 0, out);
+}
+
+/**
  * Converts a rotation matrix to a quaternion through aligned VU0 copies.
  *
  * @behavior Computes the same result as matrixToQuaternion in a local buffer and copies it to q
@@ -626,7 +633,7 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 	int i, j, k;
 
 	nxt = *(const MatrixNxt *)matrix_rodata_pad;
-	__asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(qt), "r"(q) : "memory");
+	vuCopyVector(qt, q);
 	tr = m[0][0] + m[1][1] + m[2][2];
 	if (tr > 0.0f) {
 		s = sqrtf(tr + 1.0f);
@@ -652,7 +659,7 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 		qt[j] = (MATRIX_AT(m, i, j) + MATRIX_AT(m, j, i)) * s;
 		qt[k] = (MATRIX_AT(m, i, k) + MATRIX_AT(m, k, i)) * s;
 	}
-	__asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(q), "r"(qt) : "memory");
+	vuCopyVector(q, qt);
 }
 
 /**

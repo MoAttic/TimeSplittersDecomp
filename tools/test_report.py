@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from cakeunbake.guard import readme as readme_guard
+from cakeunbake.guard.lint import hardware_asm
+from cakeunbake.project import load as load_project
 from cakeunbake_ps2.tables import Span
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -43,10 +45,14 @@ def write_hardware_header(root, text=None):
     path.write_text(real.read_text() if text is None else text)
 
 
-HARDWARE = frozenset({"cache", "cfc2", "di", "ei", "mfc0", "sync", "sync.p"})
+HARDWARE = hardware_asm(load_project(Path(__file__).resolve().parents[1]))
 
 
 class HardwareMacros(unittest.TestCase):
+    def test_the_list_holds_nothing_the_compiler_emits(self):
+        self.assertTrue(HARDWARE)
+        self.assertTrue(HARDWARE.isdisjoint({"mult", "multu", "lq", "sq", "addi", "li", "nop", "mfc1", "mtc1"}))
+
     def test_shared_header_takes_only_the_listed_instruction(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
             write_hardware_header(scratch)
@@ -56,6 +62,8 @@ class HardwareMacros(unittest.TestCase):
                          '#define EE_SYNC() \\\n    __asm__ volatile("sync")\n',
                          '#define EE_READ(a) __asm__ volatile("mfc0 %0,$12" : "=r"(a) : : "memory")\n',
                          '#define EE_READ(a) __asm__ volatile("mfc0 %0,$12" : "+r"(a))\n',
+                         '#define EE_VU_LOAD(a) __asm__ volatile("lqc2 $vf4,0(%0)" : : "r"(a) : "memory")\n',
+                         '#define EE_VU_COPY(a) __asm__ volatile("lqc2 $vf4,0(%0)\\n\\tsqc2 $vf4,16(%0)" : : "r"(a))\n',
                          '#define EE_WRITE(a) __asm__ volatile("mtc0 %0,$12" : : "r"(a))\n'):
                 write_hardware_header(scratch, text)
                 with self.assertRaisesRegex(SystemExit, "not a listed hardware macro"):

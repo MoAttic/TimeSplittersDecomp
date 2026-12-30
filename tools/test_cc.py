@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import order_symbols, ee_la, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult  # noqa: E402
+from cc import order_symbols, ee_la, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, vu_registers  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -28,6 +28,21 @@ class FloatLoadTests(unittest.TestCase):
             with self.subTest(value=value):
                 body = [f"\tli.d\t$5,{value}", "\tb\t$L939"]
                 self.assertEqual(lis_slots(body), body)
+
+
+class VuRegisterTests(unittest.TestCase):
+    def test_the_accumulator_and_the_quotient_get_their_gnu_names(self):
+        for sony, gnu in (("\tvmulax.xyzw ACC,$vf4,$vf8x", "\tvmulax.xyzw $ACC,$vf4,$vf8x"),
+                          ("\tvdiv Q,$vf0w,$vf5x", "\tvdiv $Q,$vf0w,$vf5x"),
+                          ("\tvmulq.xyz $vf6,$vf4,Q", "\tvmulq.xyz $vf6,$vf4,$Q")):
+            with self.subTest(sony=sony):
+                self.assertEqual(vu_registers(sony), gnu)
+                self.assertEqual(vu_registers(gnu), gnu)
+
+    def test_other_lines_are_left_alone(self):
+        for line in ("\tvwaitq", "\tvmulax.xyz $ACCxyz,$vf6xyz,$vf5x", "\tlw\t$4,Q", "\tjal\tACC", "Q:"):
+            with self.subTest(line=line):
+                self.assertEqual(vu_registers(line), line)
 
 
 class EeLaTests(unittest.TestCase):

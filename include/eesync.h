@@ -68,4 +68,122 @@
  */
 #define EE_CACHE(operation, offset, address) __asm__ volatile("cache %0,%1(%2)" : : "i"(operation), "i"(offset), "r"(address))
 
+/* VU0 in macro mode. A vector operand is the constant number of a VU0 register, 0 through 31. The compiler neither
+ * allocates these registers nor knows that they change, so the code that uses them names each one. */
+
+/**
+ * Loads a VU0 register from memory.
+ *
+ * @behavior Emits one lqc2 instruction and nothing else.
+ * @param vector constant number of the VU0 register
+ * @param offset constant added to the address
+ * @param address address of the quadword; MUST be 16-byte aligned
+ * @hazard The compiler does not know that the instruction reads memory.
+ */
+#define EE_VU_LOAD(vector, offset, address) __asm__ volatile("lqc2 $vf%0,%1(%2)" : : "i"(vector), "i"(offset), "r"(address))
+
+/**
+ * Stores a VU0 register to memory.
+ *
+ * @behavior Emits one sqc2 instruction and nothing else.
+ * @param vector constant number of the VU0 register
+ * @param offset constant added to the address
+ * @param address address of the quadword; MUST be 16-byte aligned
+ * @hazard The compiler does not know that the instruction writes memory.
+ */
+#define EE_VU_STORE(vector, offset, address) __asm__ volatile("sqc2 $vf%0,%1(%2)" : : "i"(vector), "i"(offset), "r"(address))
+
+/** Adds two vectors, all four components. Emits one vadd.xyzw instruction and nothing else. */
+#define EE_VU_ADD_XYZW(out, left, right) __asm__ volatile("vadd.xyzw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Adds w of two vectors. Emits one vadd.w instruction and nothing else. */
+#define EE_VU_ADD_W(out, left, right) __asm__ volatile("vadd.w $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Adds y of right to x of left. Emits one vaddy.x instruction and nothing else. */
+#define EE_VU_ADD_X_Y(out, left, right) __asm__ volatile("vaddy.x $vf%0,$vf%1,$vf%2y" : : "i"(out), "i"(left), "i"(right))
+
+/** Adds z of right to x of left. Emits one vaddz.x instruction and nothing else. */
+#define EE_VU_ADD_X_Z(out, left, right) __asm__ volatile("vaddz.x $vf%0,$vf%1,$vf%2z" : : "i"(out), "i"(left), "i"(right))
+
+/** Adds the Q register to x of left. Emits one vaddq.x instruction and nothing else. */
+#define EE_VU_ADD_X_Q(out, left) __asm__ volatile("vaddq.x $vf%0,$vf%1,Q" : : "i"(out), "i"(left))
+
+/** Subtracts right from left, all four components. Emits one vsub.xyzw instruction and nothing else. */
+#define EE_VU_SUB_XYZW(out, left, right) __asm__ volatile("vsub.xyzw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Subtracts w of right from w of left. Emits one vsub.w instruction and nothing else. */
+#define EE_VU_SUB_W(out, left, right) __asm__ volatile("vsub.w $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Multiplies two vectors, all four components. Emits one vmul.xyzw instruction and nothing else. */
+#define EE_VU_MUL_XYZW(out, left, right) __asm__ volatile("vmul.xyzw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Multiplies x, y and z of two vectors. Emits one vmul.xyz instruction and nothing else. */
+#define EE_VU_MUL_XYZ(out, left, right) __asm__ volatile("vmul.xyz $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Multiplies x, y and z of left by the Q register. Emits one vmulq.xyz instruction and nothing else. */
+#define EE_VU_MUL_XYZ_Q(out, left) __asm__ volatile("vmulq.xyz $vf%0,$vf%1,Q" : : "i"(out), "i"(left))
+
+/** Sets the accumulator to left times x of right. Emits one vmulax.xyzw instruction and nothing else. */
+#define EE_VU_MULA_XYZW_X(left, right) __asm__ volatile("vmulax.xyzw ACC,$vf%0,$vf%1x" : : "i"(left), "i"(right))
+
+/** Adds left times y of right to the accumulator. Emits one vmadday.xyzw instruction and nothing else. */
+#define EE_VU_MADDA_XYZW_Y(left, right) __asm__ volatile("vmadday.xyzw ACC,$vf%0,$vf%1y" : : "i"(left), "i"(right))
+
+/** Adds left times z of right to the accumulator. Emits one vmaddaz.xyzw instruction and nothing else. */
+#define EE_VU_MADDA_XYZW_Z(left, right) __asm__ volatile("vmaddaz.xyzw ACC,$vf%0,$vf%1z" : : "i"(left), "i"(right))
+
+/** Writes the accumulator plus left times w of right. Emits one vmaddw.xyzw instruction and nothing else. */
+#define EE_VU_MADD_XYZW_W(out, left, right) __asm__ volatile("vmaddw.xyzw $vf%0,$vf%1,$vf%2w" : : "i"(out), "i"(left), "i"(right))
+
+/** Sets x, y and z of the accumulator to left times x of right. Emits one vmulax.xyz instruction and nothing else. */
+#define EE_VU_MULA_XYZ_X(left, right) __asm__ volatile("vmulax.xyz ACC,$vf%0,$vf%1x" : : "i"(left), "i"(right))
+
+/** Adds x, y and z of left times y of right to the accumulator. Emits one vmadday.xyz instruction and nothing else. */
+#define EE_VU_MADDA_XYZ_Y(left, right) __asm__ volatile("vmadday.xyz ACC,$vf%0,$vf%1y" : : "i"(left), "i"(right))
+
+/** Adds x, y and z of left times z of right to the accumulator. Emits one vmaddaz.xyz instruction and nothing else. */
+#define EE_VU_MADDA_XYZ_Z(left, right) __asm__ volatile("vmaddaz.xyz ACC,$vf%0,$vf%1z" : : "i"(left), "i"(right))
+
+/** Writes x, y and z of the accumulator plus left times z of right. Emits one vmaddz.xyz instruction and nothing else. */
+#define EE_VU_MADD_XYZ_Z(out, left, right) __asm__ volatile("vmaddz.xyz $vf%0,$vf%1,$vf%2z" : : "i"(out), "i"(left), "i"(right))
+
+/** Writes x, y and z of the accumulator plus left times w of right. Emits one vmaddw.xyz instruction and nothing else. */
+#define EE_VU_MADD_XYZ_W(out, left, right) __asm__ volatile("vmaddw.xyz $vf%0,$vf%1,$vf%2w" : : "i"(out), "i"(left), "i"(right))
+
+/** Sets the accumulator to the first half of a cross product. Emits one vopmula.xyz instruction and nothing else. */
+#define EE_VU_OUTER_MULA(left, right) __asm__ volatile("vopmula.xyz ACC,$vf%0,$vf%1" : : "i"(left), "i"(right))
+
+/** Subtracts the second half of a cross product from the accumulator. Emits one vopmsub.xyz instruction and nothing else. */
+#define EE_VU_OUTER_MSUB(out, left, right) __asm__ volatile("vopmsub.xyz $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Moves y, z, w and x of a vector to x, y, z and w. Emits one vmr32.xyzw instruction and nothing else. */
+#define EE_VU_ROTATE(out, in) __asm__ volatile("vmr32.xyzw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Converts four floats to integers. Emits one vftoi0.xyzw instruction and nothing else. */
+#define EE_VU_TO_FIXED0(out, in) __asm__ volatile("vftoi0.xyzw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Converts z and w to integers. Emits one vftoi0.zw instruction and nothing else. */
+#define EE_VU_TO_FIXED0_ZW(out, in) __asm__ volatile("vftoi0.zw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Converts four floats to fixed point with 4 fraction bits. Emits one vftoi4.xyzw instruction and nothing else. */
+#define EE_VU_TO_FIXED4(out, in) __asm__ volatile("vftoi4.xyzw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Converts four integers to floats. Emits one vitof0.xyzw instruction and nothing else. */
+#define EE_VU_FROM_FIXED0(out, in) __asm__ volatile("vitof0.xyzw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Converts fixed point with 4 fraction bits to four floats. Emits one vitof4.xyzw instruction and nothing else. */
+#define EE_VU_FROM_FIXED4(out, in) __asm__ volatile("vitof4.xyzw $vf%0,$vf%1" : : "i"(out), "i"(in))
+
+/** Starts the division of w of left by x of right into the Q register. Emits one vdiv instruction and nothing else. */
+#define EE_VU_DIV_W_X(left, right) __asm__ volatile("vdiv Q,$vf%0w,$vf%1x" : : "i"(left), "i"(right))
+
+/** Starts the division of w of left by w of right into the Q register. Emits one vdiv instruction and nothing else. */
+#define EE_VU_DIV_W_W(left, right) __asm__ volatile("vdiv Q,$vf%0w,$vf%1w" : : "i"(left), "i"(right))
+
+/** Starts the square root of x into the Q register. Emits one vsqrt instruction and nothing else. */
+#define EE_VU_SQRT_X(in) __asm__ volatile("vsqrt Q,$vf%0x" : : "i"(in))
+
+/** Waits until the Q register holds the last result. Emits one vwaitq instruction and nothing else. */
+#define EE_VU_WAIT_Q() __asm__ volatile("vwaitq")
+
 #endif

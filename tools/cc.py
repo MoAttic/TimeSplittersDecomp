@@ -367,6 +367,13 @@ def r5900_mult(line):
     return line
 
 
+def vu_registers(line):
+    """Sony's assembler names the accumulator and the quotient of VU0 ACC and Q. The GNU assembler takes $ACC and $Q."""
+    if re.match(r"^\s*v\w+(\.\w+)?\s", line):
+        return re.sub(r"(?<![\w$])(ACC|Q)(?!\w)", r"$\1", line)
+    return line
+
+
 def gnu_text(lines, src):
     """The text of the compiler, changed so that the GNU assembler gives what the Sony assembler makes of it."""
     ext = [l for l in lines if l.lstrip().startswith(".extern")]
@@ -381,7 +388,7 @@ def gnu_text(lines, src):
     body = r5900_hilo_div(body)
     body = r5900_sqrt(body)
     body = r5900_mfc1_mult(body)
-    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
+    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", vu_registers(l))) for l in body]
     return "\n".join(ext + body)
 
 

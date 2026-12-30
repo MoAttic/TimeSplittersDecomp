@@ -1,5 +1,6 @@
 #include "../../include/quaternion.h" /* TimeSplitters (USA) v2.00, util/quaternion.c. */
 #include "../../include/libm_math.h"
+#include "../../include/eesync.h"
 
 
 
@@ -122,10 +123,50 @@ void quaternionToMatrix(float m[4][4], float *q)
 
 
 
-#define VU_COPY(d, s) __asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(s))
-#define VU_SUBSQ(d, a, b) __asm__ __volatile__("lqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(a), "r"(b))
-#define VU_ADDSQ(d, a, b) __asm__ __volatile__("lqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(a), "r"(b))
-#define VU_NEG(d, s) __asm__ __volatile__("lqc2 $vf1,0(%1)\nvsub.xyzw $vf2,$vf0,$vf0\nvsub.xyzw $vf2,$vf2,$vf1\nsqc2 $vf2,0(%0)" : : "r"(d), "r"(s))
+/**
+ * Copies a quaternion on VU0.
+ *
+ * @param out Receives the result. It MUST be 16 byte aligned.
+ * @param in Quaternion to copy. It MUST be 16 byte aligned.
+ */
+static __inline__ void vuCopy(float *out, float *in)
+{
+	EE_VU_LOAD(1, 0, in);
+	EE_VU_STORE(1, 0, out);
+}
+
+/**
+ * Squares the difference of each component of two quaternions on VU0.
+ *
+ * @param out Receives the result. It MUST be 16 byte aligned.
+ * @param a First quaternion. It MUST be 16 byte aligned.
+ * @param b Second quaternion. It MUST be 16 byte aligned.
+ */
+static __inline__ void vuSquareDifference(float *out, float *a, float *b)
+{
+	EE_VU_LOAD(1, 0, a);
+	EE_VU_LOAD(2, 0, b);
+	EE_VU_SUB_XYZW(1, 1, 2);
+	EE_VU_MUL_XYZW(1, 1, 1);
+	EE_VU_STORE(1, 0, out);
+}
+
+/**
+ * Squares the sum of each component of two quaternions on VU0.
+ *
+ * @param out Receives the result. It MUST be 16 byte aligned.
+ * @param a First quaternion. It MUST be 16 byte aligned.
+ * @param b Second quaternion. It MUST be 16 byte aligned.
+ */
+static __inline__ void vuSquareSum(float *out, float *a, float *b)
+{
+	EE_VU_LOAD(1, 0, a);
+	EE_VU_LOAD(2, 0, b);
+	EE_VU_ADD_XYZW(1, 1, 2);
+	EE_VU_MUL_XYZW(1, 1, 1);
+	EE_VU_STORE(1, 0, out);
+}
+
 /**
  * Interpolates two quaternions along the shorter arc.
  *
@@ -144,19 +185,23 @@ void quaternionSlerp(float *q1, float *q2, float *out, float t)
 	float b[4];
 	float cosom, omega, sinom, s1, s2;
 	if (t == 0.0f) {
-		VU_COPY(out, q1);
+		vuCopy(out, q1);
 		return;
 	}
 	if (t == 1.0f) {
-		VU_COPY(out, q2);
+		vuCopy(out, q2);
 		return;
 	}
-	VU_SUBSQ(a, q1, q2);
-	VU_ADDSQ(b, q1, q2);
+	vuSquareDifference(a, q1, q2);
+	vuSquareSum(b, q1, q2);
 	if (a[0] + a[1] + a[2] + a[3] > b[0] + b[1] + b[2] + b[3]) {
-		VU_NEG(qt, q2);
+		EE_VU_LOAD(1, 0, q2);
+		EE_VU_SUB_XYZW(2, 0, 0);
+		EE_VU_SUB_XYZW(2, 2, 1);
+		EE_VU_STORE(2, 0, qt);
 	} else {
-		VU_COPY(qt, q2);
+		EE_VU_LOAD(1, 0, q2);
+		EE_VU_STORE(1, 0, qt);
 	}
 	cosom = q1[0] * qt[0] + q1[1] * qt[1] + q1[2] * qt[2] + q1[3] * qt[3];
 	if (1.0f + cosom > 1.1920929e-7f) {
@@ -199,19 +244,23 @@ void quaternionSlerp2(float *q1, float *q2, float *out, float t)
 	float qt[4];
 	float d, s, cosom, omega, sinom, s1, s2;
 	if (t == 0.0f) {
-		VU_COPY(out, q1);
+		vuCopy(out, q1);
 		return;
 	}
 	if (t == 1.0f) {
-		VU_COPY(out, qt);
+		vuCopy(out, qt);
 		return;
 	}
 	d = (q1[0] - q2[0]) * (q1[0] - q2[0]) + (q1[1] - q2[1]) * (q1[1] - q2[1]) + (q1[2] - q2[2]) * (q1[2] - q2[2]) + (q1[3] - q2[3]) * (q1[3] - q2[3]);
 	s = (q1[0] + q2[0]) * (q1[0] + q2[0]) + (q1[1] + q2[1]) * (q1[1] + q2[1]) + (q1[2] + q2[2]) * (q1[2] + q2[2]) + (q1[3] + q2[3]) * (q1[3] + q2[3]);
 	if (d < s) {
-		VU_NEG(qt, q2);
+		EE_VU_LOAD(1, 0, q2);
+		EE_VU_SUB_XYZW(2, 0, 0);
+		EE_VU_SUB_XYZW(2, 2, 1);
+		EE_VU_STORE(2, 0, qt);
 	} else {
-		VU_COPY(qt, q2);
+		EE_VU_LOAD(1, 0, q2);
+		EE_VU_STORE(1, 0, qt);
 	}
 	cosom = q1[0] * qt[0] + q1[1] * qt[1] + q1[2] * qt[2] + q1[3] * qt[3];
 	if (1.0f + cosom > 1.1920929e-7f) {

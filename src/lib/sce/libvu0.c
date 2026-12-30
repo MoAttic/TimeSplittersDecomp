@@ -1,9 +1,11 @@
 #include "../../../include/libvu0.h"
+#include "../../../include/eesync.h"
 #include "../../../include/ps2regs.h"
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
  * the operands and the assembler places the store in the return slot.
  * C has no form for the COP2 (v...), qmtc2, cfc2, lqc2, sqc2 and 128-bit
- * multimedia instructions, so the routines that use them stay in assembly. */
+ * multimedia instructions. A routine that needs only the ones of eesync.h is C with its macros. The others, which also move
+ * values between the EE and VU0 or loop with addi, stay in assembly. */
 typedef int IntVector[4];
 /** One 128-bit VIF FIFO word, moved by a single lq and sq. */
 typedef unsigned int Quadword __attribute__((mode(TI)));
@@ -20,10 +22,19 @@ Vector S5432 = { 2.60188699e-06f, -0.000198074136f, 0.0083330255f, -0.166666567f
 #define TRANSFER(input, reg) ".set noreorder\n\tmfc1 $8," input "\n\tqmtc2 $8," reg "\n\t.set reorder\n\t"
 #define LOAD_SCALE TRANSFER("%2", "$vf5")
 #define STORE(reg) "sqc2 " reg ",0(%0)"
-#define BINARY(op, out, a, b) __asm__ volatile(LOAD_LEFT LOAD_RIGHT op ".xyzw $vf6xyzw,$vf4xyzw,$vf5xyzw\n\t" STORE("$vf6") \
-	: : "r"(out), "r"(a), "r"(b) : "memory")
-#define CONVERT(op, out, in) __asm__ volatile(LOAD_LEFT op ".xyzw $vf5xyzw,$vf4xyzw\n\t" STORE("$vf5") \
-	: : "r"(out), "r"(in) : "memory")
+/* Runs one operation on two vectors. */
+#define BINARY(operation, out, a, b) do { \
+	EE_VU_LOAD(4, 0, a); \
+	EE_VU_LOAD(5, 0, b); \
+	operation(6, 4, 5); \
+	EE_VU_STORE(6, 0, out); \
+} while (0)
+/* Runs one operation on one vector. */
+#define CONVERT(operation, out, in) do { \
+	EE_VU_LOAD(4, 0, in); \
+	operation(5, 4); \
+	EE_VU_STORE(5, 0, out); \
+} while (0)
 #define DIVIDE(mask, out, in, scale) __asm__ volatile(LOAD_LEFT LOAD_SCALE "vdiv $Q,$vf0w,$vf5x\n\tvwaitq\n\t" \
 	"vmulq." mask " $vf4" mask ",$vf4" mask ",$Q\n\t" STORE("$vf4") \
 	: : "r"(out), "r"(in), "f"(scale) : "$8", "memory")
@@ -39,6 +50,25 @@ Vector S5432 = { 2.60188699e-06f, -0.000198074136f, 0.0083330255f, -0.166666567f
 	"vmaddw.xyzw $vf9xyzw,$vf7xyzw,$vf8w\n\t"
 
 /**
+ * Transforms one vector on VU0.
+ * @behavior Loads the rows of matrix into vf4 to vf7 and the vector into vf8, and leaves the result in vf9.
+ * @param matrix transform; MUST be 16-byte aligned
+ * @param in vector to transform; MUST be 16-byte aligned
+ */
+static __inline__ void transformVector(Matrix matrix, const Vector in)
+{
+	EE_VU_LOAD(4, 0, matrix);
+	EE_VU_LOAD(5, 16, matrix);
+	EE_VU_LOAD(6, 32, matrix);
+	EE_VU_LOAD(7, 48, matrix);
+	EE_VU_LOAD(8, 0, in);
+	EE_VU_MULA_XYZW_X(4, 8);
+	EE_VU_MADDA_XYZW_Y(5, 8);
+	EE_VU_MADDA_XYZW_Z(6, 8);
+	EE_VU_MADD_XYZW_W(9, 7, 8);
+}
+
+/**
  * Transforms a homogeneous vector by a matrix whose rows are its basis vectors.
  * @behavior Computes matrix[0]*x + matrix[1]*y + matrix[2]*z + matrix[3]*w. Runs on VU0 in
  * macro mode and overwrites VU0 registers.
@@ -48,8 +78,8 @@ Vector S5432 = { 2.60188699e-06f, -0.000198074136f, 0.0083330255f, -0.166666567f
  */
 void sceVu0ApplyMatrix(Vector out, Matrix matrix, const Vector in)
 {
-	__asm__ volatile(LOAD_MATRIX("%1") TRANSFORM("%2") STORE("$vf9")
-		: : "r"(out), "r"(matrix), "r"(in) : "memory");
+	transformVector(matrix, in);
+	EE_VU_STORE(9, 0, out);
 }
 
 /* Advance both vectors after transforming a row. */
@@ -83,11 +113,12 @@ void sceVu0MulMatrix(Matrix out, Matrix a, Matrix b)
  */
 void sceVu0OuterProduct(Vector out, const Vector a, const Vector b)
 {
-	__asm__ volatile(LOAD_LEFT LOAD_RIGHT
-		"vopmula.xyz $ACCxyz,$vf4xyz,$vf5xyz\n\t"
-		"vopmsub.xyz $vf6xyz,$vf5xyz,$vf4xyz\n\t"
-		"vsub.w $vf6w,$vf6w,$vf6w\n\t" STORE("$vf6")
-		: : "r"(out), "r"(a), "r"(b) : "memory");
+	EE_VU_LOAD(4, 0, a);
+	EE_VU_LOAD(5, 0, b);
+	EE_VU_OUTER_MULA(4, 5);
+	EE_VU_OUTER_MSUB(6, 5, 4);
+	EE_VU_SUB_W(6, 6, 6);
+	EE_VU_STORE(6, 0, out);
 }
 
 #define SUM_XYZ "vaddy.x $vf5x,$vf5x,$vf5y\n\tvaddz.x $vf5x,$vf5x,$vf5z\n\t"
@@ -120,12 +151,18 @@ float sceVu0InnerProduct(const Vector a, const Vector b)
  */
 void sceVu0Normalize(Vector out, const Vector in)
 {
-	__asm__ volatile(LOAD_LEFT
-		"vmul.xyz $vf5xyz,$vf4xyz,$vf4xyz\n\t" SUM_XYZ
-		"vsqrt $Q,$vf5x\n\tvwaitq\n\tvaddq.x $vf5x,$vf0x,$Q\n\t"
-		"vdiv $Q,$vf0w,$vf5x\n\tvsub.xyzw $vf6xyzw,$vf0xyzw,$vf0xyzw\n\t"
-		"vwaitq\n\tvmulq.xyz $vf6xyz,$vf4xyz,$Q\n\t" STORE("$vf6")
-		: : "r"(out), "r"(in) : "memory");
+	EE_VU_LOAD(4, 0, in);
+	EE_VU_MUL_XYZ(5, 4, 4);
+	EE_VU_ADD_X_Y(5, 5, 5);
+	EE_VU_ADD_X_Z(5, 5, 5);
+	EE_VU_SQRT_X(5);
+	EE_VU_WAIT_Q();
+	EE_VU_ADD_X_Q(5, 0);
+	EE_VU_DIV_W_X(0, 5);
+	EE_VU_SUB_XYZW(6, 0, 0);
+	EE_VU_WAIT_Q();
+	EE_VU_MUL_XYZ_Q(6, 4);
+	EE_VU_STORE(6, 0, out);
 }
 
 #define TRANSPOSE_AXES \
@@ -234,7 +271,7 @@ void sceVu0InterVector(Vector out, const Vector a, const Vector b, float weight)
  */
 void sceVu0AddVector(Vector out, const Vector a, const Vector b)
 {
-	BINARY("vadd", out, a, b);
+	BINARY(EE_VU_ADD_XYZW, out, a, b);
 }
 
 /**
@@ -247,7 +284,7 @@ void sceVu0AddVector(Vector out, const Vector a, const Vector b)
  */
 void sceVu0SubVector(Vector out, const Vector a, const Vector b)
 {
-	BINARY("vsub", out, a, b);
+	BINARY(EE_VU_SUB_XYZW, out, a, b);
 }
 
 /**
@@ -260,7 +297,7 @@ void sceVu0SubVector(Vector out, const Vector a, const Vector b)
  */
 void sceVu0MulVector(Vector out, const Vector a, const Vector b)
 {
-	BINARY("vmul", out, a, b);
+	BINARY(EE_VU_MUL_XYZW, out, a, b);
 }
 
 /**
@@ -334,7 +371,7 @@ void sceVu0CopyMatrix(Matrix out, Matrix in)
  */
 void sceVu0FTOI4Vector(IntVector out, const Vector in)
 {
-	CONVERT("vftoi4", out, in);
+	CONVERT(EE_VU_TO_FIXED4, out, in);
 }
 
 /**
@@ -345,7 +382,7 @@ void sceVu0FTOI4Vector(IntVector out, const Vector in)
  */
 void sceVu0FTOI0Vector(IntVector out, const Vector in)
 {
-	CONVERT("vftoi0", out, in);
+	CONVERT(EE_VU_TO_FIXED0, out, in);
 }
 
 /**
@@ -357,7 +394,7 @@ void sceVu0FTOI0Vector(IntVector out, const Vector in)
  */
 void sceVu0ITOF4Vector(Vector out, const IntVector in)
 {
-	CONVERT("vitof4", out, in);
+	CONVERT(EE_VU_FROM_FIXED4, out, in);
 }
 
 /**
@@ -368,7 +405,7 @@ void sceVu0ITOF4Vector(Vector out, const IntVector in)
  */
 void sceVu0ITOF0Vector(Vector out, const IntVector in)
 {
-	CONVERT("vitof0", out, in);
+	CONVERT(EE_VU_FROM_FIXED0, out, in);
 }
 
 /**
@@ -379,15 +416,15 @@ void sceVu0ITOF0Vector(Vector out, const IntVector in)
 void sceVu0UnitMatrix(Matrix out)
 {
 	/* Rotate the homogeneous unit vector into each axis. */
-	__asm__ volatile(
-		"vsub.xyzw $vf4xyzw,$vf0xyzw,$vf0xyzw\n\t"
-		"vadd.w $vf4w,$vf4w,$vf0w\n\t"
-		"vmr32.xyzw $vf5xyzw,$vf4xyzw\n\t"
-		"vmr32.xyzw $vf6xyzw,$vf5xyzw\n\t"
-		"vmr32.xyzw $vf7xyzw,$vf6xyzw\n\t"
-		"sqc2 $vf4,48(%0)\n\tsqc2 $vf5,32(%0)\n\t"
-		"sqc2 $vf6,16(%0)\n\t" STORE("$vf7")
-		: : "r"(out) : "memory");
+	EE_VU_SUB_XYZW(4, 0, 0);
+	EE_VU_ADD_W(4, 4, 0);
+	EE_VU_ROTATE(5, 4);
+	EE_VU_ROTATE(6, 5);
+	EE_VU_ROTATE(7, 6);
+	EE_VU_STORE(4, 48, out);
+	EE_VU_STORE(5, 32, out);
+	EE_VU_STORE(6, 16, out);
+	EE_VU_STORE(7, 0, out);
 }
 
 /**
@@ -737,9 +774,14 @@ void sceVu0RotTransPersN(IntVector *out, Matrix matrix, Vector *in, int count, i
  */
 void sceVu0RotTransPers(IntVector out, Matrix matrix, const Vector in, int mode)
 {
-	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%1") TRANSFORM("%2")
-		PROJECT("%3") STORE("$vf10")
-		: : "r"(out), "r"(matrix), "r"(in), "r"(mode) : "memory");
+	transformVector(matrix, in);
+	EE_VU_DIV_W_W(0, 9);
+	EE_VU_WAIT_Q();
+	EE_VU_MUL_XYZ_Q(9, 9);
+	EE_VU_TO_FIXED4(10, 9);
+	if (mode)
+		EE_VU_TO_FIXED0_ZW(10, 9);
+	EE_VU_STORE(10, 0, out);
 }
 
 /**
