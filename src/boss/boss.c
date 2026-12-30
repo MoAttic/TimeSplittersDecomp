@@ -417,8 +417,6 @@ void bossTurtleGs(void) {
 
 
 
-/* The final VU program ends just beyond the last label in its unit. */
-__asm__(".set ucode_loadend, _$NEWLDIR3 + 104");
 void profileTick(void);
 void debugmenuTick(void);
 void windowSet(int, int, int, int);
@@ -454,6 +452,20 @@ void dlFinish(void);
 #endif
 
 /**
+ * Appends a DMA reference tag to the display list.
+ *
+ * @behavior Writes a ref tag at gfxtag and advances the cursor.
+ * @param next Packet data. MUST stay valid until the DMA has read it.
+ * @param count Length in quadwords.
+ */
+static __inline__ void bossRef(void *next, int count) {
+    gfxtag->id = 48;
+    gfxtag->next = next;
+    gfxtag->qwc = count;
+    gfxtag++;
+}
+
+/**
  * Runs one frame of CPU work: ticks the game and builds the display list the GS thread will send.
  *
  * @behavior Ticks profiling, debug menu, links, rumble, memory and game state, then each local player,
@@ -462,12 +474,14 @@ void dlFinish(void);
  * border, blanks the fourth quadrant for three players, then adds the overlays and the end tag.
  * @note Changes currentplayer and the GS and VU setup of each view. us-1.1 also calls logevent and
  * selects a different blend mode for the borders.
+ * @note Quirk: paused is never set. The program shows that lvTickAfter ends a condition the compiler resolved. The
+ * name and the start of that condition are a guess.
  * @hazard The display list is written with no bounds check against its buffer.
  */
 void bossMainLoop(void) {
     int i, port;
-    int qwc;
-    BossWord *p;
+    int paused = 0;
+    BossWord *p, *m;
     currentplayer = players;
     profileTick();
     debugmenuTick();
@@ -476,75 +490,34 @@ void bossMainLoop(void) {
     for (port = 0; port < 4; port++)
         joySetShock(port, 0, 0);
     memdbTick();
-    gameTick();
-    lvTickBefore();
-    for (i = 0; i < lvnumplayers; i++) {
-        currentplayer = &players[i];
-        if (currentplayer->prop) {
-            if (camGetMode() != 2 && lvlevelnum != 6)
-                currentplayer->prop->flags10 &= ~(0x1000000 << i);
-            else
-                currentplayer->prop->flags10 |= 0x1000000 << i;
+    if (!paused) {
+        gameTick();
+        lvTickBefore();
+        for (i = 0; i < lvnumplayers; i++) {
+            currentplayer = &players[i];
+            if (currentplayer->prop) {
+                if (camGetMode() != 2 && lvlevelnum != 6)
+                    currentplayer->prop->flags10 &= ~(0x1000000 << i);
+                else
+                    currentplayer->prop->flags10 |= 0x1000000 << i;
+            }
+            lvTickPlayer();
         }
-        lvTickPlayer();
+        lvTickAfter();
     }
-    lvTickAfter();
-    /* Keep the DMA tag writes in the order used by each display list. */
+    gfxtag = (BossTag *)dmalists[curcpudmabuf];
 #ifdef VERSION_US_1_1
-    {
-        int off = curcpudmabuf;
-        register BossWord *lists __asm__("$2") = dmalists;
-        int ev = curcpudmabuf;
-        off <<= 2;
-        __asm__("" : : "r"(off), "r"(ev), "r"(lists));
-        qwc = 5;
-        __asm__("" : "+r"(off), "+r"(ev) : "r"(qwc));
-        off += (int)lists;
-        ev += 120;
-        __asm__("" : : "r"(off), "r"(ev));
-        gfxtag = (BossTag *)*(BossWord *)off;
-        logevent(ev);
-    }
-    gfxtag->id = 48;
-    {
-        int len = (ucode_loadend - ucode_loadstart) >> 4;
-        gfxtag->next = (BossWord)ucode_loadstart;
-        gfxtag->qwc = len;
-    }
-    gfxtag++;
-    p = memdbAlloc(48);
-#else
-    {
-        register int bytes __asm__("$4");
-        register BossTag *dma __asm__("$6");
-        char *start;
-        int len;
-        dma = (BossTag *)dmalists[curcpudmabuf];
-        start = ucode_loadstart;
-        len = (ucode_loadend - start) >> 4;
-        bytes = 48;
-        gfxtag = dma;
-        dma->id = 48;
-        __asm__("" : : "r"(bytes), "r"(len), "r"(start) : "memory");
-        qwc = 5;
-        __asm__("" : : "r"(qwc) : "memory");
-        gfxtag->next = (BossWord)start;
-        gfxtag->qwc = len;
-        gfxtag++;
-        p = memdbAlloc(bytes);
-    }
+    logevent(curcpudmabuf + 120);
 #endif
-    gfxtag->id = 48;
-    *p = 0x01000404;
-    gfxtag->next = (BossWord)p;
-    p++;
+    bossRef(ucode_loadstart, (UCODE_LOAD_END - ucode_loadstart) >> 4);
+    p = memdbAlloc(48);
+    bossRef(p, 3);
+    *p++ = 0x01000404;
     *p++ = 0x6c028000;
     *p++ = 0x8001;
     *p++ = 0x10000000;
     *p++ = 14;
-    gfxtag->qwc = 3;
     *p++ = 0;
-    gfxtag++;
     *p++ = 1;
     *p++ = 0;
     *p++ = 70;
@@ -557,42 +530,13 @@ void bossMainLoop(void) {
     dlSetZB(3);
     for (i = ilinkGetStartLocalPlayerNum(); i < ilinkGetStartLocalPlayerNum() + ilinkGetNumLocalPlayers();
          i++) {
-        register BossWord cmd __asm__("$3");
-        register BossWord id __asm__("$4");
-        BossWord *m;
-        BossWord end;
-        register BossWord flush __asm__("$7");
-        register BossTag *tag __asm__("$5");
-        BossWord first;
-        PlayerRecord *cp;
-        BossTag *next;
         currentplayer = &players[i];
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
-        /* Keep the VIF command and matrix stores interleaved on the EE. */
         p = memdbAlloc(80);
-        tag = gfxtag;
-        id = 48;
-        __asm__("" : "+r"(p) : "r"(tag), "r"(id));
-        cmd = 0x6c040000;
-        tag->id = id;
-        cmd |= 0x8000;
-        *p = cmd;
-        __asm__("" : : "m"(*p));
-        end = 0x14000000;
-        cp = currentplayer;
-        end |= 0x79d;
-        __asm__("" : : "r"(cp), "r"(end));
-        tag = gfxtag;
-        flush = 0x11000000;
-        m = (BossWord *)cp->projectionMatrix;
-        tag->next = (BossWord)p;
-        next = tag + 1;
-        first = *m;
-        __asm__("" : : "r"(next), "r"(first));
-        p++;
-        gfxtag = next;
-        tag->qwc = qwc;
-        *p++ = first;
+        bossRef(p, 5);
+        *p++ = 0x6c048000;
+        m = (BossWord *)currentplayer->projectionMatrix;
+        *p++ = m[0];
         *p++ = m[1];
         *p++ = m[2];
         *p++ = m[3];
@@ -604,18 +548,12 @@ void bossMainLoop(void) {
         *p++ = m[9];
         *p++ = m[10];
         *p++ = m[11];
-        {
-            BossWord word;
-            *p = m[12];
-            word = m[13];
-            __asm__("" : : "r"(word));
-            p++;
-            *p++ = word;
-        }
+        *p++ = m[12];
+        *p++ = m[13];
         *p++ = m[14];
         *p++ = m[15];
-        *p++ = end;
-        *p++ = flush;
+        *p++ = 0x1400079d;
+        *p++ = 0x11000000;
         *p = 0;
         lvGfx();
         if (turtlecpu)

@@ -105,7 +105,10 @@ extern int turtlecpu;
 extern int turtlegs;
 extern int gamestate;
 extern char ucode_loadstart[];
-extern char ucode_loadend[];
+/** Last label of the last VU program that ucode_loadstart begins. */
+extern char _$NEWLDIR3[];
+/** End of the microcode upload, 104 bytes past its last label. */
+#define UCODE_LOAD_END (_$NEWLDIR3 + 104)
 extern volatile BossDbInfo dbinfo[2];
 extern BossParms bossgameparms;
 

@@ -31,7 +31,7 @@ typedef struct {
  * A source chain DMA tag of the display list; bossMainLoop writes id 48 to send data at next and 112 to close the list
  * that the GS thread sends on VIF1.
  */
-typedef DmaTag BossTag;
+typedef DmaTagPtr BossTag;
 
 /**
  * Hand-over state of one of the two display list buffers between the CPU and GS threads.
