@@ -1006,8 +1006,9 @@ void obReset(void)
  * @param other List searched for partners. The caller passes `src`.
  * @param points Vertex array that the polygon indices refer to.
  * @return Nonzero when at least one pair was merged, so another pass MAY merge more.
- * @note Fakematch: p and q start as null and nobody reads that value. Without it the compiler knows that the corner
- *     points come from points, and reads each of them once instead of twice.
+ * @note The match needs k to hold the neighbour of the shared edge, each pick written as prev == end ? next : prev,
+ *     b taken after its count is checked, and p and q started at null. Without the null the compiler knows that they
+ *     come from points, and reads each corner once instead of twice.
  */
 int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBounds *other,
                  float (*points)[3])
