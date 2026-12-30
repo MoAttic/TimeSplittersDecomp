@@ -94,7 +94,20 @@ Parameters:
 void calMatrices(AnimUpdateOb *ob);
 ```
 
-No docblock yet.
+Original bug: A non-looping blend target that runs past its end is set to the end time of slot a's animation, not its own.
+Original bug: When a looping blend target wraps, its previous root position is moved by the first key minus the first key, so it does not move; slot a uses first minus last.
+
+Poses the part matrices of an animated character or prop for one frame.
+
+Behavior:
+
+- Copies the prop's yawMax to its yaw, then advances slot a and, while a blend is pending, slot b. Once the blend time is up it copies b over a, clears blend, weight, fraction and b.anim and sets blendDone. Slerps the keyframe rotations into ob's part matrices, applies the turn-on-the-spot heading, the hit reaction and the part tree, then the fillets, aim pitch, size cheats and root movement. animUpdate is its caller in this unit.
+
+Parameters:
+
+- `ob`: Model instance with its matrix array and owning prop.
+
+Note: Only parts of characters below lvnumplayers, of corpses and of props with a bit of 0xf000000 are all posed. Other props get their first track alone.
 
 ### calPropMatrices
 

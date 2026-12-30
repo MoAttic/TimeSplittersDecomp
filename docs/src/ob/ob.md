@@ -795,6 +795,10 @@ static __inline__ void obPushCall(void *data);
 
 Append one DMA tag that calls a finished list.
 
+Parameters:
+
+- `data`: First tag of the list.
+
 ### partGfx
 
 ```c

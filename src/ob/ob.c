@@ -2592,7 +2592,6 @@ typedef struct {
 #define PART_MASK(p) (((unsigned short *)&(p)->visibilityMask)[0])
 #define PART_TRIS(p) (((unsigned short *)&(p)->visibilityMask)[1])
 
-extern int window[], ucodetris, bgtris, bgcurtris;
 char *memdbAlloc(int n);
 void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, float ry, float rz);
 void matrixroll(float m[4][4], float *axis, float angle);
@@ -2611,7 +2610,11 @@ int zbtestGetVisibleBias(int id, int second, int c);
 void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2);
 void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col);
 
-/** Append one DMA tag that calls a finished list. */
+/**
+ * Append one DMA tag that calls a finished list.
+ *
+ * @param data First tag of the list.
+ */
 static __inline__ void obPushCall(void *data)
 {
     gfxtag->id = 0x50;

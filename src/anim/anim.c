@@ -50,22 +50,6 @@ void *animMTXarray __attribute__((nocommon, section(".sbss")));
 /** Modelview matrix stack. */
 float animMTX[50][16] __attribute__((nocommon, section(".bss")));
 
-/**
- * Poses the part matrices of an animated character or prop for one frame.
- *
- * @behavior Copies the prop's yawMax to its yaw, then advances slot a and, while a blend is
- * pending, slot b. Once the blend time is up it copies b over a, clears blend, weight, fraction and
- * b.anim and sets blendDone. Slerps the keyframe rotations into ob's part matrices, applies the
- * turn-on-the-spot heading, the hit reaction and the part tree, then the fillets, aim pitch, size
- * cheats and root movement. animUpdate is its caller in this unit.
- * @param ob Model instance with its matrix array and owning prop.
- * @bug A non-looping blend target that runs past its end is set to the end time of slot a's
- * animation, not its own.
- * @bug When a looping blend target wraps, its previous root position is moved by the first key minus
- * the first key, so it does not move; slot a uses first minus last.
- * @note Only parts of characters below lvnumplayers, of corpses and of props with a bit of 0xf000000 are all posed. Other
- * props get their first track alone.
- */
 void calMatrices(AnimUpdateOb *ob);
 
 /**
@@ -169,13 +153,29 @@ void matrixScaleSet(float m[4][4], float sx, float sy, float sz);
 void sceVu0MulMatrix(float *dst, float *m1, float *m2);
 void sceVu0CopyMatrix(float *dst, float *src);
 
+/**
+ * Poses the part matrices of an animated character or prop for one frame.
+ *
+ * @behavior Copies the prop's yawMax to its yaw, then advances slot a and, while a blend is
+ * pending, slot b. Once the blend time is up it copies b over a, clears blend, weight, fraction and
+ * b.anim and sets blendDone. Slerps the keyframe rotations into ob's part matrices, applies the
+ * turn-on-the-spot heading, the hit reaction and the part tree, then the fillets, aim pitch, size
+ * cheats and root movement. animUpdate is its caller in this unit.
+ * @param ob Model instance with its matrix array and owning prop.
+ * @bug A non-looping blend target that runs past its end is set to the end time of slot a's
+ * animation, not its own.
+ * @bug When a looping blend target wraps, its previous root position is moved by the first key minus
+ * the first key, so it does not move; slot a uses first minus last.
+ * @note Only parts of characters below lvnumplayers, of corpses and of props with a bit of 0xf000000 are all posed. Other
+ * props get their first track alone.
+ */
 void calMatrices(AnimUpdateOb *ob) {
     static float heightoffset_rf = -0.708821f;
     float q[4], q0[4], q1[4], q2[4], q3[4], qa[4], qb[4];
     float a[7], b[7], c[7], d[7], last[7], first[7];
     float rot[4][4], out[4][4], size[4][4];
     float pos[3];
-    int k0, k1, k2, k3;
+    int keyLo, keyHi, nextLo, nextHi;
     AnimSlot *s, *s2;
     AnimKeyEntry *anim, *anim2;
     EnemyChr *chr;
@@ -243,7 +243,7 @@ void calMatrices(AnimUpdateOb *ob) {
             s->prev[2] = first[2] + s->prev[2] - last[2];
         }
     }
-    getKeyFrames((int)ob, (AnimKeyRef *)s, end, &k0, &k1);
+    getKeyFrames((int)ob, (AnimKeyRef *)s, end, &keyLo, &keyHi);
     if (ob->blend > 0.0f) {
         anim2 = (AnimKeyEntry *)pAnimations[s2->anim];
         end2 = anim2->endFrame;
@@ -271,7 +271,7 @@ void calMatrices(AnimUpdateOb *ob) {
                 s2->prev[2] = first[2] + s2->prev[2] - first[2];
             }
         }
-        getKeyFrames((int)ob, (AnimKeyRef *)s2, end2, &k2, &k3);
+        getKeyFrames((int)ob, (AnimKeyRef *)s2, end2, &nextLo, &nextHi);
     }
     if (ob->prop->type == 4096) {
         n = anim->tracks.count;
@@ -281,17 +281,17 @@ void calMatrices(AnimUpdateOb *ob) {
         n = 1;
     }
     if (ob->blend == 0.0f) {
-        if (k0 != k1) {
-            start = anim->keys[k0] / 60.0f;
-            stop = anim->keys[k1] / 60.0f;
+        if (keyLo != keyHi) {
+            start = anim->keys[keyLo] / 60.0f;
+            stop = anim->keys[keyHi] / 60.0f;
             t = (s->frame - start) / (stop - start);
         } else {
             t = 0.0f;
         }
         for (i = 0; i < n; i++) {
             int part = ob->bones->matrixToPart[i];
-            extractAnimData(ob, (AnimEntry *)anim, i, k0, a, scale);
-            extractAnimData(ob, (AnimEntry *)anim, i, k1, b, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, keyLo, a, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, keyHi, b, scale);
             q0[0] = a[3];
             q0[1] = a[4];
             q0[2] = a[5];
@@ -323,18 +323,18 @@ void calMatrices(AnimUpdateOb *ob) {
         }
     } else {
         mix = 0.0f;
-        if (k0 != k1) {
-            start = anim->keys[k0] / 60.0f;
-            stop = anim->keys[k1] / 60.0f;
+        if (keyLo != keyHi) {
+            start = anim->keys[keyLo] / 60.0f;
+            stop = anim->keys[keyHi] / 60.0f;
             t = (s->frame - start) / (stop - start);
         } else {
             t = mix;
         }
         /* The second reset is needed for the retail bytes: mix is zero here already. */
         mix = 0.0f;
-        if (k2 != k3) {
-            start = anim2->keys[k2] / 60.0f;
-            stop = anim2->keys[k3] / 60.0f;
+        if (nextLo != nextHi) {
+            start = anim2->keys[nextLo] / 60.0f;
+            stop = anim2->keys[nextHi] / 60.0f;
             t2 = (s2->frame - start) / (stop - start);
         } else {
             t2 = mix;
@@ -342,10 +342,10 @@ void calMatrices(AnimUpdateOb *ob) {
         for (i = 0; i < n; i++) {
             int part = ob->bones->matrixToPart[i];
             float x, y, z, x2, y2, z2;
-            extractAnimData(ob, (AnimEntry *)anim, i, k0, a, scale);
-            extractAnimData(ob, (AnimEntry *)anim, i, k1, b, scale);
-            extractAnimData(ob, (AnimEntry *)anim2, i, k2, c, scale);
-            extractAnimData(ob, (AnimEntry *)anim2, i, k3, d, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, keyLo, a, scale);
+            extractAnimData(ob, (AnimEntry *)anim, i, keyHi, b, scale);
+            extractAnimData(ob, (AnimEntry *)anim2, i, nextLo, c, scale);
+            extractAnimData(ob, (AnimEntry *)anim2, i, nextHi, d, scale);
             q0[0] = a[3];
             q0[1] = a[4];
             q0[2] = a[5];
