@@ -7250,6 +7250,8 @@ void hudMessage(int, char *);
 #define PHASES ((StandPhase *)phase)
 #define ATTACK (PHASES[curphase].attacks[curattack])
 #define SNIPERS ((StandSnipers *)snipergrp)
+/* The target field holds the address of a prop. A wave stores it as a pointer. */
+#define STAND_TARGET(i) (*(Enemy **)&chrinfo[i].target)
 
 /**
  * Run the waves of the last stand mode.
@@ -7260,7 +7262,7 @@ void hudMessage(int, char *);
 void enemyAIFutureLastStandHandler(void) {
     int bonus = 0, alive, i;
     int *combo;
-    int idx;
+    int idx, item;
     char *message;
     float dt;
     if (curgameparms[18] != 6) return;
@@ -7293,50 +7295,25 @@ void enemyAIFutureLastStandHandler(void) {
                         if (players[i].moveState != 4) hudMessage(i, message);
                 }
                 if (npc) {
-                    int pnum;
-                    register int anum __asm__("$9");
-                    register StandPhase *phases __asm__("$10");
-                    int type, head;
-                    register int item __asm__("$17") = npc->item == -1 ? -1 : combo[npc->item];
+                    int type, head, wave;
+                    item = npc->item == -1 ? -1 : combo[npc->item];
                     lvGetChrTypeNumFromSetup(npc->type, &type, &head);
                     idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
-                    pnum = curphase;
+                    wave = curphase;
                     if (numBases > 0) {
-                        int phaseOffset = sizeof(StandPhase);
-                        register int attackOffset __asm__("$6");
-                        anum = curattack;
-                        __asm__("" : : "r"(phaseOffset), "r"(anum));
-                        phaseOffset = pnum * phaseOffset;
-                        attackOffset = anum * (int)sizeof(StandAttack);
-                        phases = PHASES;
-                        chrinfo[idx].target =
-                            (int)bases[((StandPhase *)((char *)(phaseOffset + (int)phases) + attackOffset))->attacks[0].base].prop;
+                        STAND_TARGET(idx) = (Enemy *)bases[PHASES[wave].attacks[curattack].base].prop;
                     } else {
-                        chrinfo[idx].target = (int)players[newrnd() % lvnumplayers].prop;
-                        if (lvnumplayers > 1) {
-                            int target = checkCoopTarget((Enemy *)chrinfo[idx].prop);
-                            phases = PHASES;
-                            pnum = curphase;
-                            chrinfo[idx].target = target;
-                        } else {
-                            phases = PHASES;
-                            pnum = curphase;
-                        }
-                        anum = curattack;
+                        STAND_TARGET(idx) = (Enemy *)players[newrnd() % lvnumplayers].prop;
+                        if (lvnumplayers > 1) STAND_TARGET(idx) = (Enemy *)checkCoopTarget((Enemy *)chrinfo[idx].prop);
                     }
                     ++alive;
-                    if (++attackchrnum < phases[pnum].attacks[anum].count)
-                        attackchrdelay = phases[pnum].attacks[anum].spacing;
+                    if (++attackchrnum < ATTACK.count) attackchrdelay = ATTACK.spacing;
                     else {
-                        attackchrdelay = phases[pnum].attacks[anum].delay;
+                        attackchrdelay = ATTACK.delay;
                         attackchrnum = 0;
-                        curattack = ++anum;
-                        {
-                            register int more __asm__("$3") = anum < phases[pnum].count;
-                            if (!more) {
-                                curattack = 0;
-                                if (++attackloopnum >= phases[pnum].loops) attackloopnum = -1;
-                            }
+                        if (++curattack >= PHASES[curphase].count) {
+                            curattack = 0;
+                            if (++attackloopnum >= PHASES[curphase].loops) attackloopnum = -1;
                         }
                     }
                 }
@@ -7366,27 +7343,11 @@ void enemyAIFutureLastStandHandler(void) {
                     }
                 }
                 attackloopnum = 0;
-                {
-                    register int pn __asm__("$8");
-                    int old;
-                    register int total __asm__("$2");
-                    ++curphasehud;
-                    pn = curphase;
-                    old = pn;
-                    total = numphases;
-                    curphase = ++pn;
-                    if (pn >= total) {
-                        pn = old;
-                        curphase = pn;
-                    }
-                    phasetimer = 0;
-                    {
-                        register int off __asm__("$2") = pn * sizeof(StandPhase);
-                        off += phase;
-                        phasedelay = *(float *)off;
-                    }
-                    attackchrdelay = 0;
-                }
+                curphasehud++;
+                if (++curphase >= numphases) curphase--;
+                phasetimer = 0;
+                phasedelay = PHASES[curphase].delay;
+                attackchrdelay = 0;
             }
         }
     }
@@ -7394,10 +7355,10 @@ void enemyAIFutureLastStandHandler(void) {
         sniperinterval -= dt;
         if (sniperinterval < 0) sniperinterval = 0;
         if (sniperinterval == 0) {
-            register StandNPC *npc __asm__("$16");
+            StandNPC *npc;
             if (alive < maxchrs && (npc = lvGetRandomLastStandNPC(SNIPERS->group))) {
                 int type, head;
-                register int item __asm__("$17") = combo[npc->item];
+                item = combo[npc->item];
                 lvGetChrTypeNumFromSetup(npc->type, &type, &head);
                 idx = enemyCreateNPC(npc->padnum, type, head, item, npc->flags | 0x40000, -1, -1);
                 snipertarget = newrnd() % numBases;
@@ -7424,6 +7385,7 @@ void enemyAIFutureLastStandHandler(void) {
 #undef PHASES
 #undef ATTACK
 #undef SNIPERS
+#undef STAND_TARGET
 
 /**
  * Run the AI work done after the characters tick.
