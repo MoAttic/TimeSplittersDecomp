@@ -1,10 +1,12 @@
 """Compile one C unit: the EE compiler writes assembly, the .extern size lines move to the top, the GNU assembler makes the object.
 move is written as daddu, as the Sony assembler does.
 
-    python3 -I tools/cc.py OUT.o SRC.c {lit4,immediate} CC words -- AS words
+    python3 -I tools/cc.py OUT.o SRC.c {lit4,immediate,ee-as} CC words -- AS words
 
 The compiler lists each extern size after its first use. The GNU assembler needs it before, to address a small
 variable from the global pointer.
+
+With ee-as the assembler is the one of the compiler release. It takes the text of the compiler as it stands.
 """
 import os
 import re
@@ -1097,6 +1099,33 @@ def pads_labels(src, compiler):
     return ("/lib/" in src or src.startswith("lib/")) and "990721" not in compiler
 
 
+def gnu_text(lines, src, compiler, mode, includes):
+    """The text of the compiler, changed so that the GNU assembler gives what the Sony assembler makes of it."""
+    ext = [l for l in lines if l.lstrip().startswith(".extern")]
+    body = [l for l in lines if not l.lstrip().startswith(".extern")]
+    # When assembling with -Iasm/<version>, rewrite .include "asm/..." to .include "..." so per-version asm resolves.
+    if includes:
+        body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
+    # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
+    body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
+    if "/lib/sce/" in src:
+        body = sdk_short_loops(body)
+    body = float_loads(body, mode)
+    body = compare_nops(body)
+    if pads_labels(src, compiler):
+        body = label_nops(body)
+    body = lis_slots(div_nops(hazards(body)))
+    body = kept_slots(body)
+    body = ee_la(ext + body)[len(ext):]
+    body = pool_loads(body, pool_labels(body, includes))
+    body = r5900_hilo_div(body)
+    body = r5900_sqrt(body)
+    body = r5900_mfc1_mult(body)
+    body = r5900_short_loops(body)
+    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
+    return "\n".join(ext + body)
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -1105,30 +1134,9 @@ def main():
     s = out + ".s"
     subprocess.run(cc + ["-S", src, "-o", s], check=True)
     lines = open(s).read().split("\n")
-    ext = [l for l in lines if l.lstrip().startswith(".extern")]
-    body = [l for l in lines if not l.lstrip().startswith(".extern")]
-    # When assembling with -Iasm/<version>, rewrite .include "asm/..." to .include "..." so per-version asm resolves.
-    if any(a.startswith("-I") for a in asm):
-        body = [re.sub(r'(\.include\s+\\?")asm/', r"\1", l) for l in body]
-    # The Sony assembler makes move as daddu rd,rs,zero. The GNU assembler makes or.
-    body = [re.sub(r"^(\s*)move\t(\$\w+),(\$\w+)", r"\1daddu\t\2,\3,$0", l) for l in body]
-    if "/lib/sce/" in src:
-        body = sdk_short_loops(body)
-    body = float_loads(body, rest[0])
-    body = compare_nops(body)
-    if pads_labels(src, cc[0]):
-        body = label_nops(body)
-    body = lis_slots(div_nops(hazards(body)))
-    body = kept_slots(body)
-    body = ee_la(ext + body)[len(ext):]
-    body = pool_loads(body, pool_labels(body, [a[2:] for a in asm if a.startswith("-I")]))
-    body = r5900_hilo_div(body)
-    body = r5900_sqrt(body)
-    body = r5900_mfc1_mult(body)
-    body = r5900_short_loops(body)
-    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", l)) for l in body]
+    text = "\n".join(lines) if rest[0] == "ee-as" else gnu_text(lines, src, cc[0], rest[0], [a[2:] for a in asm if a.startswith("-I")])
     # @PersistentWrite: the assembled source is read by the assembler and kept for the build to rebuild from
-    open(s, "w").write("\n".join(ext + body))
+    open(s, "w").write(text)
     subprocess.run(asm + [s, "-o", out], check=True)
     # The assembler is run for mips4, which leaves out the nop after mtc1 that the Sony assembler also leaves out.
     # The object then carries the flags of the other objects, so the linker accepts it.

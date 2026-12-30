@@ -113,11 +113,21 @@ endif
 SDK_OBJS := $(filter $(foreach u,$(SDK_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
 $(SDK_OBJS): private CC := $(SDK_CC)
 
+# The units that cakeunbake.toml gives to the assembler of the compiler release.
+EE_AS := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["assembler"]["as"]))')
+EE_AS_UNITS := $(shell $(PYTHON) -c 'import sys,tomllib;sys.path.insert(0,"tools");import project;print(" ".join(project.assembler_units(project.load("."))))')
+ifneq ($(.SHELLSTATUS),0)
+$(error Cannot read the units of the assembler of the compiler release)
+endif
+EE_AS_OBJS := $(filter $(foreach u,$(EE_AS_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
+$(EE_AS_OBJS): private AS := $(EE_AS)
+$(EE_AS_OBJS): private CASFLAGS := -G8
+
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)
 	$$(Q)mkdir -p $$(dir $$@)
-	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(LIT4_OBJS)),lit4,immediate) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
+	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(EE_AS_OBJS)),ee-as,$(if $(filter $(1),$(LIT4_OBJS)),lit4,immediate)) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
 endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
 $(B)/obj/anim/anim.c.0.o $(B)/obj/enemy/enemy.c.0.o: include/anim.h

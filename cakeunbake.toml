@@ -42,6 +42,15 @@ units = [
     "lib/sce/tty.c",
 ]
 
+# The assembler of the compiler release above, from the same archive. tools/cc.py gives it the text of the compiler as
+# it stands. A unit stands here when the release gives its bytes in every version. Every other unit goes through the
+# GNU assembler and the passes of tools/cc.py.
+[toolchain.assembler]
+as = ["toolchain/ee-gcc/ee/bin/as"]
+units = [
+    "lib/newlib/libc/stdlib/strtod.c",
+]
+
 # The coding scheme cakeunbake proposal reads from the dig of every version.
 [scheme]
 functions = "camelCase"

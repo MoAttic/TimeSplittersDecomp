@@ -35,6 +35,18 @@ def sdk_units(project):
     return units
 
 
+def assembler_units(project):
+    """The units the assembler of the compiler release builds. The earlier SDK compiler has an assembler of its own, so
+    none of its units may stand in the list."""
+    units = project["toolchain"]["assembler"]["units"]
+    for unit in units:
+        if unit in project["toolchain"]["sdk"]["units"]:
+            raise SystemExit("%s: toolchain.assembler.units may not name %s" % (FILE_NAME, unit))
+    if len(set(units)) != len(units):
+        raise SystemExit("%s: toolchain.assembler.units names a unit twice" % FILE_NAME)
+    return units
+
+
 def dump(root, project, version):
     return os.path.join(root, versions(project)[version]["dump"])
 

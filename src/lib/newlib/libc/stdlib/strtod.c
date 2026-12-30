@@ -79,8 +79,6 @@ double _strtod_r(struct _reent *ptr, const char *s00, char **se)
 	union double_union rv, rv0;
 
 	struct bigint *bb, *bb1, *bd, *bd0, *bs, *delta;
-	/* Preserve the spill slots used by the original rounding loop. */
-	int slot0, slot1, slot2, slot3, slot4, slot5, slot6;
 	sign = nz0 = nz = 0;
 	rv.d = 0.;
 	for (s = s00;; s++)
@@ -252,15 +250,8 @@ dig_done:
 				/* The last multiplication could overflow. */
 				rv.i[1] -= P * Exp_msk1;
 				rv.d *= __mprec_bigtens[j];
-				{
-					/* Keep the original overflow branch padding. */
-					int overflow;
-					z = rv.i[1] & Exp_mask;
-					overflow = z > Exp_msk1 * (DBL_MAX_EXP + Bias - P);
-					__asm__ volatile("nop\nnop\nnop\nnop" : "+r"(overflow));
-					if (overflow)
-						goto ovfl;
-				}
+				if ((z = rv.i[1] & Exp_mask) > Exp_msk1 * (DBL_MAX_EXP + Bias - P))
+					goto ovfl;
 				if (z > Exp_msk1 * (DBL_MAX_EXP + Bias - 1 - P)) {
 					/* set to largest number */
 					/* (Can't trust DBL_MAX) */
@@ -435,10 +426,7 @@ dig_done:
 			adj = aadj1 * _ulp(rv.d);
 			rv.d += adj;
 			if ((rv.i[1] & Exp_mask) >= Exp_msk1 * (DBL_MAX_EXP + Bias - P)) {
-				/* Compare both words after the original pipeline padding. */
-				unsigned long largest = ((unsigned long)Big0 << 32) | Big1;
-				__asm__ volatile("nop\nnop\nnop" : "+r"(largest));
-				if (rv0.bits == largest)
+				if (rv0.i[1] == Big0 && rv0.i[0] == Big1)
 					goto ovfl;
 				rv.i[1] = Big0;
 				rv.i[0] = Big1;
