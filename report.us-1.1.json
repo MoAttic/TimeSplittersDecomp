@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 97.895,
     "total_code": "956756",
-    "matched_code": "853044",
+    "matched_code": "853768",
     "complete_code": "351604",
-    "matched_code_percent": 89.16,
+    "matched_code_percent": 89.2357,
     "complete_code_percent": 36.7496,
     "total_data": "764504",
     "matched_data": "439043",
@@ -13,8 +13,8 @@
     "matched_data_percent": 57.4285,
     "complete_data_percent": 57.4285,
     "total_functions": 2618,
-    "matched_functions": 2514,
-    "matched_functions_percent": 96.0275,
+    "matched_functions": 2515,
+    "matched_functions_percent": 96.0657,
     "total_units": 284,
     "complete_units": 241
   },
@@ -12976,9 +12976,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6217,
         "total_code": "16920",
-        "matched_code": "10568",
+        "matched_code": "11292",
         "complete_code": "0",
-        "matched_code_percent": 62.4586,
+        "matched_code_percent": 66.7376,
         "complete_code_percent": 0.0,
         "total_data": "9952",
         "matched_data": "0",
@@ -12986,8 +12986,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 27,
-        "matched_functions": 24,
-        "matched_functions_percent": 88.8889,
+        "matched_functions": 25,
+        "matched_functions_percent": 92.5926,
         "total_units": 1,
         "complete_units": 0
       },
@@ -13043,7 +13043,7 @@
         {
           "name": "chrAddFloorMoveToPos",
           "size": "724",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2629640"
           }
@@ -29442,9 +29442,9 @@
       "measures": {
         "fuzzy_match_percent": 97.5843,
         "total_code": "828080",
-        "matched_code": "738324",
+        "matched_code": "739048",
         "complete_code": "240160",
-        "matched_code_percent": 89.161,
+        "matched_code_percent": 89.2484,
         "complete_code_percent": 29.002,
         "total_data": "753247",
         "matched_data": "429162",
@@ -29452,8 +29452,8 @@
         "matched_data_percent": 56.9749,
         "complete_data_percent": 56.9749,
         "total_functions": 1976,
-        "matched_functions": 1918,
-        "matched_functions_percent": 97.0648,
+        "matched_functions": 1919,
+        "matched_functions_percent": 97.1154,
         "total_units": 132,
         "complete_units": 101
       }
