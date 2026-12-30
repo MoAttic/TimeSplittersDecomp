@@ -650,7 +650,8 @@ def div_nops(body):
                 continue
         if i and i[0] in ("mtc1", "mfc1") and n + 1 < len(body):
             nx = insn(body[n + 1])
-            if nx and nx[0] in ("jal", "j", "jr"):
+            # In the three programs no mfc1 or mtc1 stands in a delay slot, and 26 stand ahead of a b with a nop in it.
+            if nx and (nx[0] in ("jal", "j", "jr") or (reorder and nx[0] == "b")):
                 out += [body[n], "\t.set\tnoreorder", body[n + 1], "\tnop", "\t.set\treorder"]
                 n += 2
                 continue

@@ -236,6 +236,12 @@ class LabelNopsTests(unittest.TestCase):
 
 
 class DivNopsDelaySlotTests(unittest.TestCase):
+    def test_coprocessor_move_stays_ahead_of_an_open_branch(self):
+        for move in ("\tmfc1\t$23,$f0", "\tmtc1\t$2,$f0"):
+            with self.subTest(move=move):
+                self.assertEqual(div_nops([move, "\tb\t$L18"]),
+                                 [move, "\t.set\tnoreorder", "\tb\t$L18", "\tnop", "\t.set\treorder"])
+
     def test_division_follows_return_branch_with_quotient_move(self):
         body = [
             "\t.set\tnoreorder", "\tb\t$L5", "\tdiv.s\t$f3,$f2,$f2",

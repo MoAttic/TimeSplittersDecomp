@@ -253,15 +253,6 @@ char *strchr(const char *s, int c);
 void exit(int status);
 
 #define HUD_LINE_HEIGHT ((fontflags & 1) ? curfont->h >> 1 : curfont->h)
-/* The first slide branch loads the high half on both paths. The exit
-   path still has it in s0 when it forms the sine table address. */
-__asm__(".macro hudHigh seen\n"
-        ".macro lui reg,value\n.purgem lui\n"
-        ".ifc \\value,%hi(g_SinTable)\n"
-        ".ifnc \\reg,$16\n.error \"Unexpected HUD sine register\"\n.endif\n"
-        ".if \\seen == 0\nlui \\reg,\\value\nhudHigh 1\n.endif\n"
-        ".else\nlui \\reg,\\value\nhudHigh \\seen\n.endif\n"
-        ".endm\n.endm\nhudHigh 0");
 
 /**
  * Draws a player's HUD message centred near the bottom of the window, sliding in and out.
@@ -301,20 +292,11 @@ void hudMessageDraw(int player)
         if (hp->msgtimer < slide) {
             float t = (float)hp->msgtimer / slide;
             xoff = (1.0f - g_SinTable[(int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) & 2047]) * window.w;
-#ifndef VERSION_US_1_1
-            __asm__(".set push\n\t.set noreorder\n\t.set pop" : "+r"(xoff));
-#endif
+        } else if (hp->msgtimer >= 5 * slide && hp->msgtimer < 6 * slide) {
+            float t = (float)(hp->msgtimer - 5 * slide) / slide;
+            xoff = -((1.0f - g_SinTable[((int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) + 512) & 2047]) * window.w);
         } else {
             xoff = 0;
-            if (hp->msgtimer >= 5 * slide && hp->msgtimer < 6 * slide) {
-                float t = (float)(hp->msgtimer - 5 * slide) / slide;
-                xoff = -((1.0f - g_SinTable[((int)(t * 3.141592653589793 * 0.5 * 325.94931f + 0.5) + 512) & 2047]) * window.w);
-            }
-#ifdef VERSION_US_1_1
-            else {
-                __asm__ volatile ("" : : "r"(xoff));
-            }
-#endif
         }
         i = 0;
 #ifndef VERSION_US_1_1
@@ -349,7 +331,6 @@ void hudMessageDraw(int player)
         dlSetDitherMatrix(dither);
     }
 }
-__asm__(".purgem hudHigh");
 #undef HUD_LINE_HEIGHT
 /**
  * Advances the HUD timers of the current player each frame.
