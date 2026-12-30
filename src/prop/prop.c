@@ -6432,8 +6432,7 @@ Prop *headPropNew(Prop *source, float *velocity);
  * @param hitDir Hit direction, or 0.
  * @param extra 0, or the address of a record read at offset 156.
  * @param flags Bit 2 damages even without the damageable flag and ignores the flashing protection.
- * @note Quirk: one inline asm barrier after the health ratio keeps the original branch placement. The death sound
- *     count loops with goto, which the compiler does not strength reduce.
+ * @note Quirk: the death sound count loops with goto, which the compiler does not strength reduce.
  */
 void propDamage(Prop *p, float damage, Prop *source, const float *pos, int type,
                 int hitType, const float *hitDir, int extra, int flags) {
