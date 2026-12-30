@@ -967,206 +967,6 @@ void obReset(void)
     obRestart();
 }
 
-/* Scope the EE register allocation and delay slot scheduling to the
-   corresponding operations emitted by the compiler. */
-#define POLY_STEP(op,args) ".macro " #op " " #args "\n.purgem " #op "\n"
-#define POLY_END4 ".endm\n.endm\n.endm\n.endm\n"
-__asm__(".macro polyBase\n"
-        ".macro addu dst base offset\n"
-        ".purgem addu\n"
-        ".ifc \\dst,$18\n"
-        "addu \\dst,\\offset,\\base\n"
-        ".else\n"
-        "addu \\dst,\\base,\\offset\n"
-        "polyBase\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "polyBase\n");
-__asm__(".macro polyWinding\n"
-        POLY_STEP(daddu,init zero unused) "daddu $6,\\zero,\\unused\n"
-        POLY_STEP(movn,idx inc valid)
-        POLY_STEP(daddu,defaultA:vararg)
-        POLY_STEP(lw,pointB:vararg) "lw \\pointB\nmovn $6,\\inc,\\valid\ndaddu \\defaultA\n"
-        POLY_STEP(xor,flagA aEnd adjacent) "xor \\flagA,\\aEnd,$6\n"
-        POLY_STEP(lw,temp bEnd) "lw $3,\\bEnd\n"
-        POLY_STEP(xor,flagB bIndex before) "xor $2,$3,\\before\n"
-        POLY_STEP(movz,reversed clear cond) "movz \\reversed,\\clear,$2\n"
-        POLY_STEP(sw,invalid:vararg) "sw \\invalid\n"
-        POLY_STEP(sw,swapA:vararg) "sw \\swapA\n"
-        POLY_STEP(sw,old slot) "sw $3,\\slot\npolyPoints\n"
-        POLY_END4 POLY_END4 ".endm\n.endm\n.endm\n"
-        ".endm\n");
-__asm__(".macro polyFlags\n"
-        ".macro lw reg addr\n"
-        ".purgem lw\n"
-        ".ifc \\reg,$7\n"
-        "lw \\reg,\\addr\n.ifc \\addr,48($sp)\npolyWinding\n.else\npolyFlags\n.endif\n"
-        ".else\n"
-        "lw \\reg,\\addr\n"
-        "polyFlags\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "polyFlags\n");
-__asm__(".macro polyCorner0\n"
-        POLY_STEP(l.s,y:vararg)
-        POLY_STEP(mov.s,copyX:vararg)
-        POLY_STEP(l.s,firstX:vararg) "l.s \\firstX\nl.s \\y\nmov.s \\copyX\n"
-        POLY_STEP(mov.s,copyZ srcZ)
-        POLY_STEP(mov.s,copyY:vararg)
-        POLY_STEP(sub.s,deltaX:vararg) "sub.s \\deltaX\nl.s $f3,8($10)\nmov.s \\copyY\n"
-        POLY_STEP(l.s,firstY:vararg) "l.s \\firstY\nl.s \\copyZ,8($10)\n"
-        POLY_STEP(sub.s,deltaY:vararg) "sub.s \\deltaY\npolyCoordinates\n"
-        POLY_END4 POLY_END4 ""
-        ".endm\n");
-__asm__(".macro polyCorner1\n"
-        POLY_STEP(l.s,y:vararg)
-        POLY_STEP(mov.s,copyX:vararg)
-        POLY_STEP(l.s,firstX:vararg) "l.s \\firstX\nl.s \\y\nmov.s \\copyX\n"
-        POLY_STEP(mov.s,copyZ srcZ)
-        POLY_STEP(mov.s,copyY:vararg)
-        POLY_STEP(sw,skipped:vararg)
-        POLY_STEP(sub.s,deltaX:vararg) "sub.s \\deltaX\nl.s $f3,8($17)\nmov.s \\copyY\n"
-        POLY_STEP(l.s,firstY:vararg) "l.s \\firstY\nl.s \\copyZ,8($17)\n"
-        POLY_STEP(sub.s,deltaY:vararg) "sub.s \\deltaY\nsw \\skipped\npolyDestination\n"
-        POLY_END4 POLY_END4 ".endm\n"
-        ".endm\n");
-#define POLY_AP(off) ".ifc \\addr," #off "($15)\nl.s \\f," #off "($24)\npolyCoordinates\n.exitm\n.endif\n"
-__asm__(".macro polyCoordinates\n"
-        ".macro l.s f addr\n"
-        ".purgem l.s\n"
-        ".ifc \\f,$f3\n"
-        ".ifc \\addr,8($10)\npolyCorner0\n.exitm\n.else\n.ifc \\addr,8($17)\npolyCorner1\n.exitm\n.else\nl.s \\f,\\addr\n.endif\n.endif\npolyCoordinates\n"
-        ".else\n"
-        POLY_AP(0) POLY_AP(4) POLY_AP(8) "l.s \\f,\\addr\n"
-        "polyCoordinates\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "polyCoordinates\n");
-#undef POLY_AP
-
-/* Carry both endpoint indices through the four cyclic neighbor lookups. */
-__asm__(".macro polyPoints\n"
-        POLY_STEP(lw,e aEnd) "lw $13,\\aEnd\n"
-        POLY_STEP(bltz,a discard) "bltz $13,\\discard\n"
-        POLY_STEP(addu,next start increment) "lw $4,52($sp)\n"
-        POLY_STEP(lw,ia arrayA) "addu $6,\\start,\\increment\nlw $9,\\arrayA\n"
-        POLY_STEP(lw,b bEnd)
-        POLY_STEP(addu,prev first decrement) "addu $7,\\first,\\decrement\n"
-        POLY_STEP(addu,ix list pos)
-        POLY_STEP(lw,ib arrayB) "lw \\ib,\\arrayB\n"
-        POLY_STEP(lbu,vx vertexA)
-        POLY_STEP(daddu,saved previous zero) "daddu $15,$4,\\zero\naddu $3,$9,\\pos\n"
-        POLY_STEP(addu,jx listB posB)
-        POLY_STEP(lbu,n countA) "lbu $12,\\countA\naddu $2,\\listB,$15\nlbu $4,0($3)\n"
-        POLY_STEP(mult,prodA indexA stride)
-        POLY_STEP(lbu,vy vertexB) "lbu $5,0($2)\n"
-        POLY_STEP(mult,prodB indexB width)
-        POLY_STEP(addu,p x vertices)
-        POLY_STEP(slt,test value limit) "slt $3,$6,$12\n.set push\n.set arch=r5900\nmult \\prodA,$4,\\stride\n.set pop\naddu \\p,\\x,\\vertices\n"
-        POLY_STEP(movz,wrap nil cond) "daddu $2,\\nil,\\nil\nmovn $2,$6,$3\n.set push\n.set arch=r5900\nmult \\prodB,$5,\\width\n.set pop\n"
-        POLY_STEP(addu,q y verts)
-        POLY_STEP(bgez,before valid) "bgez $7,\\valid\n"
-        POLY_STEP(daddu,copy:vararg) "addu \\q,\\y,\\verts\n"
-        POLY_STEP(addu,last total minus) "addu $7,$12,\\minus\n"
-        POLY_STEP(beql,prior end found) "beq $7,$13,\\found\n"
-        POLY_STEP(addu,aa baseA alt) "addu \\aa,$9,\\alt\n"
-        POLY_STEP(addu,ab baseB other) "addu \\ab,$9,$7\n"
-        POLY_STEP(addu,firstPoint offset points) "addu $24,\\offset,\\points\npolySecond\n"
-        POLY_END4 POLY_END4 POLY_END4 POLY_END4 POLY_END4 POLY_END4 ".endm\n.endm\n"
-        ".endm\n");
-__asm__(".macro polySecond\n"
-        POLY_STEP(daddu,start index zero) "daddu $14,\\index,\\zero\n"
-        POLY_STEP(addu,inc:vararg) "addu \\inc\n"
-        POLY_STEP(addu,prev src minus) "addu $7,$14,\\minus\n"
-        POLY_STEP(bgez,p valid) "bgez $7,\\valid\n"
-        POLY_STEP(addu,last count dec) "addu $7,\\count,\\dec\n"
-        POLY_STEP(beql,before end found) "beq $7,$15,\\found\n"
-        POLY_STEP(addu,nextAddress:vararg) "addu \\nextAddress\n"
-        POLY_STEP(addu,result base alt) "addu \\result,\\base,$7\n"
-        POLY_STEP(addu,point:vararg) "addu \\point\npolyEnds\n"
-        POLY_END4 POLY_END4 ".endm\n"
-        ".endm\n");
-__asm__(".macro polyEnds\n"
-        POLY_STEP(addu,next end one) "addu \\next,$13,\\one\n"
-        POLY_STEP(slt,test value count) "slt \\test,\\value,$12\n"
-        POLY_STEP(addu,before source minus) "addu $7,\\source,\\minus\n"
-        POLY_STEP(bgez,p valid) "bgez $7,\\valid\n"
-        POLY_STEP(addu,last total dec) "addu $7,$12,\\dec\n"
-        POLY_STEP(beq,prior start ok) "bnel $7,\\start,\\ok\n"
-        POLY_STEP(addu,ix base alt) "addu \\ix,$9,$7\n"
-        POLY_STEP(addu,result array other) "addu \\result,$9,\\alt\n"
-        POLY_STEP(lbu,vertex address) "lbu $3,\\address\n"
-        POLY_STEP(mult,prod v stride) "mult \\prod,$3,\\stride\n"
-        POLY_STEP(addu,point:vararg) "addu \\point\npolyFinal\n"
-        POLY_END4 POLY_END4 ".endm\n.endm\n.endm\n"
-        ".endm\n");
-__asm__(".macro polyFinal\n"
-        POLY_STEP(addu,next end one) "addu \\next,$15,\\one\n"
-        POLY_STEP(movz,wrap:vararg)
-        POLY_STEP(addu,before source minus) "addu $7,\\source,\\minus\n"
-        POLY_STEP(bltzl,p valid) "bgez $7,\\valid\nmovz \\wrap\n"
-        POLY_STEP(addu,last count dec) "addu $7,\\count,\\dec\n"
-        POLY_STEP(beq,prior start ok) "bnel $7,$14,\\ok\n"
-        POLY_STEP(addu,ix base alt) "addu \\ix,\\base,$7\n"
-        POLY_STEP(addu,result array other) "addu \\result,\\array,\\alt\n"
-        POLY_STEP(lbu,vertex address) "lbu $3,\\address\n"
-        POLY_STEP(mult,prod v stride) "mult \\prod,$3,\\stride\n"
-        POLY_END4 POLY_END4 ".endm\n.endm\n"
-        ".endm\n");
-__asm__(".macro polyOutput\n"
-        POLY_STEP(daddu,count:vararg)
-        POLY_STEP(sw,skip:vararg)
-        POLY_STEP(lw,destination:vararg) "lw \\destination\ndaddu \\count\n"
-        POLY_STEP(mult,offset number stride) "mult $3,\\number,\\stride\nlw $4,28($19)\n"
-        POLY_STEP(lw,last:vararg)
-        POLY_STEP(lw,data address) "lw $2,\\address\nlw \\last\naddu $2,$2,$4\n"
-        POLY_STEP(addu,ptr dataReg bytes)
-        POLY_STEP(addu,polygon offsetReg array) "addu $3,$3,\\array\nsw \\skip\n"
-        POLY_STEP(sw,newData field) "sw $2,8($3)\n"
-        POLY_STEP(lw,skipFlag:vararg) "lw \\skipFlag\npolyEnd\n"
-        POLY_END4 POLY_END4 ".endm\n.endm\n"
-        ".endm\n");
-__asm__(".macro polyEnd\n"
-        ".macro lw target slot\n"
-        ".purgem lw\n"
-        ".ifc \\slot,52($sp)\n"
-        "lw $4,\\slot\n.macro beq left right targetLabel\n.purgem beq\nbeq \\left,$4,\\targetLabel\n.macro lw d a\n.purgem lw\nlw \\d,\\a\npolyLast\n.endm\n.endm\n"
-        ".else\n"
-        "lw \\target,\\slot\n"
-        "polyEnd\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "\n");
-__asm__(".macro polyLast\n"
-        ".macro lw target slot\n"
-        ".purgem lw\n"
-        ".ifc \\slot,52($sp)\n"
-        "lw $4,\\slot\n.macro bne left right targetLabel\n.purgem bne\nbne \\left,$4,\\targetLabel\n.endm\n"
-        ".else\n"
-        "lw \\target,\\slot\n"
-        "polyLast\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "\n");
-__asm__(".macro polyDestination\n"
-        ".macro lw reg arg\n"
-        ".purgem lw\n"
-        ".ifc \\arg,28($19)\n"
-        "polyOutput\n"
-        ".else\n"
-        "lw \\reg,\\arg\n"
-        "polyDestination\n"
-        ".endif\n"
-        ".endm\n"
-        ".endm\n"
-        "\n");
-#undef POLY_STEP
-#undef POLY_END4
 #define POLY_NEXT(p, i) ((i) + 1 < (p)->count ? (i) + 1 : 0)
 #define POLY_PREV(p, i) ((i) - 1 >= 0 ? (i) - 1 : (p)->count - 1)
 #define POLY_DOT(x, y) ((x)[0] * (y)[0] + (x)[1] * (y)[1] + (x)[2] * (y)[2])
@@ -1179,19 +979,12 @@ __asm__(".macro polyDestination\n"
     }
 #define POLY_CORNER(center, first, second, skip)                                                   \
     {                                                                                              \
-        float tz = center[2];                                                                      \
-        float ty = center[1];                                                                      \
-        float tx = center[0];                                                                      \
-        float cx = tx;                                                                             \
-        float cy = ty;                                                                             \
-        float cz = tz;                                                                             \
-        __asm__("" : "+f"(tx), "+f"(ty), "+f"(tz));                                                \
-        u[0] = first[0] - tx;                                                                      \
-        u[1] = first[1] - ty;                                                                      \
-        u[2] = first[2] - tz;                                                                      \
-        v[0] = second[0] - cx;                                                                     \
-        v[1] = second[1] - cy;                                                                     \
-        v[2] = second[2] - cz;                                                                     \
+        u[0] = first[0] - center[0];                                                                \
+        u[1] = first[1] - center[1];                                                                \
+        u[2] = first[2] - center[2];                                                                \
+        v[0] = second[0] - center[0];                                                               \
+        v[1] = second[1] - center[1];                                                               \
+        v[2] = second[2] - center[2];                                                               \
         POLY_NORMALIZE(u);                                                                         \
         POLY_NORMALIZE(v);                                                                         \
         skip = POLY_DOT(u, v) <= -0.99875f;                                                        \
@@ -1213,14 +1006,15 @@ __asm__(".macro polyDestination\n"
  * @param other List searched for partners. The caller passes `src`.
  * @param points Vertex array that the polygon indices refer to.
  * @return Nonzero when at least one pair was merged, so another pass MAY merge more.
+ * @note Fakematch: p and q start as null and nobody reads that value. Without it the compiler knows that the corner
+ *     points come from points, and reads each of them once instead of twice.
  */
 int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBounds *other,
                  float (*points)[3])
 {
-    register ObMerge *merge __asm__("$19") = in;
-    register float(*verts)[3] __asm__("$21") = points;
+    ObMerge *merge = in;
+    float(*verts)[3] = points;
     int i, changed = 0, j, merged;
-    __asm__("" : "+r"(verts));
     merge->numPolys = 0;
     merge->numIndices = 0;
     for (i = 0; i < src->index; i++) {
@@ -1229,18 +1023,17 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
             continue;
         merged = 0;
         for (j = 0; j < other->index; j++) {
-            ObPolygon *a, *b = j + other->polys;
+            ObPolygon *a, *b;
             float na[3], nb[3];
             int start[2], end[2], l;
-            register float *p __asm__("$10");
-            float *ap;
-            float *bp;
-            register float *q __asm__("$17"), *aq, *bq;
+            float *p = 0, *ap, *bp;
+            float *q = 0, *aq, *bq;
             float u[3], v[3], cross[3];
             int skip[2], straight;
-            int count;
-            if (!b->count)
+            int count, next, prev;
+            if (!other->polys[j].count)
                 continue;
+            b = &other->polys[j];
             a = &src->polys[i];
             if (a == b)
                 continue;
@@ -1293,64 +1086,39 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
                 continue;
             /* Orient the common edge in opposite directions. */
             if (end[0] >= 0) {
-                int inc = start[0] + 1;
-                int next = 0;
-                register int one __asm__("$10") = 1;
-                register int prev __asm__("$6");
-                int reverseA;
-                register int reverseB __asm__("$4");
-                __asm__("" : "+r"(next), "+r"(one));
-                if (inc < a->count)
-                    next = inc;
-                reverseA = one;
-                __asm__("" : "+r"(reverseA), "+r"(next));
-                if (end[0] == next)
-                    reverseA = 0;
-                prev = POLY_PREV(b, start[1]);
-                reverseB = one;
-                __asm__("" : "+r"(reverseB), "+r"(prev) : "r"(end[1]));
-                if (end[1] == prev)
-                    reverseB = 0;
-                if (reverseA) {
-                    if (reverseB) {
-                        int s = start[1], t = start[0];
-                        start[0] = end[0];
-                        end[0] = t;
-                        start[1] = end[1];
-                        end[1] = s;
-                    } else
-                        start[0] = start[1] = end[0] = end[1] = -1;
-                } else if (reverseB)
+                int reverseA = 0, reverseB = 0;
+                k = POLY_NEXT(a, start[0]);
+                if (end[0] != k)
+                    reverseA = 1;
+                k = POLY_PREV(b, start[1]);
+                if (end[1] != k)
+                    reverseB = 1;
+                if (reverseA && reverseB) {
+                    int s = start[1], t = start[0];
+                    start[0] = end[0];
+                    end[0] = t;
+                    start[1] = end[1];
+                    end[1] = s;
+                } else if (reverseA || reverseB)
                     start[0] = start[1] = end[0] = end[1] = -1;
             }
             if (start[0] < 0 || end[0] < 0)
                 continue;
             /* Reject concave joins and omit straight corners. */
             p = verts[a->indices[start[0]]];
-            __asm__("" : "+r"(p));
             q = verts[b->indices[end[1]]];
-            {
-                int next = POLY_NEXT(a, start[0]);
-                int prev = POLY_PREV(a, start[0]);
-                ap = prev != end[0] ? verts[a->indices[prev]] : verts[a->indices[next]];
-            }
-            {
-                int next = POLY_NEXT(b, start[1]);
-                int prev = POLY_PREV(b, start[1]);
-                bp = prev != end[1] ? verts[b->indices[prev]] : verts[b->indices[next]];
-            }
-            {
-                register int next __asm__("$2") = POLY_NEXT(a, end[0]);
-                int prev = POLY_PREV(a, end[0]);
-                __asm__("" : : "r"(next));
-                aq = prev != start[0] ? verts[a->indices[prev]] : verts[a->indices[next]];
-            }
-            {
-                register int next __asm__("$2") = POLY_NEXT(b, end[1]);
-                int prev = POLY_PREV(b, end[1]);
-                __asm__("" : : "r"(next));
-                bq = prev != start[1] ? verts[b->indices[prev]] : verts[b->indices[next]];
-            }
+            next = POLY_NEXT(a, start[0]);
+            prev = POLY_PREV(a, start[0]);
+            ap = prev == end[0] ? verts[a->indices[next]] : verts[a->indices[prev]];
+            next = POLY_NEXT(b, start[1]);
+            prev = POLY_PREV(b, start[1]);
+            bp = prev == end[1] ? verts[b->indices[next]] : verts[b->indices[prev]];
+            next = POLY_NEXT(a, end[0]);
+            prev = POLY_PREV(a, end[0]);
+            aq = prev == start[0] ? verts[a->indices[next]] : verts[a->indices[prev]];
+            next = POLY_NEXT(b, end[1]);
+            prev = POLY_PREV(b, end[1]);
+            bq = prev == start[1] ? verts[b->indices[next]] : verts[b->indices[prev]];
             POLY_CORNER(p, bp, ap, straight);
             if (!(POLY_DOT(na, cross) >= 0) && !straight)
                 continue;

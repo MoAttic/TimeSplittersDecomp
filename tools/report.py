@@ -48,6 +48,7 @@ FAKEMATCHES = frozenset({
     ("fx/decal.c", "decalClipToPoly"),  # a test that sets a local nobody reads again
     ("joy/joy.c", "joySetCentreZone"),  # a last test that sets a parameter nobody reads again
     ("lib/sce/sdr_main.c", "sceSdRemote"),  # an unused local that only sets the size of the frame
+    ("ob/ob.c", "obMergePolys"),  # a null first value of two pointers nobody reads before they are set
     ("pad/pad.c", "padSetRoomNums"),  # a test that sets a local nobody reads again
     ("sound/sound.c", "soundCalcVol"),  # a clamp of a local nobody reads again
 })
