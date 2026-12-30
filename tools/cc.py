@@ -1126,21 +1126,28 @@ def gnu_text(lines, src, compiler, mode, includes):
     return "\n".join(ext + body)
 
 
-def count_locals(data):
-    """The object with the count of local symbols in the header of its symbol table. The assembler of the compiler release
-    leaves the two marks of the compiler out of that count, and the linker of today refuses such a table."""
+def order_symbols(data):
+    """The object with its local symbols ahead of the global ones and their count in the header of the symbol table. The
+    assembler of the compiler release puts a static that is used ahead of its definition behind the global symbols and leaves
+    the two marks of the compiler out of the count. The linker of today refuses both."""
     data = bytearray(data)
     table, = struct.unpack_from("<I", data, 32)
     size, count = struct.unpack_from("<HH", data, 46)
-    for at in range(table, table + size * count, size):
-        kind, _flags, _address, start, length = struct.unpack_from("<5I", data, at + 4)
+    heads = [(at, *struct.unpack_from("<5I", data, at + 4)) for at in range(table, table + size * count, size)]
+    for index, (at, kind, _flags, _address, start, length) in enumerate(heads):
         if kind != 2:  # SHT_SYMTAB
             continue
-        local = [data[start + k + 12] >> 4 == 0 for k in range(0, length, 16)]
-        first = local.index(False) if False in local else len(local)
-        if any(local[first:]):
-            raise SystemExit("cc.py: a local symbol stands behind a global one")
-        struct.pack_into("<I", data, at + 28, first)
+        symbols = [bytes(data[k:k + 16]) for k in range(start, start + length, 16)]
+        order = sorted(range(len(symbols)), key=lambda k: symbols[k][12] >> 4 != 0)
+        data[start:start + length] = b"".join(symbols[k] for k in order)
+        struct.pack_into("<I", data, at + 28, sum(s[12] >> 4 == 0 for s in symbols))
+        place = {old: new for new, old in enumerate(order)}
+        for user, kind_of_user, _f, _a, first, bytes_of_user in heads:
+            if kind_of_user != 9 or struct.unpack_from("<I", data, user + 24)[0] != index:  # SHT_REL of this table
+                continue
+            for k in range(first + 4, first + bytes_of_user, 8):
+                info, = struct.unpack_from("<I", data, k)
+                struct.pack_into("<I", data, k, place[info >> 8] << 8 | info & 255)
     return bytes(data)
 
 
@@ -1164,7 +1171,7 @@ def main():
         f.write(struct.pack("<I", 0x20924001))
         if rest[0] == "ee-as":
             f.seek(0)
-            data = count_locals(f.read())
+            data = order_symbols(f.read())
             f.seek(0)
             f.write(data)
 

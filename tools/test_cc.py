@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import count_locals, div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, pads_labels,r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
+from cc import order_symbols, div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, pads_labels,r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -165,23 +165,26 @@ class SdkLoopTests(unittest.TestCase):
         self.assertEqual(sdk_short_loops(shared), shared)
 
 
-class CountLocalsTests(unittest.TestCase):
+class OrderSymbolsTests(unittest.TestCase):
     @staticmethod
-    def elf(binds, count):
-        """A little endian object that holds one symbol table and nothing else."""
-        symbols = b"".join(struct.pack("<IIIBBH", 0, 0, 0, bind << 4, 0, 1) for bind in binds)
+    def elf(symbols, count, used):
+        """A little endian object that holds one symbol table of (value, bind) and one relocation for each index of used."""
+        table = b"".join(struct.pack("<IIIBBH", 0, value, 0, bind << 4, 0, 1) for value, bind in symbols)
+        relocations = b"".join(struct.pack("<II", 4 * k, index << 8 | 4) for k, index in enumerate(used))
         head = bytearray(52)
         struct.pack_into("<I", head, 32, 52)
-        struct.pack_into("<HH", head, 46, 40, 1)
-        return bytes(head) + struct.pack("<10I", 0, 2, 0, 0, 92, len(symbols), 0, count, 4, 16) + symbols
+        struct.pack_into("<HH", head, 46, 40, 2)
+        return (bytes(head) + struct.pack("<10I", 0, 2, 0, 0, 132, len(table), 0, count, 4, 16)
+                + struct.pack("<10I", 0, 9, 0, 0, 132 + len(table), len(relocations), 0, 1, 4, 8) + table + relocations)
 
     def test_every_local_symbol_counts(self):
-        self.assertEqual(count_locals(self.elf([0, 0, 0, 1, 1], 1)), self.elf([0, 0, 0, 1, 1], 3))
-        self.assertEqual(count_locals(self.elf([0, 0], 1)), self.elf([0, 0], 2))
+        symbols = [(0, 0), (1, 0), (2, 0), (3, 1)]
+        self.assertEqual(order_symbols(self.elf(symbols, 1, [3, 1])), self.elf(symbols, 3, [3, 1]))
+        self.assertEqual(order_symbols(self.elf(symbols[:3], 1, [])), self.elf(symbols[:3], 3, []))
 
-    def test_a_local_symbol_behind_a_global_one_stops_the_build(self):
-        with self.assertRaises(SystemExit):
-            count_locals(self.elf([0, 1, 0], 1))
+    def test_a_local_symbol_behind_a_global_one_moves_with_its_relocations(self):
+        late = self.elf([(0, 0), (1, 1), (2, 0), (3, 2)], 1, [1, 2, 3])
+        self.assertEqual(order_symbols(late), self.elf([(0, 0), (2, 0), (1, 1), (3, 2)], 2, [2, 1, 3]))
 
 
 class LabelNopsTests(unittest.TestCase):
