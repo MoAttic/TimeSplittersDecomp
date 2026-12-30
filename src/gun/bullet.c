@@ -626,13 +626,11 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
     float origin[3], delta[3], d[3];
     int flags = b->owner->flags10;
     int oldroom;
-    void *hit, *inst;
-    register void *result asm("$2");
+    void *hit, *inst, *result;
     if (b->first) {
         Prop *remote = 0;
         int saved = 0;
         int room;
-        register unsigned mask;
         b->first = 0;
         if (b->source == 1) {
             origin[0] = ((GunPlayer *)b->owner->handlerFlags)->eye[0];
@@ -645,16 +643,13 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
             origin[2] = ((GunChr *)b->owner->door)->origin[2];
             room = b->owner->room;
         } else if (b->source == 3) {
-            register RTRemote *turret asm("$3");
+            RTRemote *turret;
             remoteGetPivotePos(b->owner, origin);
-            mask = ~32U;
             turret = (RTRemote *)b->owner->door;
             remote = turret->target;
             room = turret->room;
             saved = remote->flags10;
-            __asm__("" : : "m"(saved), "r"(mask));
-            mask = remote->flags10 & mask;
-            remote->flags10 = mask;
+            remote->flags10 &= ~32;
         } else {
             origin[0] = b->owner->pos[0];
             origin[1] = b->owner->pos[1];
@@ -668,13 +663,16 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
         hit = (void *)bgLineTest(room, origin, delta, 0, point, normal, &b->room, 48, 0, glass);
         bulletInitialiseStraightLineTest(b);
         if (remote) remote->flags10 = saved;
-        if (hit) goto done;
+        if (hit) {
+            b->owner->flags10 = flags;
+            if (b->model) b->model->room = b->room;
+            return hit;
+        }
         if (glass && *glass) bulletProcessGlasshits(b, *glass);
     }
     oldroom = b->room;
     hit = (void *)bgLineTest(oldroom, b->pos, dir, 0, point, normal, &b->room, 114, 0, glass);
-    inst = b->hitProp;
-    result = inst;
+    inst = result = b->hitProp;
     if (inst) {
         d[0] = b->hitPoint[0] - (b->pos[0] + dir[0]);
         d[1] = b->hitPoint[1] - (b->pos[1] + dir[1]);
@@ -684,7 +682,11 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
                 d[0] = point[0] - b->hitPoint[0];
                 d[1] = point[1] - b->hitPoint[1];
                 d[2] = point[2] - b->hitPoint[2];
-                if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
+                if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) {
+                    b->owner->flags10 = flags;
+                    if (b->model) b->model->room = b->room;
+                    return hit;
+                }
             }
             hit = result;
             obSetLastHitInst((void *)b->hitInst, b->hitPart, b->hitChunk, b->hitPoly);
@@ -710,7 +712,11 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
                     d[0] = point[0] - b->hitPoint[0];
                     d[1] = point[1] - b->hitPoint[1];
                     d[2] = point[2] - b->hitPoint[2];
-                    if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) goto done;
+                    if (dir[0]*d[0] + dir[1]*d[1] + dir[2]*d[2] <= 0.0f) {
+                        b->owner->flags10 = flags;
+                        if (b->model) b->model->room = b->room;
+                        return hit;
+                    }
                 }
                 obSetLastHitInst((void *)b->hitInst, b->hitPart, b->hitChunk, b->hitPoly);
                 b->owner->flags10 = flags;
@@ -725,7 +731,6 @@ void *bulletStraightLineTest(Bullet *b, float *dir, float *point, float *normal,
             }
         }
     }
-done:
     b->owner->flags10 = flags;
     if (b->model) b->model->room = b->room;
     return hit;
