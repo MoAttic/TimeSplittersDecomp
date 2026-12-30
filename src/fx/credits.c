@@ -1057,8 +1057,8 @@ void creditsTextTick(void) {
  * returns 0 while the page holds still.
  * @param y Screen height of the line.
  * @return The x offset in pixels.
- * @note The keyframe search of the slide in still uses inline assembly: every plain C loop tried assigns other
- * registers to the index and the table address.
+ * @note The search returns from inside the while, whose body runs once. Every for or do search tried gives other code,
+ * because the compiler then walks the two tables with pointers.
  */
 int creditsCalcTextWave(int y)
 {
@@ -1067,55 +1067,25 @@ int creditsCalcTextWave(int y)
     float start = wait + 4.0f;
     float end = start + creditstexttime;
     float t;
-    int i;
-    int result;
-    int next;
 
     if (creditspagetime < wait || creditspagetime >= end + 4.0f || (creditspagetime >= start && creditspagetime < end))
         return 0;
 
     if (creditspagetime < start) {
         t = creditspagetime - wait - frac * 2.0f;
-        if (t >= 0.0f) {
-            int times;
-            int levels;
-
-            /* Keep the high halves across the interval search and the sine call. */
-            i = 0;
-            __asm__("lui %0,%%hi(sinwavetimestart)" : "=r"(times), "+r"(i));
-            __asm__("lui %0,%%hi(sinwaveintensity)" : "=r"(levels), "+r"(i) : "r"(times));
-            for (next = i + 1; ; next = i + 1) {
-                float phase;
-                register float zero __asm__("$f2");
-                int index = i * sizeof(float);
-                float *base;
-                float numerator;
-                register float *cur __asm__("$4");
-                float denom;
-
-                i = next;
-                __asm__("addiu %0,%1,%%lo(sinwavetimestart)" : "=r"(base) : "r"(times), "r"(i));
-                __asm__("" : : "f"(t));
-                __asm__("addu %0,%1,%2" : "=r"(cur) : "r"(index), "r"(base));
-                numerator = t - *cur;
-                denom = base[i] - *cur;
-                __asm__("mtc1 $0,%0" : "=f"(zero) : "f"(denom), "f"(numerator));
-                phase = numerator / denom;
-                __asm__("" : "+r"(i) : "f"(phase));
-                if (phase >= zero) {
-                    float one;
-                    __asm__("li.s %0,1.0" : "=f"(one) : "f"(phase));
-                    if (phase < one) {
-                        float wave = sinf(phase * 3.141592653589793);
-                        float *value;
-                        __asm__("addiu %0,%1,%%lo(sinwaveintensity)" : "=r"(value) : "r"(levels), "f"(wave));
-                        __asm__("addu %0,%1,%0" : "+r"(value) : "r"(index));
-                        result = wave * *value;
-                        break;
-                    }
-                }
-            }
-            return result;
+        while (t >= 0.0f) {
+            float low, high, phase;
+            int i = 0, prev = 0, next;
+        again:
+            prev = i;
+            low = sinwavetimestart[prev];
+            next = i + 1;
+            i = next;
+            high = sinwavetimestart[next];
+            phase = (t - low) / (high - low);
+            if (phase >= 0.0f && phase < 1.0f)
+                return sinf(phase * 3.141592653589793) * sinwaveintensity[prev];
+            goto again;
         }
         return 700;
     }
