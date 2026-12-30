@@ -332,102 +332,86 @@ int soundStart(int sound, float *pos);
  * @hazard Control nodes that form a cycle without a leg or wait never return.
  */
 void updateData(CarObject *p) {
-    register CarData *data __asm__("$17");
-    register CarNode *node __asm__("$16");
-    CarNode *n;
+    CarData *data = (CarData *)p->door;
+    CarNode *node, *cur;
     float angle;
-    float a;
 
-    data = (CarData *)p->door;
 next:
     data->last[0] = p->pos[0];
     data->last[1] = p->pos[1];
     data->last[2] = p->pos[2];
-    node = data->node;
-    n = node;
-    switch (node->type) {
+    cur = node = data->node;
+    switch (cur->type) {
     case 8:
         if (p->id == 313) {
             soundStart(3, 0);
-            node = data->node;
         }
-        {
-            register CarNode *t __asm__("$2") = node + 1;
-
-            data->node = t;
-        }
-        data = (CarData *)p->door;
+        data->node++;
+        data = (CarData *)*(CarNode **)&p->door;
         goto next;
     case 5:
         data->node = data->first;
         goto next;
     case 7:
-        data->node = data->first + (int)n->yawOffset;
+        node = cur;
+        data->node = data->first + (int)node->yawOffset;
         goto next;
     case 6:
-        data->last[0] = n->pos[0];
-        data->last[1] = n->pos[1];
-        data->last[2] = n->pos[2];
-        p->pos[0] = n->pos[0];
-        p->pos[1] = n->pos[1];
-        p->pos[2] = n->pos[2];
-        data->rotation[0] = n->bodyAngles[0];
-        data->heading = n->angle;
+        node = cur;
+        data->last[0] = node->pos[0];
+        data->last[1] = node->pos[1];
+        data->last[2] = node->pos[2];
+        p->pos[0] = node->pos[0];
+        p->pos[1] = node->pos[1];
+        p->pos[2] = node->pos[2];
+        data->rotation[0] = node->bodyAngles[0];
+        data->heading = node->angle;
         if (data->pathMode == 0) {
-            data->rotation[1] = node->angle;
+            cur = data->node;
+            data->rotation[1] = cur->angle;
         }
-        data->rotation[2] = n->bodyAngles[1];
-        data->node = n + 1;
+        data->rotation[2] = node->bodyAngles[1];
         data->frames = 0;
-        data->yawOffset = n->yawOffset;
-        data->speed = n->speed;
+        data->yawOffset = node->yawOffset;
+        data->speed = node->speed;
+        data->node = node + 1;
         goto next;
     case 4:
-        data->waitDistance = n->speed;
+        node = cur;
+        data->waitDistance = node->speed;
         return;
     case 1: {
-        float angle1;
+        float turn;
 
-        angle1 = 360.0f - n->arcBearing + data->heading + 180.0f;
-        if (angle1 >= 360.0f) {
-            angle1 -= 360.0f;
+        node = cur;
+        turn = 360.0f - node->arcBearing + data->heading + 180.0f;
+        if (turn >= 360.0f) {
+            turn -= 360.0f;
         }
-        a = 3.1415927f;
-        a = angle1 * a;
-        a /= 180.0f;
+        angle = 3.1415927f;
+        angle = turn * angle;
+        angle /= 180.0f;
         break;
     }
     case 2: {
-        float angle2;
+        float turn;
 
-        {
-            float mirrored = 360.0f - n->arcBearing;
-
-            angle2 = mirrored + data->heading;
+        node = cur;
+        turn = 360.0f - node->arcBearing + data->heading;
+        if (turn >= 360.0f) {
+            turn -= 360.0f;
         }
-        if (angle2 >= 360.0f) {
-            angle2 -= 360.0f;
-        }
-        a = 3.1415927f;
-        a = angle2 * a;
-        {
-            float k = 180.0f;
-
-            a /= k;
-        }
+        angle = 3.1415927f;
+        angle = turn * angle;
+        angle /= 180.0f;
         break;
     }
     default:
         return;
     }
-    {
-        float s = sinf(a);
-
-        data->target[0] = p->pos[0] + node->radius * s;
-        node = data->node;
-    }
+    data->target[0] = p->pos[0] + data->node->radius * sinf(angle);
     data->target[1] = p->pos[1];
-    data->target[2] = p->pos[2] + node->radius * cosf(a);
+    data->target[2] = p->pos[2] + data->node->radius * cosf(angle);
 }
 
 /**
