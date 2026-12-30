@@ -120,8 +120,6 @@ Page: [chr_layout](../include/chr_layout.md)
 - [chr_layout struct GunHandState](../include/chr_layout.md#struct-gunhandstate): One hand of an armed character: gun, loaded rounds, model prop, shot timer, muzzle and casing points. Hazard: prop is null or stale when the hand holds no model, so it MUST be checked or known valid before the muzzle flash is touched.
 - [chr_layout struct CnChr](../include/chr_layout.md#struct-cnchr): The 4624-byte character record shared by players and computer characters.
 - [chr_layout struct ChrDef](../include/chr_layout.md#struct-chrdef): One entry of the chrs table describing a character type: name, sounds, models, body sizes and scale.
-- [chr_layout struct ModelVerts](../include/chr_layout.md#struct-modelverts): Vertex data of one geometry set of a model part, as used by the bone fitting, bounds and hit test code.
-- [chr_layout struct ModelPart](../include/chr_layout.md#struct-modelpart): 80-byte model part record with its geometry, as read by the bounds code and the character hit tests.
 
 ## include/credits_layout.h
 
@@ -338,7 +336,7 @@ Page: [game_libc](../include/game_libc.md)
 
 Page: [glue_layout](../include/glue_layout.md)
 
-- [glue_layout struct stat](../include/glue_layout.md#struct-stat): C library file status record filled by the system call stubs.
+- [glue_layout struct stat](../include/glue_layout.md#struct-stat): File status record of the C library, 104 bytes.
 
 ## include/graphdev.h
 
@@ -471,7 +469,6 @@ Page: [lvsetup_layout](../include/lvsetup_layout.md)
 Page: [makebuf_layout](../include/makebuf_layout.md)
 
 - [makebuf_layout struct MakebufReent](../include/makebuf_layout.md#struct-makebufreent): View of the C library reentrancy structure that reaches its exit cleanup hook.
-- [makebuf_layout struct MakebufStat](../include/makebuf_layout.md#struct-makebufstat): File status block as stream buffer setup needs it: only the file mode.
 
 ## include/mcard.h
 

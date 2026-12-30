@@ -14,11 +14,11 @@ Source: `include/glue_layout.h`
 struct stat
 ```
 
-C library file status record filled by the system call stubs.
+File status record of the C library, 104 bytes.
 
 Behavior:
 
-- Supplied by the caller of fstat or stat; glue.c has no file system behind it. stat always fails and leaves the record untouched.
+- Supplied by the caller of fstat or stat; glue.c has no file system behind it. stat always fails and leaves the record untouched. __smakebuf reads the mode of a stream's file from it.
 
 ## Functions
 

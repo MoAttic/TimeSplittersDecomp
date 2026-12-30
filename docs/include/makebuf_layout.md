@@ -20,18 +20,6 @@ Behavior:
 
 - Reached through a stream's data pointer in __smakebuf.
 
-### struct MakebufStat
-
-```c
-struct MakebufStat
-```
-
-File status block as stream buffer setup needs it: only the file mode.
-
-Behavior:
-
-- Stack buffer filled by _fstat_r in __smakebuf.
-
 ## Functions
 
 None.

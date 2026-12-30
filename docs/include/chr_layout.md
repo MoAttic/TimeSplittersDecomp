@@ -96,30 +96,6 @@ Behavior:
 
 - Static data indexed by character type. chrNew, chrPreload and chrGetScale read it, and playerRestart copies the body sizes to the player. The front end views the same entries as FrontMpgChrDef.
 
-### struct ModelVerts
-
-```c
-struct ModelVerts
-```
-
-Vertex data of one geometry set of a model part, as used by the bone fitting, bounds and hit test code.
-
-Behavior:
-
-- Embedded in ModelPart; the arrays belong to the loaded model and are read only.
-
-### struct ModelPart
-
-```c
-struct ModelPart
-```
-
-80-byte model part record with its geometry, as read by the bounds code and the character hit tests.
-
-Behavior:
-
-- The records precede the model header in loaded model data and are read only. ob.c views the same record as ObPart.
-
 ## Functions
 
 None.

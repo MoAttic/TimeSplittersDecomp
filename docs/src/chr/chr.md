@@ -8,18 +8,6 @@ Source: `src/chr/chr.c`
 
 ## Data
 
-### struct BbGeom
-
-```c
-struct BbGeom
-```
-
-One vertex run of the geometry of a character part.
-
-Behavior:
-
-- The bounds code reads runs in order until end is negative, taking count vertices from index start.
-
 ### struct BbModel
 
 ```c
@@ -43,18 +31,6 @@ A posed character: its model and the matrix of each bone.
 Behavior:
 
 - Read only by findBestBonePos.
-
-### struct FpGeom
-
-```c
-struct FpGeom
-```
-
-One vertex run of the geometry of a character part.
-
-Behavior:
-
-- The bounds code reads runs in order until end is negative, taking count vertices from index start.
 
 ## Functions
 

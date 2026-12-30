@@ -23,7 +23,7 @@
 - [cartridge_layout](include/cartridge_layout.md): 3 types, 0 functions
 - [challenge_layout](include/challenge_layout.md): 9 types, 0 functions
 - [chr](include/chr.md): 1 type, 0 functions
-- [chr_layout](include/chr_layout.md): 9 types, 0 functions
+- [chr_layout](include/chr_layout.md): 7 types, 0 functions
 - [credits_layout](include/credits_layout.md): 6 types, 0 functions
 - [decal_layout](include/decal_layout.md): 8 types, 0 functions
 - [dl_layout](include/dl_layout.md): 3 types, 0 functions
@@ -62,7 +62,7 @@
 - [loading_layout](include/loading_layout.md): 1 type, 0 functions
 - [lv_layout](include/lv_layout.md): 1 type, 0 functions
 - [lvsetup_layout](include/lvsetup_layout.md): 12 types, 0 functions
-- [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
+- [makebuf_layout](include/makebuf_layout.md): 1 type, 0 functions
 - [mcard](include/mcard.md): 3 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
 - [mem_layout](include/mem_layout.md): 1 type, 0 functions
@@ -135,7 +135,7 @@
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr
-  - [chr](src/chr/chr.md): 4 types, 27 functions
+  - [chr](src/chr/chr.md): 2 types, 27 functions
 - em
   - [dl](src/em/dl.md): 0 types, 21 functions
   - [em](src/em/em.md): 0 types, 13 functions
