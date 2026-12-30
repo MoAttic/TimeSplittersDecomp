@@ -43,6 +43,7 @@ HARDWARE_HEADER = os.path.join("include", "eesync.h")
 # counts as fuzzy. The comment in the source names the construct. An entry goes when a natural form is found.
 FAKEMATCHES = frozenset({
     ("bg/bg.c", "bgTileLoadLevel"),  # a last value of a counter nobody reads again
+    ("boss/boss.c", "bossMainLoop"),  # a test of a local that is never set, around the tick
     ("chr/chr.c", "chrSwipeTestChr"),  # a loop that runs once and only weighs the squared distance
     ("enemy/enemy.c", "enemyPatrol"),  # a last test that sets a local nobody reads again
     ("fx/particle.c", "particleGetClosestExplosion"),  # nested empty loops that only weigh the light sums

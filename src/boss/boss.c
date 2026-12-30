@@ -474,8 +474,9 @@ static __inline__ void bossRef(void *next, int count) {
  * border, blanks the fourth quadrant for three players, then adds the overlays and the end tag.
  * @note Changes currentplayer and the GS and VU setup of each view. us-1.1 also calls logevent and
  * selects a different blend mode for the borders.
- * @note Quirk: paused is never set. The program shows that lvTickAfter ends a condition the compiler resolved. The
- * name and the start of that condition are a guess.
+ * @note Fakematch: paused is never set, its test only leaves the label behind lvTickAfter that the code needs. The
+ * program shows that lvTickAfter ended a condition the compiler resolved. What it tested and where it began are not
+ * recovered.
  * @hazard The display list is written with no bounds check against its buffer.
  */
 void bossMainLoop(void) {
