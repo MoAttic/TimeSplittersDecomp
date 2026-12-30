@@ -2076,7 +2076,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                     unsigned char *fl = sub->flags + geom->start * 4;
                     int done = 0;
                     int size = *strip & 32767, last = *strip & 32768;
-                    register int reverse asm("$19") = ((*strip >> 16) ^ 1) & 1;
+                    int reverse = !(*strip & 65536);
                     while (!done) {
                         float tri[3][3];
                         int k = 2, j;
@@ -2106,7 +2106,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                             strip += 4;
                             size = *strip & 32767;
                             last = *strip & 32768;
-                            reverse = ((*strip >> 16) ^ 1) & 1;
+                            reverse = !(*strip & 65536);
                         } else
                             done = 1;
                     }
