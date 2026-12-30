@@ -671,7 +671,7 @@ SpecialProp *waterPropNew(int id, float x, float y, float z, float angle) {
     name = watertexnames;
     info = watertexinfo;
     for (remaining = 0; remaining < 16; remaining++) {
-        info[remaining].texture = preloadGetTexName(name[remaining])->loaded;
+        info[remaining].texture = preloadGetTexName(name[remaining])->loaded.texture;
         info[remaining].flags = 0;
         info[remaining].width = 0;
         info[remaining].height = 0;

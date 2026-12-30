@@ -41,7 +41,7 @@ void zoomboxPreload(void)
  */
 void zoomboxReset(void)
 {
-	texturenum = preloadGetTexName(texturefile)->loaded;
+	texturenum = preloadGetTexName(texturefile)->loaded.texture;
 }
 
 /**

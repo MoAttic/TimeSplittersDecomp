@@ -20,8 +20,13 @@ typedef struct Preload {
 	void *name;
 	/** Destination buffer, replaced by the allocated buffer when it was 0; for textures the option words. */
 	void *arg;
-	/** Bytes loaded for files and objects; texture slot for textures. */
-	int loaded;
+	/** What the load gave. */
+	union {
+		/** Bytes loaded, for files and objects. */
+		int size;
+		/** Texture slot, for textures. */
+		int texture;
+	} loaded;
 } Preload;
 
 #endif

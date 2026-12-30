@@ -45,8 +45,8 @@ void starfieldRestart(void)
 	int i;
 	if (lvlevelnum != 17)
 		return;
-	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded;
-	spacefiretexnum = preloadGetTexName(starfield_tex2)->loaded;
+	starfieldtexnum = preloadGetTexName(starfield_tex1)->loaded.texture;
+	spacefiretexnum = preloadGetTexName(starfield_tex2)->loaded.texture;
 	for (i = 0; i < 200; i++) {
 		stars[i].x = newrnd() * 2.3283064e-10f * 0.9f + 0.1f;
 		stars[i].y = newrnd() * 2.3283064e-10f * 0.9f + 0.1f;

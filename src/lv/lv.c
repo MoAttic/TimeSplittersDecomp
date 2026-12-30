@@ -1011,7 +1011,7 @@ void lvGfx(void) {
         int w, h, x, y, i;
 
         for (i = 0; i < 3; i++) {
-            loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->loaded;
+            loadingtexnum[i] = preloadGetTexName(loadingtexfilenames[i])->loaded.texture;
         }
         windowSet(currentplayer->x1, currentplayer->y1, currentplayer->x2, currentplayer->y2);
         windowGfx();

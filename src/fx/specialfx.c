@@ -113,8 +113,8 @@ void specialfxRestart(void) {
     for (i = 13; i >= 0; i--) {
         spawngroups[i].type = -1;
     }
-    tselecnum = preloadGetTexName(tsElectricTexture)->loaded;
-    tsblastnum = preloadGetTexName(tsBlastTexture)->loaded;
+    tselecnum = preloadGetTexName(tsElectricTexture)->loaded.texture;
+    tsblastnum = preloadGetTexName(tsBlastTexture)->loaded.texture;
 }
 /**
  * Resets the special effect system for a new level.

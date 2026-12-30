@@ -107,11 +107,11 @@ void guiRestart(void)
 {
 	int i;
 	for (i = 4; i >= 0; i--) {
-		texnum_text_gfx[i] = preloadGetTexName((void *)buttontex_filenames[i])->loaded;
+		texnum_text_gfx[i] = preloadGetTexName((void *)buttontex_filenames[i])->loaded.texture;
 	}
 	for (i = 0; i < 37; i++) {
 		if (lvlevelnum == 103 || (unsigned int)(i - 24) >= 12) {
-			cursortexnum[i] = preloadGetTexName((void *)cursortex_filenames[i])->loaded;
+			cursortexnum[i] = preloadGetTexName((void *)cursortex_filenames[i])->loaded.texture;
 		}
 	}
 }

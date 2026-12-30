@@ -275,7 +275,7 @@ void particleRestart(void)
         usedpgroupSizes[j] = 0;
     }
     for (k = 0; k < 11; k++) {
-        prtextures[k].tex = preloadGetTexName(prtextures[k].name)->loaded;
+        prtextures[k].tex = preloadGetTexName(prtextures[k].name)->loaded.texture;
     }
     spritesparktexnum = prtextures[2].tex;
     explosiontexnum = prtextures[4].tex;

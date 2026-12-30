@@ -297,7 +297,7 @@ void soundResetAfter(void) {
         if (s->flags & 0x80) {
             SoundPreloadFile *f = preloadGetFile(s->file);
             s->data = (u32)f->arg;
-            s->size = f->loaded;
+            s->size = f->loaded.size;
         } else {
             s->data = 0;
             s->size = 0;

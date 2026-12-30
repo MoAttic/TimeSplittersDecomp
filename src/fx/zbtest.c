@@ -338,7 +338,7 @@ void zbtestResetAfter(void)
 {
 	int i;
 	for (i = 6; i >= 0; i--) {
-		flareTextureNum[6 - i] = preloadGetTexName(flareTexturenames[6 - i])->loaded;
+		flareTextureNum[6 - i] = preloadGetTexName(flareTexturenames[6 - i])->loaded.texture;
 	}
 	zbtestRestartAfter();
 }

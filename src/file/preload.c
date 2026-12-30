@@ -52,7 +52,7 @@ void preloadReset(void)
 		preload[i].type = 0;
 		preload[i].name = 0;
 		preload[i].arg = 0;
-		preload[i].loaded = 0;
+		preload[i].loaded.size = 0;
 	}
 	numpreload = 0;
 	numpreloadpass2 = 0;
@@ -294,24 +294,24 @@ void preloadExec(void)
 		switch (entry->type) {
 		case 0:
 			if (entry->arg) {
-				entry->loaded = fileLoadTo(entry->name, entry->arg, 0x02000000);
+				entry->loaded.size = fileLoadTo(entry->name, entry->arg, 0x02000000);
 			} else {
-				entry->arg = fileLoad(entry->name, 1, &entry->loaded);
+				entry->arg = fileLoad(entry->name, 1, &entry->loaded.size);
 			}
 			break;
 		case 1:
 			if (entry->arg) {
-				entry->loaded = fileLoadTo(entry->name, entry->arg, 0x02000000);
+				entry->loaded.size = fileLoadTo(entry->name, entry->arg, 0x02000000);
 			} else {
-				entry->arg = fileLoad(entry->name, 1, &entry->loaded);
+				entry->arg = fileLoad(entry->name, 1, &entry->loaded.size);
 			}
 			obPreloadTextures((int)entry->name);
 			break;
 		case 2:
-			emLoadTextureName(entry->name, entry->arg, &entry->loaded);
+			emLoadTextureName(entry->name, entry->arg, &entry->loaded.texture);
 			break;
 		case 3:
-			emLoadTextureNum((int)entry->name, entry->arg, &entry->loaded);
+			emLoadTextureNum((int)entry->name, entry->arg, &entry->loaded.texture);
 			break;
 		}
 	}

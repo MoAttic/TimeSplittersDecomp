@@ -172,16 +172,16 @@ void hudRestart(void)
 {
     int i;
     memset(hudparms, 0, sizeof(hudparms));
-    txblood = preloadGetTexName(hudBloodTexName)->loaded;
-    txspot = preloadGetTexName(hudSpotTexName)->loaded;
+    txblood = preloadGetTexName(hudBloodTexName)->loaded.texture;
+    txspot = preloadGetTexName(hudSpotTexName)->loaded.texture;
     if (bagicon >= 0) {
-        txbag = preloadGetTexName(hudGetBagIconFileName(bagicon))->loaded;
+        txbag = preloadGetTexName(hudGetBagIconFileName(bagicon))->loaded.texture;
     } else {
         txbag = -1;
     }
     for (i = 0; i < 15; i++) {
         if (txfilenames[i]) {
-            txammo[i] = preloadGetTexName(txfilenames[i])->loaded;
+            txammo[i] = preloadGetTexName(txfilenames[i])->loaded.texture;
         }
     }
     bludangle = 0.0f;

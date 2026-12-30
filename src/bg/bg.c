@@ -399,41 +399,21 @@ void bgTileLoad(BgTile *t, BgTransformTile *tile, int tileset) {
     Preload *file = preloadGetOb(tilefilenames[tile->id]);
     Preload *pads = preloadGetFile(tilepadfilenames[tile->id]);
     int *base;
-    register int size __asm__("$16");
+    int size;
     int i, k;
-    int idx = tile->id;
-    int *padptr;
-    int off = idx << 2;
-    int value;
-    padptr = (int *)((int)tilepaddata + off);
-    value = (int)pads->arg;
-    off += (int)numeachtile;
-    __asm__("" : "+r"(off) : "r"(value) : "memory");
-    *padptr = value;
-    size = file->loaded;
-    if (*(int *)off > 1) {
-        size = (size + 15) & ~15u;
+
+    tilepaddata[tile->id] = pads->arg;
+    size = file->loaded.size;
+    if (numeachtile[tile->id] > 1) {
+        size += 15;
+        size &= ~15u;
         base = memAlloc(size, 1);
         memcpy(base, file->arg, size);
-        idx = tile->id;
     } else {
         base = file->arg;
     }
-    __asm__("" : "+r"(idx));
-    {
-        int shift = idx << 2;
-        float(*rot)[16];
-        __asm__("" : : "r"(shift));
-        shift += (int)numeachtile;
-        __asm__("" : : "r"(shift));
-        rot = tilerotmtx;
-        {
-            int n = *(int *)shift;
-            __asm__("" : "+r"(n) : "r"(rot));
-            *(int *)shift = n - 1;
-        }
-        sceVu0CopyMatrix(m, rot[tile->rot]);
-    }
+    numeachtile[tile->id]--;
+    sceVu0CopyMatrix(m, tilerotmtx[tile->rot]);
     matrixSetTrans(m, tile->x, tile->y, tile->z);
     t->textures = (void *)(base[0] + (int)base);
     t->rooms = (void *)(base[1] + (int)base);

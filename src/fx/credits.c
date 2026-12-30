@@ -619,7 +619,7 @@ void creditsBgReset(void)
 	unsigned int *p;
 
 	for (j = 0; j < 3; j++) {
-		tunneltexnum[j] = preloadGetTexName((void *)tunneltexturename[j])->loaded;
+		tunneltexnum[j] = preloadGetTexName((void *)tunneltexturename[j])->loaded.texture;
 	}
 	creditsRestartTunnel();
 

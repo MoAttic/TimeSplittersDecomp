@@ -9,7 +9,7 @@ extern GlassTag *gfxtag;
 extern unsigned char *mmtempbuffer;
 extern BgInitialLight *roomlightinitial;
 extern BgRoomProps *roomprops;
-extern int tilepaddata[21];
+extern void *tilepaddata[21];
 extern float tilerotmtx[4][16];
 extern int window[];
 

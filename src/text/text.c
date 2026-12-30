@@ -134,22 +134,22 @@ void textPreload(void) {
  */
 void textRestart(void) {
 #ifdef VERSION_US_1_1
-	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->loaded;
-	fonts[2].texnum = preloadGetTexName("host0:textures/misc/newsfont.qpm")->loaded;
+	fonts[1].texnum = preloadGetTexName("host0:textures/misc/font07.qpm")->loaded.texture;
+	fonts[2].texnum = preloadGetTexName("host0:textures/misc/newsfont.qpm")->loaded.texture;
 	if (lvlevelnum != 104) {
-		fonts[0].texnum = preloadGetTexName("host0:textures/misc/font09.qpm")->loaded;
-		fonts[3].texnum = preloadGetTexName("host0:textures/misc/squarefont.qpm")->loaded;
-		fonts[4].texnum = preloadGetTexName("host0:textures/misc/itckabelfont.qpm")->loaded;
+		fonts[0].texnum = preloadGetTexName("host0:textures/misc/font09.qpm")->loaded.texture;
+		fonts[3].texnum = preloadGetTexName("host0:textures/misc/squarefont.qpm")->loaded.texture;
+		fonts[4].texnum = preloadGetTexName("host0:textures/misc/itckabelfont.qpm")->loaded.texture;
 	}
 	fontflags = 0;
 	textSelect(1);
 #else
-	fonts[1].texnum = preloadGetTexName(s_font07)->loaded;
-	fonts[2].texnum = preloadGetTexName(s_newsfont)->loaded;
-	fonts[3].texnum = preloadGetTexName(s_squarefont)->loaded;
+	fonts[1].texnum = preloadGetTexName(s_font07)->loaded.texture;
+	fonts[2].texnum = preloadGetTexName(s_newsfont)->loaded.texture;
+	fonts[3].texnum = preloadGetTexName(s_squarefont)->loaded.texture;
 	if (lvlevelnum != 104) {
-		fonts[0].texnum = preloadGetTexName(s_font09)->loaded;
-		fonts[4].texnum = preloadGetTexName(s_itckabelfont)->loaded;
+		fonts[0].texnum = preloadGetTexName(s_font09)->loaded.texture;
+		fonts[4].texnum = preloadGetTexName(s_itckabelfont)->loaded.texture;
 	}
 	fontcaps_texnum = fonts[3].texnum;
 	fontflags = 0;

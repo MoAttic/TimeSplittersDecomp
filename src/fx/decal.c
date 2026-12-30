@@ -114,7 +114,7 @@ void decalRestart(void) {
     }
 #endif
     for (i = 0; i < 12; i++) {
-        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->loaded;
+        s_DecalTextures[i].id = preloadGetTexName(s_DecalTextures[i].name)->loaded.texture;
     }
     for (i = 14; i >= 0; i--) {
         s_DecalCreateList[i].target = 0;

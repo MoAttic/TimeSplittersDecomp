@@ -6788,7 +6788,7 @@ void pickupposPreload(void) {
 void pickupposRestart(void) {
     Preload *texture = preloadGetTexName(pickupPositionTexture);
     num_pickuppos = 0;
-    pickuppos_texnum = texture->loaded;
+    pickuppos_texnum = texture->loaded.texture;
 }
 /**
  * Resets the pickup markers for a level.

@@ -222,12 +222,12 @@ void frontfxReset(void)
 {
 	int j, k;
 	for (k = 0; k < 3; k++) {
-		logolayerstexnum[k] = preloadGetTexName(logolayersname[k])->loaded;
+		logolayerstexnum[k] = preloadGetTexName(logolayersname[k])->loaded.texture;
 	}
-	logotop1num = preloadGetTexName(frontLogoTexture)->loaded;
-	logotop2num = preloadGetTexName(frontLogoAltTexture)->loaded;
+	logotop1num = preloadGetTexName(frontLogoTexture)->loaded.texture;
+	logotop2num = preloadGetTexName(frontLogoAltTexture)->loaded.texture;
 	for (j = 0; j < 5; j++) {
-		flareTextureNum[j] = preloadGetTexName(frontFlareTextures[j])->loaded;
+		flareTextureNum[j] = preloadGetTexName(frontFlareTextures[j])->loaded.texture;
 	}
 	frontfxtime = 0.0f;
 	fronttime = 0.0f;
@@ -237,8 +237,8 @@ void frontfxReset(void)
 	flarescalarx = -2.0f;
 	flarescalary = 0.0f;
 	for (j = 5; j >= 0; j--) flareintensity[j] = 0.0f;
-	bgtexnum = preloadGetTexName(frontGlowTexture)->loaded;
-	bgtexnum2 = preloadGetTexName(frontGlowAltTexture)->loaded;
+	bgtexnum = preloadGetTexName(frontGlowTexture)->loaded.texture;
+	bgtexnum2 = preloadGetTexName(frontGlowAltTexture)->loaded.texture;
 	frontbgtranslatex1 = 0.0f;
 	frontbgtranslatex2 = 0.0f;
 	frontbgtranslatey1 = 0.0f;

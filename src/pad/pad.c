@@ -893,7 +893,7 @@ void padLoad(char *name) {
     numactivehalllinks = 0;
     file = preloadGetFile(name);
     if (file) {
-        size = file->loaded;
+        size = file->loaded.size;
         data = file->arg;
     } else {
         data = fileLoad(name, 1, &size);
