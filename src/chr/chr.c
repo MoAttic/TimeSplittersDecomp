@@ -1722,17 +1722,8 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
 #define BOUNDS_CHILD(p) ((p)->child >= 0 ? &parts[(p)->child] : 0)
 #define BOUNDS_ABS(x) ((x) >= 0.0f ? (x) : -(x))
 
-/* The EE compiler orders the spilled part index and vector pointers
-   differently. Pair their loads and stores within this function only. */
-#define BOUNDS_SLOT(from, to) \
-    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
-    "boundsSlots \\op\n.exitm\n.endif\n"
-__asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4\n"
-        ".macro boundsSlots op\n.macro \\op reg,addr\n.purgem \\op\n"
-        BOUNDS_SLOT(552, 564) BOUNDS_SLOT(556, 552) BOUNDS_SLOT(560, 556)
-        BOUNDS_SLOT(564, 572) BOUNDS_SLOT(568, 560) BOUNDS_SLOT(572, 568)
-        "\\op \\reg,\\addr\nboundsSlots \\op\n.endm\n.endm\nboundsSlots sw\nboundsSlots lw");
-#undef BOUNDS_SLOT
+/* The two start limits stand in the float table in front of PrintDebug and have no names of their own. */
+__asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4");
 /**
  * Derives the hit shapes of every model part and the overall bounding cube of a character.
  * @behavior For each part writes chr->parts: a sphere (kind 1) when no second bone is found, else
@@ -1758,21 +1749,15 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
 
     for (i = 0; i < model->numparts; i++) {
         ModelPart *part = &parts[i];
-        ChrHitShape *shape;
-        FpGeom *g;
-        ModelPart *parent, *child;
-        ModelVerts *sub;
+        ModelPart *parent = part->parent >= 0 ? &parts[part->parent] : 0;
+        ModelPart *child = part->child >= 0 ? &parts[part->child] : 0;
+        ChrHitShape *shape = &chr->parts[i];
+        FpGeom *g = part->geom;
+        ModelVerts *sub = &part->sub;
         int bones[3];
         float start[2][3], end[2][3], origin[3];
         float *verts;
         unsigned char *flags;
-        if (part->parent >= 0) parent = &parts[part->parent];
-        else parent = 0;
-        if (part->child >= 0) child = &parts[part->child];
-        else child = 0;
-        shape = &chr->parts[i];
-        g = part->geom;
-        sub = &part->sub;
         switch (part->type) {
         case 0: {
             ModelPart *next = child;
@@ -1927,7 +1912,6 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
         chr->max[i] = center[i] + radius;
     }
 }
-__asm__(".purgem sw\n.purgem lw\n.purgem boundsSlots");
 #undef BOUNDS_COPY
 #undef BOUNDS_CHILD
 #undef BOUNDS_ABS
