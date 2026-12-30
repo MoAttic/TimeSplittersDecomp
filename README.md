@@ -19,7 +19,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all     [██████████████████▒░]  91.92% (~96.90%)</code><br><code>us-2.0  [██████████████████▒░]  91.92% (~96.86%)</code><br><code>us-1.1  [██████████████████▒░]  91.56% (~96.62%)</code><br><code>eu      [██████████████████▒░]  92.28% (~97.21%)</code></pre>
+<pre><code>all     [██████████████████▒░]  92.09% (~96.97%)</code><br><code>us-2.0  [██████████████████▒░]  91.92% (~96.86%)</code><br><code>us-1.1  [██████████████████▒░]  92.06% (~96.85%)</code><br><code>eu      [██████████████████▒░]  92.28% (~97.21%)</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/#timesplitters-decomp-us-2.0"><img src="docs/Artifacts/overview-us-2.0.svg" width="720"></a>
 
@@ -29,7 +29,7 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 
 | us-1.1 (SLUS-20090, North America). NTSC release, v1.10. SHA256 `68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8` |
 |---|
-| <pre><code>code      [██████████████████▒░]  93.49% (~99.82%)  894,564 of 956,756</code><br><code>data      [██████████████░░░░░░]  73.01%  558,220 of 764,504</code><br><code>functions [███████████████████▒]  96.94% (~100.00%)  2,538 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
+| <pre><code>code      [██████████████████▒░]  93.84% (~99.83%)  897,888 of 956,756</code><br><code>data      [██████████████░░░░░░]  74.90%  572,620 of 764,504</code><br><code>functions [███████████████████▒]  96.98% (~100.00%)  2,539 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
 
 | eu (SLES-50078, Europe). PAL release (EnFrDeEsIt), v1.00. SHA256 `4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb` |
 |---|

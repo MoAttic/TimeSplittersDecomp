@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.8278,
+    "fuzzy_match_percent": 99.8369,
     "total_code": "956756",
-    "matched_code": "894564",
-    "complete_code": "552372",
-    "matched_code_percent": 93.4997,
-    "complete_code_percent": 57.7338,
+    "matched_code": "897888",
+    "complete_code": "584548",
+    "matched_code_percent": 93.8471,
+    "complete_code_percent": 61.0969,
     "total_data": "764504",
-    "matched_data": "558220",
-    "complete_data": "558220",
-    "matched_data_percent": 73.0173,
-    "complete_data_percent": 73.0173,
+    "matched_data": "572620",
+    "complete_data": "572620",
+    "matched_data_percent": 74.9009,
+    "complete_data_percent": 74.9009,
     "total_functions": 2618,
-    "matched_functions": 2538,
-    "matched_functions_percent": 96.9442,
+    "matched_functions": 2539,
+    "matched_functions_percent": 96.9824,
     "total_units": 284,
-    "complete_units": 250
+    "complete_units": 251
   },
   "units": [
     {
@@ -13442,22 +13442,22 @@
     {
       "name": "gun/gun.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7265,
+        "fuzzy_match_percent": 100.0,
         "total_code": "32176",
-        "matched_code": "28852",
-        "complete_code": "0",
-        "matched_code_percent": 89.6693,
-        "complete_code_percent": 0.0,
+        "matched_code": "32176",
+        "complete_code": "32176",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "14400",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "14400",
+        "complete_data": "14400",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 51,
-        "matched_functions": 50,
-        "matched_functions_percent": 98.0392,
+        "matched_functions": 51,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -13583,7 +13583,7 @@
         {
           "name": "gunChrFire",
           "size": "3236",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2671160"
           }
@@ -13870,7 +13870,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -29440,22 +29440,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.8174,
+        "fuzzy_match_percent": 99.828,
         "total_code": "828080",
-        "matched_code": "779844",
-        "complete_code": "440928",
-        "matched_code_percent": 94.175,
-        "complete_code_percent": 53.247,
+        "matched_code": "783168",
+        "complete_code": "473104",
+        "matched_code_percent": 94.5764,
+        "complete_code_percent": 57.1326,
         "total_data": "753247",
-        "matched_data": "548339",
-        "complete_data": "548339",
-        "matched_data_percent": 72.7967,
-        "complete_data_percent": 72.7967,
+        "matched_data": "562739",
+        "complete_data": "562739",
+        "matched_data_percent": 74.7084,
+        "complete_data_percent": 74.7084,
         "total_functions": 1976,
-        "matched_functions": 1942,
-        "matched_functions_percent": 98.2794,
+        "matched_functions": 1943,
+        "matched_functions_percent": 98.33,
         "total_units": 132,
-        "complete_units": 110
+        "complete_units": 111
       }
     },
     {
