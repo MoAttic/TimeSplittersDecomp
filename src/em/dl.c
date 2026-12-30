@@ -759,11 +759,10 @@ void dlDrawLine(int x1, int y1, int x2, int y2, int rgba) {
  * @param textured non-zero when vertices carry u and v
  * @hazard The unpack count is 8 bits, so count*2+1 (count*3+1 textured) MUST NOT exceed 256.
  * @note n holds the vertex data word count while the header is built, then the vertex index. The
- *   register pin on tag keeps the unpack code's registers; without it the two are swapped.
+ *   packet address is stored as a pointer, which is not taken to overlap the packet words.
  */
 void dlDrawTriangleStrip(int *v, int count, int textured) {
-    DmaTag *dma;
-    register u32 tag __asm__("$3");
+    DmaTagPtr *dma;
     int n;
     u32 *p;
     int size;
@@ -772,19 +771,17 @@ void dlDrawTriangleStrip(int *v, int count, int textured) {
         n = count * 3;
     size = n + 2;
     p = memdbAlloc(size * 16);
-    dma = gfxtag;
-    dma->id = 48;
-    tag = n + 1;
-    *p = 0x6c008000 | (tag << 16);
-    dma = gfxtag;
-    dma->next = (u32)p;
+    gfxtag->id = 48;
+    *p = 0x6c008000 | ((n + 1) << 16);
+    dma = (DmaTagPtr *)gfxtag;
+    dma->next = p;
     p++;
     *p++ = 0x8000 + count;
     *p++ = textured ? 0x30ae4000 : 0x20264000;
     *p++ = textured ? 1299 : 81;
     *p++ = 0;
     dma->qwc = size;
-    gfxtag = dma + 1;
+    gfxtag = (DmaTag *)(dma + 1);
     for (n = 0; n < count; n++) {
         u32 color = *v++;
         float x = *v++;
