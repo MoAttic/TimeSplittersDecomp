@@ -2044,32 +2044,33 @@ int bgPortalCalcPos(int room, BgPortalMatrix matrix) {
         BgPortalRecord *clip = &((BgPortalRecord *)portaldata)[index];
         int other = p->r1 == room ? p->r2 : p->r1;
         int mask;
-        register int test __asm__("$2");
+        int num;
         int index2;
         RoomData *records;
-        register int lo __asm__("$3");
-        register int hi __asm__("$4");
         index2 = other * sizeof(RoomData);
         tpd = (BgClipVertex *)EE_SCRATCHPAD;
         records = roomdata[*currentplayer];
         freepointindex = 20;
         if (((RoomData *)(index2 + (int)records))->level < records[room].level)
             continue;
-        test = p->numverts;
-        lo = 10000;
-        hi = -1;
-        clip->left = lo;
-        clip->right = hi;
+        num = p->numverts;
+        clip->left = 10000;
+        clip->top = 10000;
+        clip->right = -1;
+        clip->bottom = -1;
         mask = -1;
-        clip->top = lo;
-        clip->bottom = hi;
-        for (j = 0; j < p->numverts; j++) {
-            BgClipVertex *v = &tpd[j];
-            v->code = 0;
-            matrixVec3Mul4(matrix, p->verts[j], v);
-            bgPortalCalcOutCode(v);
-            input.vertices[j] = v;
-            mask &= v->code;
+        j = 0;
+        if (j < num) {
+            do {
+                BgClipVertex *v = &tpd[j];
+
+                v->code = 0;
+                matrixVec3Mul4(matrix, p->verts[j], v);
+                bgPortalCalcOutCode(v);
+                input.vertices[j] = v;
+                mask &= v->code;
+                j++;
+            } while (j < p->numverts);
         }
         input.count = p->numverts;
         input.vertices[input.count] = input.vertices[0];
