@@ -84,8 +84,6 @@ int getPropViewportDrawFlags(void);
  * @param gun gun data that gives the base scatter and the scale from barrel vector to velocity.
  * @param chr shooting character. Its prop gives the floor height and the motion since last frame.
  * @note A local shot from gun 23 subtracts 0.03 from the X scatter.
- * @note The empty asm in the local shot branch keeps the matrix translation stores ahead of the
- *   barrel point loads, as in the original code.
  * @bug With `remote` 0 and `player` above 3, or `remote` nonzero and `player` equal to 4, the draw
  *     flags of the slot keep their previous value.
  * @hazard `currentplayer` MUST be set and `updateframesf` MUST be nonzero, because the shooter
@@ -130,16 +128,14 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
                      source->rollOffset * 3.1415927f / 180.0f);
         sceVu0MulMatrix(item->matrix, currentplayer->inverseViewMatrix, m);
         {
-            int special = 23;
-            item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
-            __asm__("" : : "m"(item->matrix[13]));
+            ((MatrixValue *)item->matrix)[14].f = ((MatrixValue *)item->matrix)[13].f = ((MatrixValue *)item->matrix)[12].f = 0;
             velocity[0] = (view->caseB[0] - view->caseA[0]) * gun->scale;
             velocity[1] = (view->caseB[1] - view->caseA[1]) * gun->scale;
             velocity[2] = (view->caseB[2] - view->caseA[2]) * gun->scale;
             scatter[0] = gun->spread[0];
             scatter[1] = gun->spread[1];
             scatter[2] = gun->spread[2];
-            if (hand->type == special) scatter[0] -= 0.03f;
+            if (hand->type == 23) scatter[0] -= 0.03f;
         }
         matrixVecRotAligned(item->matrix, scatter);
     } else {
@@ -154,7 +150,7 @@ void addCartridge(int player, int remote, int type, CaseHand *hand, CaseModelSta
         matrixRotZXY(m, source->pitch * 3.1415927f / 180.0f, (source->yaw + 180.0f) * 3.1415927f / 180.0f,
                      source->rollOffset * 3.1415927f / 180.0f);
         sceVu0MulMatrix(item->matrix, currentplayer->inverseViewMatrix, m);
-        item->matrix[14] = item->matrix[13] = item->matrix[12] = 0;
+        ((MatrixValue *)item->matrix)[14].f = ((MatrixValue *)item->matrix)[13].f = ((MatrixValue *)item->matrix)[12].f = 0;
         velocity[0] = (hand->caseB[0] - hand->caseA[0]) * gun->scale;
         velocity[1] = (hand->caseB[1] - hand->caseA[1]) * gun->scale;
         velocity[2] = (hand->caseB[2] - hand->caseA[2]) * gun->scale;
