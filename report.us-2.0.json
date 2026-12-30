@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.8848,
+    "fuzzy_match_percent": 99.8893,
     "total_code": "978924",
-    "matched_code": "942300",
-    "complete_code": "718356",
-    "matched_code_percent": 96.2587,
-    "complete_code_percent": 73.3822,
+    "matched_code": "943344",
+    "complete_code": "731476",
+    "matched_code_percent": 96.3654,
+    "complete_code_percent": 74.7225,
     "total_data": "789700",
-    "matched_data": "628364",
-    "complete_data": "628364",
-    "matched_data_percent": 79.57,
-    "complete_data_percent": 79.57,
+    "matched_data": "628476",
+    "complete_data": "628476",
+    "matched_data_percent": 79.5841,
+    "complete_data_percent": 79.5841,
     "total_functions": 2669,
-    "matched_functions": 2601,
-    "matched_functions_percent": 97.4522,
+    "matched_functions": 2602,
+    "matched_functions_percent": 97.4897,
     "total_units": 297,
-    "complete_units": 270
+    "complete_units": 271
   },
   "units": [
     {
@@ -7838,22 +7838,22 @@
     {
       "name": "mapmaker/mm_main.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.6646,
+        "fuzzy_match_percent": 100.0,
         "total_code": "13120",
-        "matched_code": "12076",
-        "complete_code": "0",
-        "matched_code_percent": 92.0427,
-        "complete_code_percent": 0.0,
+        "matched_code": "13120",
+        "complete_code": "13120",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "112",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "112",
+        "complete_data": "112",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 31,
-        "matched_functions": 30,
-        "matched_functions_percent": 96.7742,
+        "matched_functions": 31,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -8043,7 +8043,7 @@
         {
           "name": "mmSaveMapFile",
           "size": "1000",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2391160"
           }
@@ -8106,7 +8106,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.8824,
+        "fuzzy_match_percent": 99.8876,
         "total_code": "843280",
-        "matched_code": "820612",
-        "complete_code": "599944",
-        "matched_code_percent": 97.3119,
-        "complete_code_percent": 71.1441,
+        "matched_code": "821656",
+        "complete_code": "613064",
+        "matched_code_percent": 97.4357,
+        "complete_code_percent": 72.6999,
         "total_data": "776836",
-        "matched_data": "616876",
-        "complete_data": "616876",
-        "matched_data_percent": 79.4088,
-        "complete_data_percent": 79.4088,
+        "matched_data": "616988",
+        "complete_data": "616988",
+        "matched_data_percent": 79.4232,
+        "complete_data_percent": 79.4232,
         "total_functions": 1989,
-        "matched_functions": 1967,
-        "matched_functions_percent": 98.8939,
+        "matched_functions": 1968,
+        "matched_functions_percent": 98.9442,
         "total_units": 138,
-        "complete_units": 123
+        "complete_units": 124
       }
     },
     {
