@@ -202,24 +202,6 @@ int obInstLineTest(void *, float *, float *, int, int, int);
         used++;                                                               \
     }
 
-/* On entering the polygon, calculate the next output offset while the
-   intersection's Z component is in flight. */
-#define DECAL_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
-__asm__(".macro div.s scale:vararg\n.purgem div.s; div.s \\scale\n"
-        ".macro div.s leave:vararg\n.purgem div.s; div.s \\leave\n"
-        ".macro div.s enter:vararg\n.purgem div.s; div.s \\enter\n"
-        DECAL_PIN(add.s, x:vararg) "add.s \\x\n"
-        DECAL_PIN(add.s, y:vararg) "add.s \\y\n"
-        DECAL_PIN(add.s, z:vararg)
-        DECAL_PIN(s.s, storeZ:vararg)
-        DECAL_PIN(mult, offset:vararg)
-        "mult \\offset\nadd.s \\z\ns.s \\storeZ\n"
-        DECAL_PIN(l.s, loadX:vararg)
-        DECAL_PIN(addu, address:vararg)
-        "addu \\address\nl.s \\loadX\n"
-        ".endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
-#undef DECAL_PIN
-
 /**
  * Clips a decal to a surface polygon and assigns its texture coordinates.
  *
@@ -290,7 +272,8 @@ int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *
                 }
             } else if (inside) {
                 INTERSECTION();
-                asm("" : : : "memory");
+                /* Fakematch: nobody reads x after this test. It leaves no code and only delays the offset of the copy. */
+                if (edges) x = 0;
                 COPY3(out[n], cur);
                 n++;
                 RECORD_EDGE();
@@ -340,10 +323,6 @@ int decalClipToPoly(Decal *d, float *normal, int u, int v, Point *vertices, u8 *
         return 0;
     return 1;
 }
-#ifdef VERSION_US_1_1
-#else
-__asm__(".purgem decalOrigin\n.purgem decalAxis");
-#endif
 #undef INTERSECTION
 #undef RECORD_EDGE
 
@@ -453,7 +432,6 @@ void matrixVecMul(float *, float *);
  */
 int decalAddNewDecal(int tex, int u, int v, float scale, int colour, Prop *prop, int part, int room,
                      float *pos, float *normal, Point *vertices, u8 *indices, int count, Edge *edges) {
-    int invalid = -1;
     int group = room / 8;
     int index = group * s_DecalsToGroup + s_NextDecal[group];
     float radius = s_DecalTextures[tex].f * scale;
@@ -461,21 +439,16 @@ int decalAddNewDecal(int tex, int u, int v, float scale, int colour, Prop *prop,
     Point up = {0, 1, 0}, sum, right, diff, down, corners[4];
     float uv[4][2], dot;
 #ifndef VERSION_US_1_1
-    /* Keep the sentinel live across removal. */
-    asm("" : "+r"(invalid));
     decalRemoveFromDrawList(d);
 #endif
-    if (prop && prop->type != 2) {
-#ifdef VERSION_US_1_1
-        /* The earlier layout reloads the owner after testing its type. */
-        asm("" : : "r"(part), "r"(invalid) : "$4");
-#else
-        asm("" : : "r"(part));
-#endif
+    if (prop && prop->type == 2) {
+        d->part = -1;
+        d->prop = 0;
+    } else if (prop) {
         d->part = part;
         d->prop = prop;
     } else {
-        d->part = invalid;
+        d->part = -1;
         d->prop = 0;
     }
 #ifndef VERSION_US_1_1
