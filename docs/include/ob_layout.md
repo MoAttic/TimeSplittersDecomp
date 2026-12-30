@@ -190,6 +190,18 @@ Behavior:
 
 - Built from the triangle strips and merged by obMergeChunkPolys; the final polygons and their indices share one output block with the other chunks of a part. obInstLineTest reads them.
 
+### struct ObVector
+
+```c
+struct ObVector
+```
+
+Three floats that are copied as one value.
+
+Behavior:
+
+- The ambient light code copies the constant directions of its line tests through it.
+
 ### struct ObChunkBounds
 
 ```c

@@ -188,7 +188,7 @@ Sends a textured strip of the warped background to the graphics hardware.
 
 Behavior:
 
-- Builds a triangle strip packet and appends it to the display list, adding the screen origin to each position. It is dlDrawTriangleStrip for textured vertices in whole pixels.
+- Builds a triangle strip packet and appends it to the display list, adding the screen origin to each position. It is dlDrawTriangleStrip for textured vertices that are already in sixteenths of a pixel.
 
 Parameters:
 

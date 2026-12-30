@@ -85,7 +85,7 @@
 - [music_layout](include/music_layout.md): 1 type, 0 functions
 - [newlib_layout](include/newlib_layout.md): 11 types, 0 functions
 - [newlib_reent](include/newlib_reent.md): 3 types, 0 functions
-- [ob_layout](include/ob_layout.md): 20 types, 0 functions
+- [ob_layout](include/ob_layout.md): 21 types, 0 functions
 - [pad](include/pad.md): 1 type, 0 functions
 - [pad_layout](include/pad_layout.md): 1 type, 0 functions
 - [particle_layout](include/particle_layout.md): 18 types, 0 functions
@@ -213,7 +213,7 @@
 - move
   - [move](src/move/move.md): 0 types, 12 functions
 - ob
-  - [ob](src/ob/ob.md): 1 type, 54 functions
+  - [ob](src/ob/ob.md): 1 type, 58 functions
 - pad
   - [pad](src/pad/pad.md): 5 types, 65 functions
 - player

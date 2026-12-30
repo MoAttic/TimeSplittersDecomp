@@ -121,6 +121,69 @@ Parameters:
 - `first`: Receives the test of the nearest light. Its `light` is null when none is in range.
 - `second`: Receives the test of the second nearest light. Its `light` is null when none is in range.
 
+### obDistanceSquared
+
+```c
+static inline float obDistanceSquared(float *a, float *b);
+```
+
+Squared distance between two points.
+
+Parameters:
+
+- `a`: First point.
+- `b`: Second point.
+
+Returns: The squared distance.
+
+### obInterpolate
+
+```c
+static inline void obInterpolate(float *d, float *a, float *b, float t);
+```
+
+Interpolates between two vectors.
+
+Parameters:
+
+- `d`: Result.
+- `a`: Vector at t 0.
+- `b`: Vector at t 1.
+- `t`: Factor from 0 to 1.
+
+### obLightFlickers
+
+```c
+static inline int obLightFlickers(int mode);
+```
+
+Tells whether a starting light mode changes the light over time.
+
+Parameters:
+
+- `mode`: Mode of a RoomLightInitial record.
+
+Returns: 1 for the pulse, blink and flicker modes 1 to 3.
+
+### obinstCalcAmbientLight
+
+```c
+void obinstCalcAmbientLight(ObInst *inst, float *out);
+```
+
+Finds the ambient colour of an instance from the floor below it.
+
+Behavior:
+
+- Reuses the colour kept in the owner prop when that is still good: on three of four frames, for an attached prop, and for a prop that stands still in a room with a constant light. Otherwise it drops a line from just above the prop, tests it against every triangle of the room model, and through a floor portal of the rooms below, and blends the vertex colours of the nearest triangle at the hit point. Grey 0.3 stands for no hit. The result goes to the prop. A player also gets a share of the colour of the muzzle flash, and the override colour of the instance goes on last.
+
+Parameters:
+
+- `inst`: Instance to light. Its owner prop MUST be set.
+- `out`: Receives red, green and blue from 0 to 1.
+
+Note: US 1.1 has no case for a detached head, whose position is relative to its first matrix.
+
 ### bgBulletGetClosest
 
 ```c

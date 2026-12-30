@@ -715,6 +715,7 @@ Page: [ob_layout](../include/ob_layout.md)
 - [ob_layout struct LightTest](../include/ob_layout.md#struct-lighttest): A candidate light for one point with its offset and squared distance.
 - [ob_layout struct ObBounds](../include/ob_layout.md#struct-obbounds): Axis aligned bounding box in part space.
 - [ob_layout struct ObPolygon](../include/ob_layout.md#struct-obpolygon): A convex collision polygon: vertex count, normal and vertex index list.
+- [ob_layout struct ObVector](../include/ob_layout.md#struct-obvector): Three floats that are copied as one value.
 - [ob_layout struct ObChunkBounds](../include/ob_layout.md#struct-obchunkbounds): Collision record of one model chunk: bounding box and merged polygons.
 - [ob_layout struct ObMerge](../include/ob_layout.md#struct-obmerge): Working state of the three pass polygon merge over the chunks of one part.
 - [ob_layout struct RlPart](../include/ob_layout.md#struct-rlpart): Model part record as twenty pointer sized words for relocation.

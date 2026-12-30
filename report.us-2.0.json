@@ -1,11 +1,11 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.9308,
+    "fuzzy_match_percent": 98.3925,
     "total_code": "978924",
-    "matched_code": "877404",
+    "matched_code": "881924",
     "complete_code": "449236",
-    "matched_code_percent": 89.6294,
+    "matched_code_percent": 90.0912,
     "complete_code_percent": 45.8908,
     "total_data": "789700",
     "matched_data": "495072",
@@ -13,8 +13,8 @@
     "matched_data_percent": 62.6911,
     "complete_data_percent": 62.6911,
     "total_functions": 2669,
-    "matched_functions": 2566,
-    "matched_functions_percent": 96.1409,
+    "matched_functions": 2567,
+    "matched_functions_percent": 96.1783,
     "total_units": 297,
     "complete_units": 255
   },
@@ -9998,11 +9998,11 @@
     {
       "name": "ob/ob.c.0",
       "measures": {
-        "fuzzy_match_percent": 67.9264,
+        "fuzzy_match_percent": 79.3452,
         "total_code": "39584",
-        "matched_code": "22084",
+        "matched_code": "26604",
         "complete_code": "0",
-        "matched_code_percent": 55.7902,
+        "matched_code_percent": 67.209,
         "complete_code_percent": 0.0,
         "total_data": "860",
         "matched_data": "0",
@@ -10010,8 +10010,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 55,
-        "matched_functions": 51,
-        "matched_functions_percent": 92.7273,
+        "matched_functions": 52,
+        "matched_functions_percent": 94.5455,
         "total_units": 1,
         "complete_units": 0
       },
@@ -10067,7 +10067,7 @@
         {
           "name": "obinstCalcAmbientLight",
           "size": "4520",
-          "fuzzy_match_percent": 0.0,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2468576"
           }
@@ -30233,11 +30233,11 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.6141,
+        "fuzzy_match_percent": 98.1501,
         "total_code": "843280",
-        "matched_code": "755716",
+        "matched_code": "760236",
         "complete_code": "330824",
-        "matched_code_percent": 89.6163,
+        "matched_code_percent": 90.1523,
         "complete_code_percent": 39.2306,
         "total_data": "776836",
         "matched_data": "483584",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 62.2505,
         "complete_data_percent": 62.2505,
         "total_functions": 1989,
-        "matched_functions": 1932,
-        "matched_functions_percent": 97.1342,
+        "matched_functions": 1933,
+        "matched_functions_percent": 97.1845,
         "total_units": 138,
         "complete_units": 108
       }
