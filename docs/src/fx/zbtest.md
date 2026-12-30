@@ -339,6 +339,25 @@ Behavior:
 
 - Reads the copied depth under each queued point of the test slot.
 
+### zbtestAddVisible
+
+```c
+static inline int zbtestAddVisible(ZBPoint *p, int *visible);
+```
+
+Adds the weight of one sample when its depth test passed.
+
+Behavior:
+
+- A sample passes when its depth rose by less than the squared depth divided by 65536.
+
+Parameters:
+
+- `p`: Sample to test.
+- `visible`: Sum that receives the weight.
+
+Returns: Always 1, so that a walk over the samples can use it as its condition.
+
 ### zbtestGetVisibleBias
 
 ```c

@@ -169,7 +169,7 @@
   - [specialfx](src/fx/specialfx.md): 0 types, 36 functions
   - [starfield](src/fx/starfield.md): 0 types, 8 functions
   - [weather](src/fx/weather.md): 0 types, 10 functions
-  - [zbtest](src/fx/zbtest.md): 0 types, 23 functions
+  - [zbtest](src/fx/zbtest.md): 0 types, 24 functions
 - game
   - [challenge](src/game/challenge.md): 0 types, 13 functions
   - [cheats](src/game/cheats.md): 1 type, 6 functions
