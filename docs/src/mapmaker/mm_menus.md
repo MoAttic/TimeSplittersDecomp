@@ -60,8 +60,6 @@ Parameters:
 
 - `ptr`: TextBox of the item
 
-Note: The code pins many values to fixed registers to match the original.
-
 ### menuitemmake
 
 ```c

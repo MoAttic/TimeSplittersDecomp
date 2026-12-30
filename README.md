@@ -19,21 +19,21 @@ A matching decompilation of *TimeSplitters* for the PlayStation 2.
 ## Progress
 
 <!-- progress -->
-<pre><code>all     [██████████████████▒░]  94.65% (~97.52%)</code><br><code>us-2.0  [██████████████████▒░]  94.64% (~97.46%)</code><br><code>us-1.1  [██████████████████▒░]  94.39% (~97.35%)</code><br><code>eu      [██████████████████▒░]  94.93% (~97.75%)</code></pre>
+<pre><code>all     [██████████████████▒░]  94.80% (~97.58%)</code><br><code>us-2.0  [██████████████████▒░]  94.78% (~97.51%)</code><br><code>us-1.1  [██████████████████▒░]  94.56% (~97.44%)</code><br><code>eu      [███████████████████░]  95.06% (~97.80%)</code></pre>
 
 <a href="https://itsmo.me/attic/cake-unbake/slus-20090/#timesplitters-decomp-us-2.0"><img src="docs/Artifacts/overview-us-2.0.svg" width="720"></a>
 
 | us-2.0 (SLUS-20090, North America). NTSC release, v2.00. SHA256 `19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2` |
 |---|
-| <pre><code>code      [███████████████████░]  96.36% (~99.88%)  943,344 of 978,924</code><br><code>data      [███████████████░░░░░]  79.58%  628,476 of 789,700</code><br><code>functions [███████████████████▒]  97.48% (~100.00%)  2,602 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,273 of 838,273</code></pre> |
+| <pre><code>code      [███████████████████░]  96.47% (~99.89%)  944,444 of 978,924</code><br><code>data      [███████████████░░░░░]  79.99%  631,748 of 789,700</code><br><code>functions [███████████████████▒]  97.52% (~100.00%)  2,603 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,273 of 838,273</code></pre> |
 
 | us-1.1 (SLUS-20090, North America). NTSC release, v1.10. SHA256 `68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8` |
 |---|
-| <pre><code>code      [███████████████████░]  96.19% (~99.89%)  920,340 of 956,756</code><br><code>data      [███████████████░░░░░]  78.69%  601,604 of 764,504</code><br><code>functions [███████████████████▒]  97.44% (~100.00%)  2,551 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
+| <pre><code>code      [███████████████████░]  96.30% (~99.89%)  921,424 of 956,756</code><br><code>data      [███████████████░░░░░]  79.34%  606,620 of 764,504</code><br><code>functions [███████████████████▒]  97.47% (~100.00%)  2,552 of 2,618</code><br><code>blobs     [████████████████████]  100.00%  816,934 of 816,934</code></pre> |
 
 | eu (SLES-50078, Europe). PAL release (EnFrDeEsIt), v1.00. SHA256 `4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb` |
 |---|
-| <pre><code>code      [███████████████████░]  96.36% (~99.88%)  944,236 of 979,820</code><br><code>data      [████████████████░░░░]  82.00%  734,736 of 895,924</code><br><code>functions [███████████████████▒]  97.48% (~100.00%)  2,602 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,367 of 838,367</code></pre> |
+| <pre><code>code      [███████████████████░]  96.48% (~99.89%)  945,336 of 979,820</code><br><code>data      [████████████████░░░░]  82.37%  738,008 of 895,924</code><br><code>functions [███████████████████▒]  97.52% (~100.00%)  2,603 of 2,669</code><br><code>blobs     [████████████████████]  100.00%  838,367 of 838,367</code></pre> |
 <!-- /progress -->
 
 ## License
