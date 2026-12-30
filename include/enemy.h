@@ -14,7 +14,7 @@ void enemyGunUpdate(Enemy *e);
 int checkInFront(Enemy *e, float *pos, float dot);
 void enemyDie(Enemy *e, Enemy *killer, int param2, int param3, int param4, int param5, int param6);
 void enemyInformHit(Enemy *e, Enemy *o);
-void drawLine(float *a, float *b, unsigned int input, float unused);
+void drawLine(float *a, float *b, unsigned int color, float unused);
 void enemyAddToWeaponList(void *prop, int pad);
 void enemyAddToBagList(void *prop, int pad);
 void enemyAddToHealthList(void *prop, int pad);

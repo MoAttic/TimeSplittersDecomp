@@ -5115,16 +5115,16 @@ void sceVu0CopyMatrix(float *, float *);
  * @behavior MUST draw a thin quad from `a` to `b` when the current player has a view matrix.
  * @param a Start point of 3 floats.
  * @param b End point of 3 floats.
- * @param input Packed colour. Its bytes are reversed for the display list.
+ * @param color Packed colour. Its bytes are reversed for the display list.
  * @param unused Ignored.
  */
-void drawLine(float *a, float *b, unsigned int input, float unused) {
-    register u32 col __asm__("$20") = input;
+void drawLine(float *a, float *b, unsigned int color, float unused) {
     float t[16], r[16], m[16], out[16];
     u32 *p = memdbAlloc(112);
     if (currentplayer->viewMatrix) {
         int zb = dlSetZB(3);
         u32 *q;
+        int i;
         dlSetClipTag(0);
         q = memdbAlloc(80);
         matrixTrans(t, 0.0f, 0.0f, 0.0f);
@@ -5142,10 +5142,7 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
         *q++ = ((u32 *)out)[0];
         *q++ = ((u32 *)out)[1];
         *q++ = ((u32 *)out)[2];
-        {
-            register u32 word __asm__("$4") = ((u32 *)out)[3];
-            *q++ = word;
-        }
+        *q++ = ((u32 *)out)[3];
         *q++ = ((u32 *)out)[4];
         *q++ = ((u32 *)out)[5];
         *q++ = ((u32 *)out)[6];
@@ -5188,24 +5185,8 @@ void drawLine(float *a, float *b, unsigned int input, float unused) {
         *(float *)p++ = b[2];
         *(float *)p++ = 1.0f;
         *p++ = 0x6e04c058;
-        {
-            u32 mid = col >> 8;
-            register u32 copy __asm__("$5") = mid;
-            u32 hi;
-            register u32 lo __asm__("$4");
-            u32 color;
-            register int j __asm__("$20");
-
-            mid &= 255;
-            copy &= 0xff00;
-            mid <<= 16;
-            hi = col >> 24;
-            mid |= copy;
-            lo = col << 24;
-            hi |= lo;
-            color = hi | mid;
-            for (j = 3; j >= 0; j--)
-                *p++ = color;
+        for (i = 3; i >= 0; i--) {
+            *p++ = ((color >> 24) & 0xff) | (((color >> 16) & 0xff) << 8) | (((color >> 8) & 0xff) << 16) | ((color & 0xff) << 24);
         }
         *p = 0x14000000;
         dlSetClipTag(1);
