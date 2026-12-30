@@ -28,6 +28,7 @@ typedef struct {
 } FILE;
 
 #include "../../../../../include/makebuf_layout.h"
+#include "../../../../../include/glue_layout.h"
 #include "../../../../../include/glue.h"
 #include "../../../../../include/stdio.h"
 
@@ -39,7 +40,7 @@ void __smakebuf(FILE *fp)
 {
 	unsigned int size, couldbetty;
 	char *p;
-	MakebufStat st;
+	struct stat st;
 
 	if (fp->flags & 0x2) {
 		fp->base = fp->p = fp->nbuf;

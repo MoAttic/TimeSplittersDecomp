@@ -18,17 +18,4 @@ struct MakebufReent {
 	void (*cleanup)(struct MakebufReent *);
 };
 
-/**
- * File status block as stream buffer setup needs it: only the file mode.
- * @behavior Stack buffer filled by _fstat_r in __smakebuf.
- */
-typedef struct {
-	/** Not read; first word of the status block. */
-	int dev;
-	/** File mode; the type bits 0xf000 distinguish a character device (0x2000) from a regular file (0x8000). */
-	int mode;
-	/** Not read; room for the rest of the status block that _fstat_r writes. */
-	char pad[104];
-} MakebufStat;
-
 #endif

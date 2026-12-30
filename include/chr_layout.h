@@ -276,12 +276,10 @@ struct CnChr {
     float acceleration;
     /** speedLimit: Highest speed. speed: Current speed. turnRate: Turn rate. */
     float speedLimit, speed, turnRate;
-    /**
-     * Squared distance within which a character hears of a fight without a line test; chrRespawn sets 36.
-     */
+    /** Squared distance within which a character hears of a fight without a line test; chrRespawn sets 36. */
     float informRadiusSq;
-    /** chrRespawn stores 6.0 here and no code reads it. */
-    float padb48;
+    /** The distance of informRadiusSq before squaring; chrRespawn sets 6. The distance test reads the square alone. */
+    float informRadius;
     /** stateSeconds: Seconds in the current state. stuckTimer: Timer between stuck checks. */
     float stateSeconds, stuckTimer;
     /** Countdown in seconds that drives a pulsing highlight in chrPropTick. */
@@ -399,70 +397,5 @@ typedef struct {
     /** Model scale. */
     float scale;
 } ChrDef;
-
-/**
- * Vertex data of one geometry set of a model part, as used by the bone fitting, bounds and hit test code.
- * @behavior Embedded in ModelPart; the arrays belong to the loaded model and are read only.
- */
-typedef struct {
-    /**
-     * Strip descriptors of 4 words each; word 0 holds the vertex count (low 15 bits), last-strip flag (bit 15) and
-     * winding (bit 16).
-     */
-    int *strips;
-    /** Vertex positions, 3 floats each. */
-    float *verts;
-    /** Texture coordinates, 16 bytes per vertex; read by the object code. */
-    int (*st)[4];
-    /** Vertex colours, one word per vertex; read by the object code. */
-    int *rgba;
-    /** 4 bytes per vertex; the first selects the matrix: 0 parent part, 1 child part, 2 this part. */
-    unsigned char *flags;
-} ModelVerts;
-
-/**
- * 80-byte model part record with its geometry, as read by the bounds code and the character hit tests.
- * @behavior The records precede the model header in loaded model data and are read only. ob.c views the same record as
- * ObPart.
- */
-typedef struct {
-    /**
-     * 0 means all vertices use this part's matrix and bounds it from its own bone to the next type 0 part; 1 to 3 join
-     * the parent and child bones and pick a matrix per vertex.
-     */
-    signed char type;
-    /** Matrix index of the part. */
-    signed char mtxidx;
-    /** Parent part index, or negative. */
-    signed char parent;
-    /** Child part index, or negative. */
-    signed char child;
-    /** Next sibling part index, or negative. */
-    signed char next;
-    /** Not accessed. */
-    unsigned char pad5;
-    /** Number of records in lights. */
-    signed char numlights;
-    /** Number of extra points transformed with the second geometry set. */
-    unsigned char numpoints;
-    /** List of vertex ranges ended by a negative end value, or null. */
-    void *geom;
-    /** Vertex range list of the second geometry set, or null. */
-    void *geom2;
-    /** Array of light records. */
-    void *lights;
-    /** Vertex data of the part. */
-    ModelVerts sub;
-    /** Normals of the first geometry set, 12 bytes per vertex, or null. */
-    float (*normals)[3];
-    /** Vertex data of the second geometry set. */
-    ObGeometry secondSet;
-    /** Mask of the instance part bits that enable this part in line tests; 0 means always enabled. */
-    unsigned int visibilityMask;
-    /** Extra points transformed with the second geometry set, numpoints of them. */
-    float (*points)[3];
-    /** Heap array of collision records, one per chunk, set by obCalcPartBounds; null without chunks. */
-    struct ObChunkBounds *bounds;
-} ModelPart;
 
 #endif

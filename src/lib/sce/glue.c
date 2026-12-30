@@ -214,15 +214,15 @@ int isatty(int fd)
 /**
  * C library status hook.
  *
- * @behavior MUST describe every descriptor as a character device with no blocks.
+ * @behavior MUST describe every descriptor as a character device with no preferred block size.
  * @param fd ignored
- * @param st receives mode 0x2000 and a block count of 0
+ * @param st receives mode 0x2000 and a block size of 0
  * @return always 0
  */
 int fstat(int fd, struct stat *st)
 {
 	st->mode = 0x2000;
-	st->blocks = 0;
+	st->blksize = 0;
 	return 0;
 }
 

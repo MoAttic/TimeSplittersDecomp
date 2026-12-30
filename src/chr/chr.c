@@ -1435,20 +1435,6 @@ void chrAddFloorMoveToPos(int index, float *pos, float *yaw) {
 }
 
 
-/**
- * One vertex run of the geometry of a character part.
- * @behavior The bounds code reads runs in order until end is negative, taking count vertices from index start.
- */
-typedef struct {
-    /** Not read here. */
-    int pad0, stripIndex, pad8;
-    /** Index of the first vertex of the run. */
-    int start;
-    /** Number of vertices in the run. */
-    int count;
-    /** Negative on the entry that ends the list. */
-    int end;
-} BbGeom;
 
 /**
  * Header of a character model as the bone bounds code reads it.
@@ -1492,11 +1478,11 @@ void sceVu0InversMatrix(void *dst, void *src);
  */
 void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float *outB) {
     BbModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)model - model->numparts;
-    ModelPart *part = &parts[idx];
-    ModelPart *parent;
-    ModelPart *child;
-    BbGeom *g;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    ObPart *part = &parts[idx];
+    ObPart *parent;
+    ObPart *child;
+    ObVifChunk *g;
     float min[3];
     float max[3];
     float mtxA[4][4];
@@ -1509,7 +1495,7 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
     unsigned char *fl;
     int i;
     float ang;
-    ModelVerts *s;
+    ObGeometry *s;
     if (part->parent >= 0) {
         parent = &parts[part->parent];
     } else {
@@ -1520,8 +1506,8 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
     } else {
         child = 0;
     }
-    g = part->geom;
-    s = &part->sub;
+    g = part->chunks[0];
+    s = &part->geometry[0];
     if (g != 0) {
         min[2] = CHR_FLT_MAX;
         min[1] = CHR_FLT_MAX;
@@ -1537,25 +1523,25 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
         matrixVecMul(mtxA, d);
         ang = atan2f(d[0], d[1]);
         matrixRotZ(mtxB, ang);
-        for (; g->end >= 0; g++) {
-            v = s->verts + g->start * 3;
-            fl = s->flags + g->start * 4;
-            for (i = 0; i < g->count; i++, v += 3, fl += 4) {
+        for (; g->format >= 0; g++) {
+            v = s->xyz[g->start];
+            fl = (unsigned char *)&s->indices[g->start];
+            for (i = 0; i < g->vertices; i++, v += 3, fl += 4) {
                 tmp[0] = v[0];
                 tmp[1] = v[1];
                 tmp[2] = v[2];
-                if (part->type == 0) {
-                    matrixVecMul(ob->mtx[part->mtxidx], tmp);
+                if (part->kind == 0) {
+                    matrixVecMul(ob->mtx[part->matrix], tmp);
                 } else {
                     switch (fl[0]) {
                     case 0:
-                        matrixVecMul(ob->mtx[parent->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[parent->matrix], tmp);
                         break;
                     case 1:
-                        matrixVecMul(ob->mtx[child->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[child->matrix], tmp);
                         break;
                     case 2:
-                        matrixVecMul(ob->mtx[part->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[part->matrix], tmp);
                         break;
                     }
                 }
@@ -1600,20 +1586,6 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
 }
 
 
-/**
- * One vertex run of the geometry of a character part.
- * @behavior The bounds code reads runs in order until end is negative, taking count vertices from index start.
- */
-typedef struct {
-    /** Not read here. */
-    int pad0, stripIndex, pad8;
-    /** Index of the first vertex of the run. */
-    int start;
-    /** Number of vertices in the run. */
-    int count;
-    /** Negative on the entry that ends the list. */
-    int end;
-} FpGeom;
 
 
 void matrixVecMul(void *m, float *v);
@@ -1630,18 +1602,18 @@ void matrixVecMul(void *m, float *v);
  */
 void findPartCenterPos(FpOb *ob, int idx, float *out) {
     FpModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)model - model->numparts;
-    ModelPart *part = &parts[idx];
-    ModelPart *parent;
-    ModelPart *child;
-    FpGeom *g;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    ObPart *part = &parts[idx];
+    ObPart *parent;
+    ObPart *child;
+    ObVifChunk *g;
     float min[3];
     float max[3];
     float tmp[3];
     float *v;
     unsigned char *fl;
     int i;
-    ModelVerts *s;
+    ObGeometry *s;
     if (part->parent >= 0) {
         parent = &parts[part->parent];
     } else {
@@ -1652,8 +1624,8 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
     } else {
         child = 0;
     }
-    g = part->geom;
-    s = &part->sub;
+    g = part->chunks[0];
+    s = &part->geometry[0];
     if (g != 0) {
         min[2] = CHR_FLT_MAX;
         min[1] = CHR_FLT_MAX;
@@ -1661,25 +1633,25 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
         max[2] = -CHR_FLT_MAX;
         max[1] = -CHR_FLT_MAX;
         max[0] = -CHR_FLT_MAX;
-        for (; g->end >= 0; g++) {
-            v = s->verts + g->start * 3;
-            fl = s->flags + g->start * 4;
-            for (i = 0; i < g->count; i++, v += 3, fl += 4) {
+        for (; g->format >= 0; g++) {
+            v = s->xyz[g->start];
+            fl = (unsigned char *)&s->indices[g->start];
+            for (i = 0; i < g->vertices; i++, v += 3, fl += 4) {
                 tmp[0] = v[0];
                 tmp[1] = v[1];
                 tmp[2] = v[2];
-                if (part->type == 0) {
-                    matrixVecMul(ob->mtx[part->mtxidx], tmp);
+                if (part->kind == 0) {
+                    matrixVecMul(ob->mtx[part->matrix], tmp);
                 } else {
                     switch (fl[0]) {
                     case 0:
-                        matrixVecMul(ob->mtx[parent->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[parent->matrix], tmp);
                         break;
                     case 1:
-                        matrixVecMul(ob->mtx[child->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[child->matrix], tmp);
                         break;
                     case 2:
-                        matrixVecMul(ob->mtx[part->mtxidx], tmp);
+                        matrixVecMul(ob->mtx[part->matrix], tmp);
                         break;
                     }
                 }
@@ -1733,7 +1705,7 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int i;
     FpOb *ob = (FpOb *)chr->prop->ob;
     FpModel *model = ob->model;
-    ModelPart *parts = (ModelPart *)model - model->numparts;
+    ObPart *parts = (ObPart *)model - model->numparts;
     float min[3] = {3.402823466e38f, 3.402823466e38f, 3.402823466e38f};
     float max[3] = {-3.402823466e38f, -3.402823466e38f, -3.402823466e38f};
     float center[3];
@@ -1741,25 +1713,25 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
     int j, k, n;
 
     for (i = 0; i < model->numparts; i++) {
-        ModelPart *part = &parts[i];
-        ModelPart *parent = part->parent >= 0 ? &parts[part->parent] : 0;
-        ModelPart *child = part->child >= 0 ? &parts[part->child] : 0;
+        ObPart *part = &parts[i];
+        ObPart *parent = part->parent >= 0 ? &parts[part->parent] : 0;
+        ObPart *child = part->child >= 0 ? &parts[part->child] : 0;
         ChrHitShape *shape = &chr->parts[i];
-        FpGeom *g = part->geom;
-        ModelVerts *sub = &part->sub;
+        ObVifChunk *g = part->chunks[0];
+        ObGeometry *sub = &part->geometry[0];
         int bones[3];
         float start[2][3], end[2][3], origin[3];
         float *verts;
         unsigned char *flags;
-        switch (part->type) {
+        switch (part->kind) {
         case 0: {
-            ModelPart *next = child;
-            bones[0] = part->mtxidx;
+            ObPart *next = child;
+            bones[0] = part->matrix;
             bones[1] = -1;
             bones[2] = -1;
             while (next) {
-                if (next->type == 0) {
-                    bones[1] = next->mtxidx;
+                if (next->kind == 0) {
+                    bones[1] = next->matrix;
                     break;
                 }
                 next = BOUNDS_CHILD(next);
@@ -1769,13 +1741,13 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
         case 1:
         case 2:
         case 3: {
-            ModelPart *next = BOUNDS_CHILD(child);
-            bones[0] = parent->mtxidx;
-            bones[1] = child->mtxidx;
+            ObPart *next = BOUNDS_CHILD(child);
+            bones[0] = parent->matrix;
+            bones[1] = child->matrix;
             bones[2] = -1;
             while (next) {
-                if (next->type == 0) {
-                    bones[2] = next->mtxidx;
+                if (next->kind == 0) {
+                    bones[2] = next->matrix;
                     break;
                 }
                 next = BOUNDS_CHILD(next);
@@ -1806,26 +1778,26 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
             radiusSq[0] = radiusSq[1] = 0.0f;
             minT[0] = minT[1] = CHR_FLT_MAX;
             maxT[0] = maxT[1] = -CHR_FLT_MAX;
-            for (; g->end >= 0; g++) {
-                verts = sub->verts + g->start * 3;
-                flags = sub->flags + g->start * 4;
-                for (j = 0; j < g->count; j++, verts += 3, flags += 4) {
+            for (; g->format >= 0; g++) {
+                verts = sub->xyz[g->start];
+                flags = (unsigned char *)&sub->indices[g->start];
+                for (j = 0; j < g->vertices; j++, verts += 3, flags += 4) {
                     float v[3], delta[3], closest[3], dist;
                     BOUNDS_COPY(v, verts);
-                    if (part->type == 0) {
-                        matrixVecMul(ob->mtx[part->mtxidx], v);
+                    if (part->kind == 0) {
+                        matrixVecMul(ob->mtx[part->matrix], v);
                     } else {
                         switch (*flags) {
-                        case 0: matrixVecMul(ob->mtx[parent->mtxidx], v); break;
-                        case 1: matrixVecMul(ob->mtx[child->mtxidx], v); break;
-                        case 2: matrixVecMul(ob->mtx[part->mtxidx], v); break;
+                        case 0: matrixVecMul(ob->mtx[parent->matrix], v); break;
+                        case 1: matrixVecMul(ob->mtx[child->matrix], v); break;
+                        case 2: matrixVecMul(ob->mtx[part->matrix], v); break;
                         }
                     }
                     for (k = 0; k < 3; k++) {
                         if (v[k] < min[k]) min[k] = v[k];
                         if (v[k] > max[k]) max[k] = v[k];
                     }
-                    if (part->type == 0) counts[2]++;
+                    if (part->kind == 0) counts[2]++;
                     else counts[*flags]++;
                     if (shape->kind == 1) {
                         float x = origin[0] - v[0];
@@ -1867,9 +1839,9 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
                 if (counts[j] > counts[best]) best = j;
             }
             switch (best) {
-            case 0: shape->bone = parent->mtxidx; break;
-            case 1: shape->bone = child->mtxidx; break;
-            case 2: shape->bone = part->mtxidx; break;
+            case 0: shape->bone = parent->matrix; break;
+            case 1: shape->bone = child->matrix; break;
+            case 2: shape->bone = part->matrix; break;
             }
             if (shape->kind == 1) {
                 float inv[16];
@@ -1956,18 +1928,18 @@ int hittestLineTri(float *, float *, float *, float *, float *, float *, float *
 #define LINE_VERTEX(dst, src)                                 \
     {                                                         \
         HIT_COPY(dst, src);                                   \
-        if (!part->type)                                      \
-            matrixVecMul(ob->mtx[part->mtxidx], dst);       \
+        if (!part->kind)                                      \
+            matrixVecMul(ob->mtx[part->matrix], dst);       \
         else                                                  \
             switch (*fl) {                                    \
             case 0:                                           \
-                matrixVecMul(ob->mtx[parent->mtxidx], dst); \
+                matrixVecMul(ob->mtx[parent->matrix], dst); \
                 break;                                        \
             case 1:                                           \
-                matrixVecMul(ob->mtx[child->mtxidx], dst);  \
+                matrixVecMul(ob->mtx[child->matrix], dst);  \
                 break;                                        \
             case 2:                                           \
-                matrixVecMul(ob->mtx[part->mtxidx], dst);   \
+                matrixVecMul(ob->mtx[part->matrix], dst);   \
                 break;                                        \
             }                                                 \
         fl += 4;                                              \
@@ -2012,7 +1984,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                    float *normal, int flags) {
     ChrInstance *ob = (ChrInstance *)prop->ob;
     int *count = &ob->model->numparts;
-    ModelPart *parts = (ModelPart *)count - *count;
+    ObPart *parts = (ObPart *)count - *count;
     int found = 0, i;
     float point[3] = {0, 0, 0}, dir[3] = {0, 1, 0};
     float best = CHR_FLT_MAX;
@@ -2046,11 +2018,11 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
         matrixVecMulAligned(inv, origin);
         matrixVecMulAligned(inv, ray);
         for (i = 0; i < *count; i++) {
-            ModelPart *part = parts + i;
-            ModelPart *parent = part->parent >= 0 ? parts + part->parent : 0;
-            ModelPart *child = part->child >= 0 ? parts + part->child : 0;
-            ModelVerts *sub = &part->sub;
-            BbGeom *geom = part->geom;
+            ObPart *part = parts + i;
+            ObPart *parent = part->parent >= 0 ? parts + part->parent : 0;
+            ObPart *child = part->child >= 0 ? parts + part->child : 0;
+            ObGeometry *sub = &part->geometry[0];
+            ObVifChunk *geom = part->chunks[0];
             ChrHitShape *shape = chr->parts + i;
             float norm[4], center[4], a[4], b[4];
             int ok;
@@ -2070,10 +2042,10 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
             if (!ok)
                 continue;
             if (flags & 2) {
-                for (; geom->end >= 0; geom++) {
-                    int *strip = sub->strips + geom->stripIndex * 4;
-                    float(*verts)[3] = (float(*)[3])sub->verts + geom->start;
-                    unsigned char *fl = sub->flags + geom->start * 4;
+                for (; geom->format >= 0; geom++) {
+                    int *strip = sub->packets[geom->firstPacket];
+                    float(*verts)[3] = sub->xyz + geom->start;
+                    unsigned char *fl = (unsigned char *)&sub->indices[geom->start];
                     int done = 0;
                     int size = *strip & 32767, last = *strip & 32768;
                     int reverse = !(*strip & 65536);
@@ -2459,7 +2431,7 @@ void chrRespawn(int *c) {
     chr->hitMarker = 0;
     chr->spawnPending = 0;
     chr->informRadiusSq = 36.0f;
-    chr->padb48 = 6.0f;
+    chr->informRadius = 6.0f;
     chr->floorHeight = CHR_FLT_MAX;
     chr->shotPos[0] = 0;
     chr->shotPos[1] = 0;
