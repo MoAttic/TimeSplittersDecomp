@@ -1561,7 +1561,7 @@ Parameters:
 - `extra`: 0, or the address of a record read at offset 156.
 - `flags`: Bit 2 damages even without the damageable flag and ignores the flashing protection.
 
-Note: Quirk: one inline asm barrier after the health ratio keeps the original branch placement. The death sound count loops with goto, which the compiler does not strength reduce.
+Note: Quirk: the death sound count loops with goto, which the compiler does not strength reduce.
 
 ### propKill
 
