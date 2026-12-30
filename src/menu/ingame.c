@@ -5,6 +5,7 @@
 #include "../../include/ingame.h"
 #include "../../include/lv.h"
 #include "../../include/ingame_layout.h"
+#include "../../include/misc_layout.h"
 #include "../../include/ingame.h"
 
 
@@ -503,27 +504,9 @@ void ingameMenutick(MenuPage *page, void *menu) {
 }
 
 
-/**
- * One row of the in game scoreboard.
- *
- * @behavior drawRankingsTable fills one per character or team and bubbleSort orders pointers to
- *   them from the highest score down.
- * @invariant `score` is the sort key: a kill count on tabs 1 and 2, or the team score on tab 3.
- * @invariant `chr` is the character shown, on tab 3 the first one found on the team. It MUST NOT be
- *   null in a drawn row.
- */
-typedef struct {
-    /** Points shown in the row. */
-    int score;
-    /** Character shown in the row. */
-    RankChr *chr;
-} IgmRankEntry;
-
-
-
 char *vafmt(const char *, ...);
 int teamGetScore(int team);
-void bubbleSort(IgmRankEntry *, IgmRankEntry **, int);
+void bubbleSort(SortItem *, SortItem **, int);
 void guiHGradient(int, int, int, int, u32, int, int);
 const char *gameGetTeamName(int);
 char *gameFormatBagTagTime(int);
@@ -537,75 +520,52 @@ char *gameFormatBagTagTime(int);
  *   several players, keeping this player's tab 3 row in view. Tab 3 has one row for each team that
  *   chrinfo names. Versions other than us-1.1 give equal scores the same rank number. Selects a
  *   font by player count and restores the previous one.
+ * @invariant `key` of a row is a kill count on tabs 1 and 2 or the team score on tab 3. `payload`
+ *   holds the address of the character shown, on tab 3 the first one found on the team.
  * @param cur Tab being shown, 1 through 3.
- * @note Quirk: register pins and inline statements remain in the two fill loops. Plain C changes
- *   the order of the pointer add and score store of the tab 3 loop, and merges the two kill lookups
- *   of the other loop into one load.
  */
 void drawRankingsTable(int cur) {
-    IgmRankEntry entries[108];
-    IgmRankEntry *order[18];
+    SortItem entries[108];
+    SortItem *order[18];
     u8 seen[109];
     int limit, font;
     RankChr *me = (RankChr *)((Prop *)currentplayer[96])->door;
     int mine, left, right;
     RankChr *chr;
     int cell, i, rank, remaining, y;
-#ifdef VERSION_US_1_1
-    register int count asm("$19");
-#else
-    register int count asm("$21");
-#endif
+    int count;
     int width;
     const char *text;
     u32 fg, bg;
 
     if (cur == 3) {
         memset(seen, 0, sizeof(seen));
-        i = 0;
         count = 0;
-        if (lvnumplayers + numactivechars > 0) do {
+        for (i = 0; i < lvnumplayers + numactivechars; i++) {
             int team = chrinfo[i].team;
             if (!seen[team]) {
-                int points;
-                int offset;
-                RankChr *players;
-                IgmRankEntry *row;
-                RankChr **slot;
                 seen[team] = 1;
-                points = teamGetScore(team);
-                offset = count * sizeof(IgmRankEntry);
-                players = chrinfo;
-                row = (IgmRankEntry *)((u8 *)entries + offset);
-                slot = &entries[0].chr;
-                __asm__("" : : "r"(slot));
-                row->score = points;
-                slot = (RankChr **)((u8 *)slot + offset);
-                __asm__("sw %1,0(%2)" : "=m"(entries) : "r"(&players[i]), "r"(slot));
+                entries[count].key = teamGetScore(team);
+                entries[count].payload = (int)&chrinfo[i];
                 count++;
             }
-        } while (++i < lvnumplayers + numactivechars);
+        }
     } else {
-        i = 0;
-        if (lvnumplayers + numactivechars > 0) for (;;) {
-            int stride = sizeof(RankChr);
-            int offset;
-            RankChr *player;
-            int mode;
-            offset = i * stride;
-            player = (RankChr *)(offset + (u8 *)chrinfo);
-            mode = cur;
-            if (mode != 1) {
-                int side = cur;
-                if (side == 2) count = me->kills[i];
-                else count = 0;
-            } else {
+        for (i = 0; i < lvnumplayers + numactivechars; i++) {
+            RankChr *player = &chrinfo[i];
+            switch (cur) {
+            case 2:
+                count = me->kills[i];
+                break;
+            case 1:
                 count = player->kills[*currentplayer];
-                __asm__("" : : "r"(count));
+                break;
+            default:
+                count = 0;
+                break;
             }
-            entries[i].chr = player;
-            entries[i].score = count;
-            { register int end asm("$4") = lvnumplayers + numactivechars;  if (++i >= end) break; }
+            entries[i].key = count;
+            entries[i].payload = (int)player;
         }
         count = i;
     }
@@ -623,7 +583,7 @@ void drawRankingsTable(int cur) {
     if (count < limit) limit = count;
     if (cur == 3) {
         for (i = 0; i < count; i++) {
-            if (order[i]->chr == me) mine = i;
+            if ((RankChr *)order[i]->payload == me) mine = i;
         }
     }
     font = textSelect(ilinkGetNumLocalPlayers() >= 2);
@@ -632,13 +592,13 @@ void drawRankingsTable(int cur) {
     right = left + width + 8;
     y = window.y0 + (window.ywide ? 20 : 38) + (10 >> window.ywide);
     for (i = 0, remaining = limit; remaining && i < count; i++) {
-        chr = order[i]->chr;
-        if ((cur == 1 || cur == 2) && order[i]->score == 0) continue;
+        chr = (RankChr *)order[i]->payload;
+        if ((cur == 1 || cur == 2) && order[i]->key == 0) continue;
         if (i < mine && remaining == 1) continue;
         if (remaining == 1 && i > limit - 1) y += 4 >> window.ywide;
         guiHGradient(left, y, right, y + RANK_HEIGHT, chr->colour, 80, 16);
         if (chr->chrnum == me->chrnum) {
-            if (cur == 1 || cur == 2 || order[i]->score < 0 || (remaining == 1 && i > limit - 1)) {
+            if (cur == 1 || cur == 2 || order[i]->key < 0 || (remaining == 1 && i > limit - 1)) {
                 fg = 0x7f1e1e80;
                 bg = 80;
             } else {
@@ -651,15 +611,15 @@ void drawRankingsTable(int cur) {
         }
         rank = i;
 #ifndef VERSION_US_1_1
-        while (rank > 0 && order[rank - 1]->score == order[i]->score) rank--;
+        while (rank > 0 && order[rank - 1]->key == order[i]->key) rank--;
 #endif
         text = vafmt(igmFmtD, rank + 1);
         textOutline(left - textWidth(text) - 8, y, text, fg, bg);
         if ((curgameparms.flags & 1) && cur == 3) text = gameGetTeamName(chr->team);
         else text = chr->name;
         textOutline(left + 4, y, text, fg, bg);
-        if (curgameparms.gametype == 1 && cur != 2 && cur != 1) text = gameFormatBagTagTime(order[i]->score);
-        else text = vafmt(igmFmtD, order[i]->score);
+        if (curgameparms.gametype == 1 && cur != 2 && cur != 1) text = gameFormatBagTagTime(order[i]->key);
+        else text = vafmt(igmFmtD, order[i]->key);
         fontflags |= 2;
         cell = textWidth(text) + 4;
         textOutline(right - cell, y, text, fg, bg);
