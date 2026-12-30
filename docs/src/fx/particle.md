@@ -914,7 +914,7 @@ Parameters:
 ### particleTrailGfx
 
 ```c
-void particleTrailGfx(void *group, float *m);
+void particleTrailGfx(TrailGroup *g, float *m);
 ```
 
 Draws the particles of a trail group as rotated sprites.
@@ -925,7 +925,7 @@ Behavior:
 
 Parameters:
 
-- `group`: Trail group.
+- `g`: Trail group.
 - `m`: World to clip matrix.
 
 ### particleBurstGfx

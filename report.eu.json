@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.8979,
+    "fuzzy_match_percent": 99.909,
     "total_code": "979820",
-    "matched_code": "945336",
-    "complete_code": "748884",
-    "matched_code_percent": 96.4806,
-    "complete_code_percent": 76.4308,
+    "matched_code": "947548",
+    "complete_code": "797148",
+    "matched_code_percent": 96.7063,
+    "complete_code_percent": 81.3566,
     "total_data": "895924",
-    "matched_data": "738008",
-    "complete_data": "738008",
-    "matched_data_percent": 82.374,
-    "complete_data_percent": 82.374,
+    "matched_data": "741968",
+    "complete_data": "741968",
+    "matched_data_percent": 82.816,
+    "complete_data_percent": 82.816,
     "total_functions": 2669,
-    "matched_functions": 2603,
-    "matched_functions_percent": 97.5272,
+    "matched_functions": 2604,
+    "matched_functions_percent": 97.5646,
     "total_units": 297,
-    "complete_units": 272
+    "complete_units": 273
   },
   "units": [
     {
@@ -14146,22 +14146,22 @@
     {
       "name": "fx/particle.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7762,
+        "fuzzy_match_percent": 100.0,
         "total_code": "48264",
-        "matched_code": "46052",
-        "complete_code": "0",
-        "matched_code_percent": 95.4169,
-        "complete_code_percent": 0.0,
+        "matched_code": "48264",
+        "complete_code": "48264",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "3960",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "3960",
+        "complete_data": "3960",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 54,
-        "matched_functions": 53,
-        "matched_functions_percent": 98.1481,
+        "matched_functions": 54,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -14527,7 +14527,7 @@
         {
           "name": "particleTrailGfx",
           "size": "2104",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2750784"
           }
@@ -14598,7 +14598,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.8976,
+        "fuzzy_match_percent": 99.9104,
         "total_code": "844152",
-        "matched_code": "823624",
-        "complete_code": "630448",
-        "matched_code_percent": 97.5682,
-        "complete_code_percent": 74.6842,
+        "matched_code": "825836",
+        "complete_code": "678712",
+        "matched_code_percent": 97.8302,
+        "complete_code_percent": 80.4016,
         "total_data": "883060",
-        "matched_data": "726536",
-        "complete_data": "726536",
-        "matched_data_percent": 82.2748,
-        "complete_data_percent": 82.2748,
+        "matched_data": "730496",
+        "complete_data": "730496",
+        "matched_data_percent": 82.7233,
+        "complete_data_percent": 82.7233,
         "total_functions": 1989,
-        "matched_functions": 1969,
-        "matched_functions_percent": 98.9945,
+        "matched_functions": 1970,
+        "matched_functions_percent": 99.0447,
         "total_units": 138,
-        "complete_units": 125
+        "complete_units": 126
       }
     },
     {
