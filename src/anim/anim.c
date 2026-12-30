@@ -330,7 +330,11 @@ void calMatrices(AnimUpdateOb *ob) {
         } else {
             t = mix;
         }
-        /* The second reset is needed for the retail bytes: mix is zero here already. */
+        /*
+         * The same statements as for the first pair of keys, on the same local. The retail code holds the
+         * second reset: with one reset alone, combine or local-alloc folds the zero into the else arm, in
+         * each of about 800 forms compared (inline helpers, macros and block locals among them).
+         */
         mix = 0.0f;
         if (nextLo != nextHi) {
             start = anim2->keys[nextLo] / 60.0f;

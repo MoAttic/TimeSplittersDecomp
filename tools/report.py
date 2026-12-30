@@ -42,7 +42,6 @@ HARDWARE_HEADER = os.path.join("include", "eesync.h")
 # Functions that give the bytes of the program only through a construct nobody would write, by unit and name. Each
 # counts as fuzzy. The comment in the source names the construct. An entry goes when a natural form is found.
 FAKEMATCHES = frozenset({
-    ("anim/anim.c", "calMatrices"),  # a second reset of a local that is zero already
     ("bg/bg.c", "bgTileLoadLevel"),  # a last value of a counter nobody reads again
     ("chr/chr.c", "chrSwipeTestChr"),  # a loop that runs once and only weighs the squared distance
     ("enemy/enemy.c", "enemyPatrol"),  # a last test that sets a local nobody reads again
