@@ -679,8 +679,6 @@ Parameters:
 
 Returns: The new prop.
 
-Note: Quirk: pins registers with inline asm to match the original code.
-
 ### doorNewInVolume
 
 ```c
