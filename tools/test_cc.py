@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import order_symbols, ee_la, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, vu_registers  # noqa: E402
+from cc import order_symbols, ee_la, label_nops, lis_slots, r5900_mfc1_mult, r5900_mult, vu_control, vu_registers  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -43,6 +43,19 @@ class VuRegisterTests(unittest.TestCase):
         for line in ("\tvwaitq", "\tvmulax.xyz $ACCxyz,$vf6xyz,$vf5x", "\tlw\t$4,Q", "\tjal\tACC", "Q:"):
             with self.subTest(line=line):
                 self.assertEqual(vu_registers(line), line)
+
+
+class VuControlTests(unittest.TestCase):
+    def test_a_control_write_becomes_its_word(self):
+        # The assembler of Sony's kit makes these words and sets no nop before a vector instruction.
+        for line, word in (("\tctc2 $0,$vi16", "\t.word\t0x48c08000"), ("\tctc2 $2,$vi28", "\t.word\t0x48c2e000")):
+            with self.subTest(line=line):
+                self.assertEqual(vu_control(line), word)
+
+    def test_other_lines_are_left_alone(self):
+        for line in ("\tcfc2 $2,$vi16", "\tqmtc2 $2,$vf6", "\tctc1\t$2,$31", "\tvnop"):
+            with self.subTest(line=line):
+                self.assertEqual(vu_control(line), line)
 
 
 class EeLaTests(unittest.TestCase):

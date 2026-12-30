@@ -374,6 +374,15 @@ def vu_registers(line):
     return line
 
 
+def vu_control(line):
+    """The GNU assembler puts a nop between ctc2 and a vector instruction. The Sony assembler puts none, so ctc2 becomes
+    its word, which the GNU assembler does not check."""
+    m = re.match(r"^\s*ctc2\s+\$(\d+),\s*\$vi(\d+)$", line)
+    if m:
+        return "\t.word\t0x%08x" % (0x48c00000 | int(m[1]) << 16 | int(m[2]) << 11)
+    return line
+
+
 def gnu_text(lines, src):
     """The text of the compiler, changed so that the GNU assembler gives what the Sony assembler makes of it."""
     ext = [l for l in lines if l.lstrip().startswith(".extern")]
@@ -388,7 +397,7 @@ def gnu_text(lines, src):
     body = r5900_hilo_div(body)
     body = r5900_sqrt(body)
     body = r5900_mfc1_mult(body)
-    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", vu_registers(l))) for l in body]
+    body = [r5900_mult(re.sub(r"^(\s*)break\t(\d+)$", r"\1break\t0,\2", vu_control(vu_registers(l)))) for l in body]
     return "\n".join(ext + body)
 
 
