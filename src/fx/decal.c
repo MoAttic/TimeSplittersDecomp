@@ -140,9 +140,9 @@ void decalReset(void) {
  * Allocates the decal pool for a new level.
  *
  * @behavior Picks 500, 400, 265 or 200 slots for 1 to 4 players, allocates and zeroes them, then calls decalRestart.
+ * @note The size is rounded up to 16 bytes like every pool size. A Decal has 240 bytes, so the rounding folds away.
  */
 void decalReset(void) {
-    register unsigned int bytes __asm__("$2");
     switch (lvnumplayers) {
     case 1:
     default: s_MaxNumDecals = 500; break;
@@ -150,9 +150,8 @@ void decalReset(void) {
     case 3: s_MaxNumDecals = 265; break;
     case 4: s_MaxNumDecals = 200; break;
     }
-    bytes = s_MaxNumDecals * sizeof(Decal);
-    s_Decals = memAlloc(bytes, 1);
-    memset(s_Decals, 0, sizeof(Decal) * s_MaxNumDecals);
+    s_Decals = memAlloc((s_MaxNumDecals * sizeof(Decal) + 15) & ~15, 1);
+    memset(s_Decals, 0, (s_MaxNumDecals * sizeof(Decal) + 15) & ~15);
     decalRestart();
 }
 #endif
