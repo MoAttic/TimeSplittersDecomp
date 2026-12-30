@@ -2202,8 +2202,6 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
         if (part->kind == 1) {
 
             float dist;
-            register float t asm("$f21");
-            register float value asm("$f22");
             HIT_COPY(center, part->a);
             matrixVecMulAligned(ob->mtx[part->bone], center);
             HIT_SUB(delta, center, origin);
@@ -2212,8 +2210,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 continue;
             dist = HIT_DOT(delta, n);
             dist = dist >= 0 ? dist : -dist;
-            value = t = dist * dist;
-            if (t > part->radiusSq)
+            if (dist * dist > part->radiusSq)
                 continue;
             {
                 float f = hitTestDistancePointToLineSegmentSquared(center, second, origin, near);
@@ -2228,16 +2225,17 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 }
             }
             SWIPE_WEDGE(q, p0, d);
-            if (value < best) {
-                best = t;
-                HIT_COPY(point, q);
-                HIT_SUB(dir, q, center);
-                s_PossibleLastHitPart = i;
-            }
+            do { /* The loop level is needed to match. */
+                if (dist * dist < best) {
+                    best = dist * dist;
+                    HIT_COPY(point, q);
+                    HIT_SUB(dir, q, center);
+                    s_PossibleLastHitPart = i;
+                }
+            } while (0);
         } else {
             float center[4], q[4], near[4], c[4], d[4];
             float dist;
-            register float value asm("$f21");
             HIT_COPY(p0, part->a);
             HIT_COPY(delta, part->b);
             matrixVecMulAligned(ob->mtx[part->bone], p0);
@@ -2245,8 +2243,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             if (hitTestDistancePointToLineSegmentSquared(origin, p0, delta, center) > length + part->radiusSq)
                 continue;
             dist = hitTestDistanceLineSegmentToPlane(p0, delta, origin, n, 0, q);
-            value = dist = dist * dist;
-            if (dist > part->radiusSq)
+            if (dist * dist > part->radiusSq)
                 continue;
             if (hitTestDistanceLineSegmentToLineSegmentSquared(p0, delta, second, origin, 0, near) <=
                     part->radiusSq ||
@@ -2255,8 +2252,8 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 HIT_COPY(q, near);
             }
             SWIPE_WEDGE(q, c, d);
-            if (value < best) {
-                best = dist;
+            if (dist * dist < best) {
+                best = dist * dist;
                 HIT_COPY(point, q);
                 HIT_SUB(dir, q, center);
                 s_PossibleLastHitPart = i;
