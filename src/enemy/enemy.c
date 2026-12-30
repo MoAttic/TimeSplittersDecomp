@@ -377,13 +377,25 @@ float aiexplosiondata[20][4] = {{0}};
 /* Scratch points of the line tests. */
 float gpos1[4] = {0};
 float gpos2[4] = {0};
-/* Names of the AI states, as the state debug print shows them. */
-char enemyLongStateNames[][16] __attribute__((section(".rodata"))) = {
-    "track target", "select target", "find bearings", "find my pad", "robot ai",  "ambush l",
-    "ambush r",     "ambush c",      "pillar a",      "ambush wl",   "ambush wr",
-};
 
-__asm__(".include \"asm/data/enemy/enemy.c.0/sdata.s\"");
+/* Counters and cursors of the character updates and of the lists of the level. */
+int totactivespawnedchars = 0;
+int numtriggerpads = 0;
+int updateplayer = 0;
+int checksleepplayer = 0;
+int checksleepframe = 4;
+int updatedistindex = 0;
+int currAIEventHandler = 0;
+int numPickupWeapons = 0;
+int numPickupBags = 0;
+int numPickupHealth = 0;
+int numPickupDrops = 0;
+int numBases = 0;
+int numEscorts = 0;
+SpawnSetup *setup = 0;
+int currentbase = 0;
+int framecheck = 0;
+int updatechr = 0;
 
 
 /**
@@ -974,7 +986,7 @@ void enemyTick(Enemy *e) {
     if (!c->behavior) {
         c->prop->flags10 &= ~0xf000000;
         c->prop->flags10 &= ~32u;
-        strncpy(c->stateName, enemyStateNames[0], 30);
+        strncpy(c->stateName, "null", 30);
         return;
     }
     step = updateframesf / ENEMY_FPS;
@@ -1021,133 +1033,133 @@ void enemyTick(Enemy *e) {
     }
     switch ((unsigned)c->behavior) {
     case 0x2:
-        strncpy(c->stateName, enemyStateNames[1], 30);
+        strncpy(c->stateName, "attack", 30);
         updatePos(e);
         setAnimation(e);
         attack(e);
         break;
     case 0x4:
-        strncpy(c->stateName, enemyStateNames[2], 30);
+        strncpy(c->stateName, "defend", 30);
         updatePos(e);
         setAnimation(e);
         enemyDefend(e);
         break;
     case 0x8:
-        strncpy(c->stateName, enemyLongStateNames[0], 30);
+        strncpy(c->stateName, "track target", 30);
         updatePos(e);
         trackTarget(e);
         setAnimation(e);
         break;
     case 0x800:
-        strncpy(c->stateName, enemyStateNames[3], 30);
+        strncpy(c->stateName, "follow", 30);
         updatePos(e);
         followTarget(e);
         setAnimation(e);
         break;
     case 0x80:
-        strncpy(c->stateName, enemyLongStateNames[1], 30);
+        strncpy(c->stateName, "select target", 30);
         updatePos(e);
         selectTarget(e);
         setAnimation(e);
         break;
     case 0x10:
-        strncpy(c->stateName, enemyStateNames[4], 30);
+        strncpy(c->stateName, "dying", 30);
         updatePos(e);
         dying(e);
         setAnimation(e);
         break;
     case 0x20:
-        strncpy(c->stateName, enemyStateNames[5], 30);
+        strncpy(c->stateName, "spawn", 30);
         spawn(e);
         break;
     case 0x40:
-        strncpy(c->stateName, enemyStateNames[6], 30);
+        strncpy(c->stateName, "arm", 30);
         updatePos(e);
         findweapon(e);
         setAnimation(e);
         break;
     case 0x100:
-        strncpy(c->stateName, enemyLongStateNames[2], 30);
+        strncpy(c->stateName, "find bearings", 30);
         updatePos(e);
         findbearings(e);
         setAnimation(e);
         break;
     case 0x200:
-        strncpy(c->stateName, enemyLongStateNames[3], 30);
+        strncpy(c->stateName, "find my pad", 30);
         updatePos(e);
         findmypad(e);
         setAnimation(e);
         break;
     case 0x400:
-        strncpy(c->stateName, enemyLongStateNames[4], 30);
+        strncpy(c->stateName, "robot ai", 30);
         robotAI(e);
         break;
     case 0x10000:
-        strncpy(c->stateName, enemyStateNames[7], 30);
+        strncpy(c->stateName, "patrol", 30);
         updatePos(e);
         enemyPatrol(e);
         setAnimation(e);
         break;
     case 0x2000:
-        strncpy(c->stateName, enemyStateNames[8], 30);
+        strncpy(c->stateName, "sleep", 30);
         enemySleep(e);
         break;
     case 0x20000:
-        strncpy(c->stateName, enemyStateNames[9], 30);
+        strncpy(c->stateName, "awake", 30);
         updatePos(e);
         enemyAwake(e);
         break;
     case 0x8000:
-        strncpy(c->stateName, enemyLongStateNames[5], 30);
+        strncpy(c->stateName, "ambush l", 30);
         updatePos(e);
         enemyAmbushLeft(e);
         break;
     case 0x4000:
-        strncpy(c->stateName, enemyLongStateNames[6], 30);
+        strncpy(c->stateName, "ambush r", 30);
         updatePos(e);
         enemyAmbushRight(e);
         break;
     case 0x80000:
-        strncpy(c->stateName, enemyLongStateNames[7], 30);
+        strncpy(c->stateName, "ambush c", 30);
         updatePos(e);
         enemyAmbushCrouch(e);
         setAnimation(e);
         break;
     case 0x2000000:
-        strncpy(c->stateName, enemyLongStateNames[8], 30);
+        strncpy(c->stateName, "pillar a", 30);
         if (c->stateId > 0) updatePos(e);
         enemyPillarAlien(e);
         break;
     case 0x100000:
-        strncpy(c->stateName, enemyStateNames[10], 30);
+        strncpy(c->stateName, "snipe 1", 30);
         updatePos(e);
         enemySnipe1(e);
         setAnimation(e);
         break;
     case 0x400000:
-        strncpy(c->stateName, enemyLongStateNames[9], 30);
+        strncpy(c->stateName, "ambush wl", 30);
         updatePos(e);
         enemyAmbushWallLeft(e);
         break;
     case 0x200000:
-        strncpy(c->stateName, enemyLongStateNames[10], 30);
+        strncpy(c->stateName, "ambush wr", 30);
         updatePos(e);
         enemyAmbushWallRight(e);
         break;
     case 0x1000000:
-        strncpy(c->stateName, enemyStateNames[11], 30);
+        strncpy(c->stateName, "window", 30);
         updatePos(e);
         enemyWindow(e);
         setAnimation(e);
         break;
     case 0x4000000:
-        strncpy(c->stateName, enemyStateNames[12], 30);
+        strncpy(c->stateName, "noroute", 30);
         updatePos(e);
         enemyNoRoute(e);
         setAnimation(e);
         break;
     default:
-        strncpy(c->stateName, enemyStateNames[13], 30);
+        strncpy(c->stateName, "error", 30);
         break;
     }
     if (c->behavior != c->prevBehavior) {
@@ -3873,7 +3885,7 @@ void spawn(Enemy *e) {
 
                 {
                     EnemyPad *table = levelpads;
-                    register float floor __asm__("$f1") = spawnFloor[0];
+                    register float floor __asm__("$f1") = ENEMY_FLT_MAX;
                     pad = (EnemyPad *)(offset + (int)table);
                     c->speedLimit = oldY;
                     c->floorBeforeMove = floor;
@@ -4207,7 +4219,7 @@ void selectTarget(Enemy *e) {
             }
             break;
         }
-        score = enemyMaxScore[0];
+        score = ENEMY_FLT_MAX;
         if (!c->target && !(teamflag[c->team] & 1)) {
             for (i = 0; i < numPickupBags; i++) {
                 Enemy *bag = bagspawn[i].prop;
@@ -4226,7 +4238,7 @@ void selectTarget(Enemy *e) {
             }
             if (newrnd() * (1.0f / 4294967296.0f) > 0.5f) c->target = 0;
         }
-        score = enemyMaxScore[0];
+        score = ENEMY_FLT_MAX;
         if (!c->target && (teamflag[c->team] & 4)) {
             for (i = 0; i < numactivechars + lvnumplayers; i++) {
                 Prop *bag = (Prop *)chrinfo[i].bagprop;
@@ -4270,7 +4282,7 @@ void selectTarget(Enemy *e) {
             if (i < lvnumplayers && players[i].campTimer > 4.0f) continue;
             candidates[count++] = (Enemy *)chrinfo[i].prop;
         }
-        best = enemyMaxScore[0];
+        best = ENEMY_FLT_MAX;
         for (i = 0; i < count; i++) {
             int kills;
             dx = e->pos[0] - candidates[i]->pos[0];
@@ -4297,7 +4309,7 @@ void selectTarget(Enemy *e) {
                     if ((teamflag[chrinfo[i].team] & 32) && !(chrinfo[i].animFlags & 32))
                         candidates[count++] = (Enemy *)chrinfo[i].prop;
                 }
-                best = enemyMinScore[0];
+                best = -ENEMY_FLT_MAX;
                 for (i = 0; i < count; i++) {
                     dx = e->pos[0] - candidates[i]->pos[0];
                     dy = e->pos[1] - candidates[i]->pos[1];
@@ -4324,7 +4336,7 @@ void selectTarget(Enemy *e) {
             }
             if ((curgameparms[20] & 1) && c->target && CHR(c->target)->team == c->team) {
                 Enemy *closest = 0;
-                score = enemyMaxScore[0];
+                score = ENEMY_FLT_MAX;
                 for (i = 0; i < numactivechars + lvnumplayers; i++) {
                     EnemyChr *other = &chrinfo[i];
                     if (other->team != c->team && !(other->animFlags & 32) &&
@@ -4407,7 +4419,7 @@ Enemy *suggestTarget(Enemy *e, Enemy *target, int mode) {
         }
         if (target == players->prop && lvnumplayers >= 2) {
             int best = -1;
-            float bestd = enemyTargetMaxDist[0];
+            float bestd = ENEMY_FLT_MAX;
             int i;
             float d, dx, dy, dz;
             for (i = 0; i < lvnumplayers; i++) {
@@ -7019,17 +7031,6 @@ void enemyAILaunchHandler1(Enemy *e) {
         break;
     }
 }
-/* Formats of the state debug print and of the last stand messages. */
-char stateFmt[] __attribute__((section(".rodata"), aligned(8))) = " %d %d: %s";
-char positionFmt[] __attribute__((section(".rodata"), aligned(8))) = "%.1f %.1f %.1f %.1f ";
-char pathFmt[] __attribute__((section(".rodata"), aligned(8))) = "%d %d %d p %d dest %d";
-#ifdef VERSION_US_1_1
-char phaseFmt[] __attribute__((section(".rodata"), aligned(8))) = "Phase %d";
-char bonusFmt[] __attribute__((section(".rodata"), aligned(8))) = "~Phase %d Complete !\nPhase Bonus: %d points";
-#else
-char bonusFmt[] __attribute__((section(".rodata"), aligned(8))) = "~%s %d %s\n%s %d %s";
-#endif
-
 #ifdef VERSION_US_1_1
 #define FIREDAT_DOT 0.985f
 #else
@@ -7191,13 +7192,13 @@ void debugPrintStateInfo(void) {
         if (c->behavior && c->behavior != 8192) {
             x = 0;
             y = 105 + row * 10;
-            sprintf(text, stateFmt, c->chrnum, c->stateId, c->stateName);
+            sprintf(text, " %d %d: %s", c->chrnum, c->stateId, c->stateName);
             textPrint(&x, &y, text, 0x7f7f7f7f);
-            sprintf(text, positionFmt, fptodp(p->pos[0]), fptodp(p->pos[1]), fptodp(p->pos[2]), fptodp(p->yawMin));
+            sprintf(text, "%.1f %.1f %.1f %.1f ", fptodp(p->pos[0]), fptodp(p->pos[1]), fptodp(p->pos[2]), fptodp(p->yawMin));
             x = 195;
             textPrint(&x, &y, text, 0x7f7f7f7f);
             x = 395;
-            sprintf(text, pathFmt, p->room, !!(p->flags10 & 0xf000000), c->targetVisible, c->curpad, c->nextpad);
+            sprintf(text, "%d %d %d p %d dest %d", p->room, !!(p->flags10 & 0xf000000), c->targetVisible, c->curpad, c->nextpad);
             textPrint(&x, &y, text, 0x7f7f7f7f);
             row++;
         }
@@ -7277,9 +7278,9 @@ void enemyAIFutureLastStandHandler(void) {
                 StandNPC *npc = lvGetRandomLastStandNPC(ATTACK.group);
                 if (!attackloopnum && !curattack && !attackchrnum) {
 #ifdef VERSION_US_1_1
-                    message = vafmt(phaseFmt, curphasehud);
+                    message = vafmt("Phase %d", curphasehud);
 #else
-                    message = vafmt(phaseFmt, languages[cur_language][107], curphasehud);
+                    message = vafmt("%s %d", languages[cur_language][107], curphasehud);
 #endif
                     if (updateframesi > 0) soundStart(220, 0);
                     for (i = 0; i < lvnumplayers; ++i)
@@ -7321,9 +7322,9 @@ void enemyAIFutureLastStandHandler(void) {
                     else bonus = 0;
                 } else bonus = 0;
 #ifdef VERSION_US_1_1
-                message = vafmt(bonusFmt, curphasehud, bonus);
+                message = vafmt("~Phase %d Complete !\nPhase Bonus: %d points", curphasehud, bonus);
 #else
-                message = vafmt(bonusFmt, languages[cur_language][107], curphasehud, languages[cur_language][108],
+                message = vafmt("~%s %d %s\n%s %d %s", languages[cur_language][107], curphasehud, languages[cur_language][108],
                                 languages[cur_language][109], bonus, languages[cur_language][110]);
 #endif
                 if (updateframesi > 0) soundStart(220, 0);
@@ -7423,7 +7424,7 @@ void enemyPreCalcEnemyRoutes(void) {
     }
     for (j = 0; j < numpads; j++) {
         for (k = 0; k < 5; k++) {
-            distance[k] = routeMax[0];
+            distance[k] = ENEMY_FLT_MAX;
             levelpadsextra[j].slot[k] = 0;
         }
         for (i = 0; i < numPickupWeapons; i++) {
@@ -7436,7 +7437,7 @@ void enemyPreCalcEnemyRoutes(void) {
                 lastroutecost = 0;
                 lasthallroutecost = 0;
                 if (findNextPad(&route.from) != -2) cost = lastroutecost + lasthallroutecost;
-                else cost = routeMax[0];
+                else cost = ENEMY_FLT_MAX;
             } else cost = 0;
             m = -1;
             for (k = 0; k < 5; k++) {
@@ -7452,10 +7453,10 @@ void enemyPreCalcEnemyRoutes(void) {
             }
         }
         for (k = 0; k < 5; k++) {
-            best = routeMax[0];
+            best = ENEMY_FLT_MAX;
             bestIndex = -1;
             for (g = 0; g < 5; g++) {
-                if (distance[g] != routeMax[0]) {
+                if (distance[g] != ENEMY_FLT_MAX) {
                     if (distance[g] != 0) {
                         score = (1.0f + (100 - guncombos[choices[g]][0]) / 100.0f) / (distance[g] * distance[g]);
                     } else score = 1000000.0f;
@@ -7467,7 +7468,7 @@ void enemyPreCalcEnemyRoutes(void) {
             }
             if (bestIndex != -1) {
                 levelpadsextra[j].slot[k] = props[bestIndex];
-                distance[bestIndex] = routeMax[0];
+                distance[bestIndex] = ENEMY_FLT_MAX;
             }
         }
     }
@@ -7642,6 +7643,9 @@ Enemy *checkCoopTarget(Enemy *e) {
     }
     return c->target;
 }
+
+/* Number of characters in play besides the players. */
+int numactivechars = 0;
 
 /*
  * Zero filled state of this unit, in memory order. It stands after the functions so that the code is

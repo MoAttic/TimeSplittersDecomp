@@ -54,7 +54,6 @@ extern float deathSoundTime[];
 extern EnemySpawn dropspawn[];
 extern EnemyVec enemyFwdVec;
 extern EnemyVec enemySideVec;
-extern float enemyTargetMaxDist[];
 extern AttackRange firerange[];
 extern int framecheck;
 /** Waves of the last-stand game on the future level. */
@@ -84,7 +83,6 @@ extern int numactivechars;
 extern int numphases;
 extern int numtriggerpads;
 extern char pathFmt[];
-extern char phaseFmt[];
 extern float phasedelay;
 extern float phasetimer;
 /** Waves of the last-stand game on the planet level. */
@@ -106,20 +104,17 @@ extern int updateplayer;
 extern EnemySpawn weaponspawn[];
 
 extern int story_state1;
-extern char enemyStateNames[][8];
-extern char enemyLongStateNames[][16];
 
 extern Enemy *chr[];
 extern NLink *levellinks;
 extern PadExtra *levelpadsextra;
 
-extern const float routeMax[];
 extern int teamflag[];
 extern int phase;
 extern int *pAnimations[];
-extern float spawnFloor[];
-extern float enemyMaxScore[];
-extern float enemyMinScore[];
 extern float lasthallroutecost;
+
+/** FLT_MAX. The compiler keeps it in memory, because it lies above the largest constant it loads directly. */
+#define ENEMY_FLT_MAX 3.4028235e+38f
 
 #endif
