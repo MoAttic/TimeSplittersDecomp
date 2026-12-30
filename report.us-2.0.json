@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 99.7892,
     "total_code": "978924",
-    "matched_code": "900664",
+    "matched_code": "903012",
     "complete_code": "468196",
-    "matched_code_percent": 92.0055,
+    "matched_code_percent": 92.2454,
     "complete_code_percent": 47.8276,
     "total_data": "789700",
     "matched_data": "497636",
@@ -13,8 +13,8 @@
     "matched_data_percent": 63.0158,
     "complete_data_percent": 63.0158,
     "total_functions": 2669,
-    "matched_functions": 2580,
-    "matched_functions_percent": 96.6654,
+    "matched_functions": 2583,
+    "matched_functions_percent": 96.7778,
     "total_units": 297,
     "complete_units": 259
   },
@@ -78,9 +78,9 @@
       "measures": {
         "fuzzy_match_percent": 99.4512,
         "total_code": "6560",
-        "matched_code": "4524",
+        "matched_code": "4984",
         "complete_code": "0",
-        "matched_code_percent": 68.9634,
+        "matched_code_percent": 75.9756,
         "complete_code_percent": 0.0,
         "total_data": "134512",
         "matched_data": "0",
@@ -88,8 +88,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 21,
-        "matched_functions": 18,
-        "matched_functions_percent": 85.7143,
+        "matched_functions": 20,
+        "matched_functions_percent": 95.2381,
         "total_units": 1,
         "complete_units": 0
       },
@@ -225,7 +225,7 @@
         {
           "name": "vblIntHandler",
           "size": "404",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2101656"
           }
@@ -233,7 +233,7 @@
         {
           "name": "gsIntHandler",
           "size": "56",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2102064"
           }
@@ -10988,9 +10988,9 @@
       "measures": {
         "fuzzy_match_percent": 99.6051,
         "total_code": "59768",
-        "matched_code": "57004",
+        "matched_code": "58892",
         "complete_code": "0",
-        "matched_code_percent": 95.3755,
+        "matched_code_percent": 98.5343,
         "complete_code_percent": 0.0,
         "total_data": "61484",
         "matched_data": "0",
@@ -10998,8 +10998,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 115,
-        "matched_functions": 113,
-        "matched_functions_percent": 98.2609,
+        "matched_functions": 114,
+        "matched_functions_percent": 99.1304,
         "total_units": 1,
         "complete_units": 0
       },
@@ -11151,7 +11151,7 @@
         {
           "name": "propCalculateWallsFloorsOriginal",
           "size": "1888",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2521000"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 99.7714,
         "total_code": "843280",
-        "matched_code": "778976",
+        "matched_code": "781324",
         "complete_code": "349784",
-        "matched_code_percent": 92.3745,
+        "matched_code_percent": 92.653,
         "complete_code_percent": 41.479,
         "total_data": "776836",
         "matched_data": "486148",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 62.5805,
         "complete_data_percent": 62.5805,
         "total_functions": 1989,
-        "matched_functions": 1946,
-        "matched_functions_percent": 97.8381,
+        "matched_functions": 1949,
+        "matched_functions_percent": 97.9889,
         "total_units": 138,
         "complete_units": 112
       }
