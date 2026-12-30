@@ -90,19 +90,25 @@ $(B)/obj/%.o: asm/$(VERSION)/%.s
 	$(Q)mkdir -p $(dir $@)
 	$(Q)$(AS) $(ASFLAGS) $< -o $@
 
-# Literal pool ownership is specific to the edition and object ordinal.
-LIT4_OBJS := $(shell awk -F '\t' '$$4 == ".lit4" {print "$(B)/obj/" $$1 "." $$2 ".o"}' versions/$(VERSION)/units.tsv)
+# The C objects by assembler. Sony's assembler takes every unit but the few of toolchain.assembler.gnu_units, and newlib has its own.
+C_AS := $(shell $(PYTHON) -c 'import sys,tomllib;sys.path.insert(0,"tools");import project;p=project.load(".");t=p["toolchain"];n=t["newlib"];print("|".join(" ".join(x) for x in (t["assembler"]["as"],project.gnu_units(p),n["as"],n["flags"],[n["folder"]])))')
 ifneq ($(.SHELLSTATUS),0)
-$(error Cannot read the literal pool map)
+$(error Cannot read the assemblers of cakeunbake.toml)
 endif
+EMPTY :=
+c_as = $(subst ^, ,$(word $(1),$(subst |, ,$(subst $(EMPTY) $(EMPTY),^,$(C_AS)))))
+GNU_AS_OBJS := $(filter $(foreach u,$(call c_as,2),$(B)/obj/$(u).%.o),$(C_OBJS))
+EE_AS_OBJS := $(filter-out $(GNU_AS_OBJS),$(C_OBJS))
+NEWLIB_OBJS := $(filter $(B)/obj/$(call c_as,5)%,$(C_OBJS))
+$(NEWLIB_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) $(call c_as,4)
+$(EE_AS_OBJS): private AS := $(call c_as,1)
+$(EE_AS_OBJS): private CASFLAGS := -G8
+$(filter $(NEWLIB_OBJS),$(EE_AS_OBJS)): private AS := $(call c_as,3)
+$(filter $(NEWLIB_OBJS),$(EE_AS_OBJS)): private CASFLAGS := $(call c_as,4)
 
-# The power functions call libm directly and keep compiler literals in .rodata.
-POWER_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,e_pow.c.0.o ef_pow.c.0.o)
-$(POWER_OBJS): private CFLAGS := $(filter-out -G8,$(CFLAGS)) -G0 -fno-builtin
-
-# The libm functions that take an absolute value call fabs or fabsf, which the compiler would expand in place.
-ABSOLUTE_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,$(addsuffix .c.0.o,e_atan2 ef_asin ef_atan2 ef_rem_pio2 kf_tan s_atan sf_atan wf_acos wf_asin))
-$(ABSOLUTE_OBJS): private CFLAGS := $(CFLAGS) -fno-builtin
+# The libm functions that call pow, fabs or fabsf, which the compiler would expand in place.
+CALLING_OBJS := $(addprefix $(B)/obj/lib/newlib/libm/math/,$(addsuffix .c.0.o,e_atan2 e_pow ef_asin ef_atan2 ef_pow ef_rem_pio2 kf_tan s_atan sf_atan wf_acos wf_asin))
+$(CALLING_OBJS): private CFLAGS := $(CFLAGS) -fno-builtin
 
 # The SDK units that cakeunbake.toml pins to the earlier compiler release.
 SDK_CC := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["sdk"]["cc"]))')
@@ -113,21 +119,11 @@ endif
 SDK_OBJS := $(filter $(foreach u,$(SDK_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
 $(SDK_OBJS): private CC := $(SDK_CC)
 
-# The units that cakeunbake.toml gives to the assembler of the compiler release.
-EE_AS := $(shell $(PYTHON) -c 'import tomllib;print(" ".join(tomllib.load(open("cakeunbake.toml","rb"))["toolchain"]["assembler"]["as"]))')
-EE_AS_UNITS := $(shell $(PYTHON) -c 'import sys,tomllib;sys.path.insert(0,"tools");import project;print(" ".join(project.assembler_units(project.load("."))))')
-ifneq ($(.SHELLSTATUS),0)
-$(error Cannot read the units of the assembler of the compiler release)
-endif
-EE_AS_OBJS := $(filter $(foreach u,$(EE_AS_UNITS),$(B)/obj/$(u).%.o),$(C_OBJS))
-$(EE_AS_OBJS): private AS := $(EE_AS)
-$(EE_AS_OBJS): private CASFLAGS := -G8
-
 # Guard each sibling body and assembly include with #ifdef OBJECT_N for ordinal N.
 define C_RULE
 $(1): src/$(basename $(patsubst $(B)/obj/%,%,$(basename $(1)))) tools/cc.py versions/$(VERSION)/units.tsv $(FN_ASM) $(DATA_ASM)
 	$$(Q)mkdir -p $$(dir $$@)
-	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(EE_AS_OBJS)),ee-as,$(if $(filter $(1),$(LIT4_OBJS)),lit4,immediate)) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
+	$$(Q)$$(PYTHON) tools/cc.py $$@ $$< $(if $(filter $(1),$(EE_AS_OBJS)),ee-as,gnu) $$(CC) $$(CFLAGS) $$(VERSION_DEF) -DOBJECT_$(patsubst .%,%,$(suffix $(basename $(1)))) -- $$(AS) $$(CASFLAGS)
 endef
 $(foreach o,$(C_OBJS),$(eval $(call C_RULE,$(o))))
 $(B)/obj/anim/anim.c.0.o $(B)/obj/enemy/enemy.c.0.o: include/anim.h

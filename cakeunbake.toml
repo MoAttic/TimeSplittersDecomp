@@ -42,14 +42,34 @@ units = [
     "lib/sce/tty.c",
 ]
 
-# The assembler of the compiler release above, from the same archive. tools/cc.py gives it the text of the compiler as
-# it stands. A unit stands here when the release gives its bytes in every version. Every other unit goes through the
-# GNU assembler and the passes of tools/cc.py.
+# Sony's assembler builds every C unit but the ones below. tools/cc.py gives it the text of the compiler as it stands. It comes
+# with the development kit of the release above and fills the delay slots of the game and of the Sony library. The units in the
+# list go through the GNU assembler and the passes of tools/cc.py:
+# - file.c, front_mpg.c and soundtool.c: this build of the assembler pads loops that are long enough, the one of the game did not.
+# - enemy.c: its macros need the GNU assembler.
+# - libvu0.c: its two vsqrt have the encoding of the 2.9-ee-990721 assembler, whose build at hand leaves delay slots empty.
+# - the four stdio units: the program has a nop between a load and a labelled branch that no assembler at hand writes.
 [toolchain.assembler]
-as = ["toolchain/ee-gcc/ee/bin/as"]
-units = [
-    "lib/newlib/libc/stdlib/strtod.c",
+release = "2.9-ee-991111"
+as = ["toolchain/ee-kit/ee/bin/as"]
+gnu_units = [
+    "enemy/enemy.c",
+    "file/file.c",
+    "front/front_mpg.c",
+    "lib/newlib/libc/stdio/fflush.c",
+    "lib/newlib/libc/stdio/refill.c",
+    "lib/newlib/libc/stdio/ungetc.c",
+    "lib/newlib/libc/stdio/wsetup.c",
+    "lib/sce/libvu0.c",
+    "sound/soundtool.c",
 ]
+
+# Sony built newlib without small data and with a build of the same assembler that leaves every delay slot empty. It stands in
+# the archive of the compiler.
+[toolchain.newlib]
+folder = "lib/newlib/"
+as = ["toolchain/ee-gcc/ee/bin/as"]
+flags = ["-G0"]
 
 # The coding scheme cakeunbake proposal reads from the dig of every version.
 [scheme]

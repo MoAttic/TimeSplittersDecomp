@@ -744,11 +744,7 @@ draw:
 }
 #endif
 /* Frames into the blink cycle of the pause text. */
-#ifdef VERSION_US_2_0
-int flashcount __attribute__((section(".sdata.p1"), aligned(8))) = 0;
-#else
 int flashcount __attribute__((section(".sdata"), aligned(8))) = 0;
-#endif
 #ifdef VERSION_US_1_1
 /* Pause text of the English-only build. */
 char pausedText[] __attribute__((section(".sdata"))) = "DEMO";

@@ -14,17 +14,11 @@ static const unsigned int sdata_pad[5] __attribute__((section(".sdata"))) = {
 
 
 
-#ifdef VERSION_US_2_0
-#define OBJ_STATE_SECTION __attribute__((section(".sdata.p1")))
-#else
-#define OBJ_STATE_SECTION __attribute__((section(".sdata")))
-#endif
-
-int nummapobjects OBJ_STATE_SECTION = 0;
-MMObj *mapobjects OBJ_STATE_SECTION = 0;
-MMObj *objects OBJ_STATE_SECTION = 0;
-MMItem *itemspool OBJ_STATE_SECTION = 0;
-int numfreeobjs OBJ_STATE_SECTION = 0;
+int nummapobjects __attribute__((section(".sdata"))) = 0;
+MMObj *mapobjects __attribute__((section(".sdata"))) = 0;
+MMObj *objects __attribute__((section(".sdata"))) = 0;
+MMItem *itemspool __attribute__((section(".sdata"))) = 0;
+int numfreeobjs __attribute__((section(".sdata"))) = 0;
 
 MMObj *freeobjs __attribute__((section(".sbss")));
 MMItem *freeitems __attribute__((section(".sbss")));

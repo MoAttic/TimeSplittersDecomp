@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from project import assembler_units, load, sdk_units  # noqa: E402
+from project import gnu_units, load, sdk_units  # noqa: E402
 from test_tree import blob_faults  # noqa: E402
 
 
@@ -52,24 +52,21 @@ class SdkUnits(unittest.TestCase):
             self.assertTrue((root / "src" / unit).is_file(), unit)
 
 
-class AssemblerUnits(unittest.TestCase):
-    """The list of units that the assembler of the compiler release builds."""
+class GnuUnits(unittest.TestCase):
+    """The list of units that stay with the GNU assembler."""
 
     @staticmethod
     def project(*units):
-        return {"toolchain": {"sdk": {"units": ["lib/sce/glue.c"]}, "assembler": {"units": list(units)}}}
+        return {"toolchain": {"assembler": {"gnu_units": list(units)}}}
 
-    def test_units_of_the_game_compiler_stand(self):
-        self.assertEqual(assembler_units(self.project("lib/gcc/libgcc2.c")), ["lib/gcc/libgcc2.c"])
-
-    def test_sdk_units_and_repeats_are_refused(self):
-        for units in (("lib/sce/glue.c",), ("lib/gcc/libgcc2.c", "lib/gcc/libgcc2.c")):
-            with self.assertRaises(SystemExit):
-                assembler_units(self.project(*units))
+    def test_a_unit_stands_once(self):
+        self.assertEqual(gnu_units(self.project("file/file.c")), ["file/file.c"])
+        with self.assertRaises(SystemExit):
+            gnu_units(self.project("file/file.c", "file/file.c"))
 
     def test_the_tree_names_units_that_exist(self):
         root = Path(__file__).resolve().parents[1]
-        for unit in assembler_units(load(str(root))):
+        for unit in gnu_units(load(str(root))):
             self.assertTrue((root / "src" / unit).is_file(), unit)
 
 

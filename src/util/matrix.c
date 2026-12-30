@@ -418,18 +418,16 @@ void matrixVecMul(float m[4][4], float v[3])
 void matrixVecMulAligned(float m[4][4], float v[4])
 {
 	__asm__ __volatile__(
-		".set push\n.set arch=r5900\n"
 		"lqc2 $vf8,0(%1)\n"
 		"lqc2 $vf4,0(%0)\n"
 		"lqc2 $vf5,16(%0)\n"
 		"lqc2 $vf6,32(%0)\n"
 		"lqc2 $vf7,48(%0)\n"
-		"vmulax.xyz $ACC,$vf4,$vf8x\n"
-		"vmadday.xyz $ACC,$vf5,$vf8y\n"
-		"vmaddaz.xyz $ACC,$vf6,$vf8z\n"
+		"vmulax.xyz ACC,$vf4,$vf8x\n"
+		"vmadday.xyz ACC,$vf5,$vf8y\n"
+		"vmaddaz.xyz ACC,$vf6,$vf8z\n"
 		"vmaddw.xyz $vf8,$vf7,$vf0w\n"
 		"sqc2 $vf8,0(%1)\n"
-		".set pop\n"
 		: : "r"(m), "r"(v) : "memory");
 }
 /**
@@ -462,18 +460,16 @@ void matrixVec3Mul4(float m[4][4], float v[3], float out[4])
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4])
 {
 	__asm__ __volatile__(
-		".set push\n.set arch=r5900\n"
 		"lqc2 $vf8,0(%1)\n"
 		"lqc2 $vf4,0(%0)\n"
 		"lqc2 $vf5,16(%0)\n"
 		"lqc2 $vf6,32(%0)\n"
 		"lqc2 $vf7,48(%0)\n"
-		"vmulax.xyzw $ACC,$vf4,$vf8x\n"
-		"vmadday.xyzw $ACC,$vf5,$vf8y\n"
-		"vmaddaz.xyzw $ACC,$vf6,$vf8z\n"
+		"vmulax.xyzw ACC,$vf4,$vf8x\n"
+		"vmadday.xyzw ACC,$vf5,$vf8y\n"
+		"vmaddaz.xyzw ACC,$vf6,$vf8z\n"
 		"vmaddw.xyzw $vf9,$vf7,$vf0w\n"
 		"sqc2 $vf9,0(%2)\n"
-		".set pop\n"
 		: : "r"(m), "r"(v), "r"(out) : "memory");
 }
 /**
@@ -508,16 +504,14 @@ void matrixVecRot(float m[4][4], float v[3])
 void matrixVecRotAligned(float m[4][4], float v[4])
 {
 	__asm__ __volatile__(
-		".set push\n.set arch=r5900\n"
 		"lqc2 $vf8,0(%1)\n"
 		"lqc2 $vf4,0(%0)\n"
 		"lqc2 $vf5,16(%0)\n"
 		"lqc2 $vf6,32(%0)\n"
-		"vmulax.xyz $ACC,$vf4,$vf8x\n"
-		"vmadday.xyz $ACC,$vf5,$vf8y\n"
+		"vmulax.xyz ACC,$vf4,$vf8x\n"
+		"vmadday.xyz ACC,$vf5,$vf8y\n"
 		"vmaddz.xyz $vf8,$vf6,$vf8z\n"
 		"sqc2 $vf8,0(%1)\n"
-		".set pop\n"
 		: : "r"(m), "r"(v) : "memory");
 }
 
@@ -632,7 +626,7 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 	int i, j, k;
 
 	nxt = *(const MatrixNxt *)matrix_rodata_pad;
-	__asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop\n" : : "r"(qt), "r"(q) : "memory");
+	__asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(qt), "r"(q) : "memory");
 	tr = m[0][0] + m[1][1] + m[2][2];
 	if (tr > 0.0f) {
 		s = sqrtf(tr + 1.0f);
@@ -658,7 +652,7 @@ void matrixToQuaternionNew(float *q, float m[4][4])
 		qt[j] = (MATRIX_AT(m, i, j) + MATRIX_AT(m, j, i)) * s;
 		qt[k] = (MATRIX_AT(m, i, k) + MATRIX_AT(m, k, i)) * s;
 	}
-	__asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop\n" : : "r"(q), "r"(qt) : "memory");
+	__asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(q), "r"(qt) : "memory");
 }
 
 /**

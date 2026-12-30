@@ -182,20 +182,14 @@ char firstKillFormat[] __attribute__((section(".sdata"))) = "%s\n%s!";
 /** Format of the closing countdown. */
 char gameLevelTickFormat[] __attribute__((section(".sdata"))) = "%d...";
 #endif
-/* US 2.0 keeps the four counters in a second small data piece of this unit. */
-#ifdef VERSION_US_2_0
-#define COUNTER_SECTION ".sdata.p1"
-#else
-#define COUNTER_SECTION ".sdata"
-#endif
 /** Frames run since the level started. */
-int gameframe __attribute__((section(COUNTER_SECTION))) = 0;
+int gameframe __attribute__((section(".sdata"))) = 0;
 /** Current step of the level flow. */
-int gamestate __attribute__((section(COUNTER_SECTION))) = 0;
+int gamestate __attribute__((section(".sdata"))) = 0;
 /** Number of rows in the team ranking. */
-int gameranksizeteam __attribute__((section(COUNTER_SECTION))) = 0;
+int gameranksizeteam __attribute__((section(".sdata"))) = 0;
 /** Number of rows in the character ranking. */
-int gameranksizechr __attribute__((section(COUNTER_SECTION))) = 0;
+int gameranksizechr __attribute__((section(".sdata"))) = 0;
 
 int bagowner __attribute__((section(".sbss")));
 int numkobagpos __attribute__((section(".sbss")));

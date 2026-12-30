@@ -35,15 +35,11 @@ def sdk_units(project):
     return units
 
 
-def assembler_units(project):
-    """The units the assembler of the compiler release builds. The earlier SDK compiler has an assembler of its own, so
-    none of its units may stand in the list."""
-    units = project["toolchain"]["assembler"]["units"]
-    for unit in units:
-        if unit in project["toolchain"]["sdk"]["units"]:
-            raise SystemExit("%s: toolchain.assembler.units may not name %s" % (FILE_NAME, unit))
+def gnu_units(project):
+    """The C units the GNU assembler builds. Sony's assembler builds every other one."""
+    units = project["toolchain"]["assembler"]["gnu_units"]
     if len(set(units)) != len(units):
-        raise SystemExit("%s: toolchain.assembler.units names a unit twice" % FILE_NAME)
+        raise SystemExit("%s: toolchain.assembler.gnu_units names a unit twice" % FILE_NAME)
     return units
 
 

@@ -122,10 +122,10 @@ void quaternionToMatrix(float m[4][4], float *q)
 
 
 
-#define VU_COPY(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(s))
-#define VU_SUBSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
-#define VU_ADDSQ(d, a, b) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)\n.set pop" : : "r"(d), "r"(a), "r"(b))
-#define VU_NEG(d, s) __asm__ __volatile__(".set push\n.set arch=r5900\nlqc2 $vf1,0(%1)\nvsub.xyzw $vf2,$vf0,$vf0\nvsub.xyzw $vf2,$vf2,$vf1\nsqc2 $vf2,0(%0)\n.set pop" : : "r"(d), "r"(s))
+#define VU_COPY(d, s) __asm__ __volatile__("lqc2 $vf1,0(%1)\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(s))
+#define VU_SUBSQ(d, a, b) __asm__ __volatile__("lqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvsub.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(a), "r"(b))
+#define VU_ADDSQ(d, a, b) __asm__ __volatile__("lqc2 $vf1,0(%1)\nlqc2 $vf2,0(%2)\nvadd.xyzw $vf1,$vf1,$vf2\nvmul.xyzw $vf1,$vf1,$vf1\nsqc2 $vf1,0(%0)" : : "r"(d), "r"(a), "r"(b))
+#define VU_NEG(d, s) __asm__ __volatile__("lqc2 $vf1,0(%1)\nvsub.xyzw $vf2,$vf0,$vf0\nvsub.xyzw $vf2,$vf2,$vf1\nsqc2 $vf2,0(%0)" : : "r"(d), "r"(s))
 /**
  * Interpolates two quaternions along the shorter arc.
  *

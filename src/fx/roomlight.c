@@ -95,7 +95,7 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
 {
     /* EE parallel byte arithmetic has no C form. */
     __asm__ __volatile__(
-        ".set push\n\t.set arch=r5900\n\t.set noreorder\n\t"
+        ".set noreorder\n\t"
         "pextlb $8,$0,%3\n\tpextlb $8,$0,$8\n\t"
         "pextlb $9,$0,%4\n\tpextlb $9,$0,$9\n"
         "1:\n\t"
@@ -107,7 +107,7 @@ void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsign
         "ppacb $11,$0,$11\n\tppacb $11,$0,$11\n\t"
         "bnez %2,1b\n\t"
         "sw $11,-4(%1)\n\t"
-        ".set pop"
+        ".set reorder"
         : "+r"(src), "+r"(dst), "+r"(count)
         : "r"(col), "r"(fac)
         : "$7", "$8", "$9", "$10", "$11", "memory");

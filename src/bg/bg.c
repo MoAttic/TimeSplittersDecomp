@@ -2450,7 +2450,7 @@ int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfa
  * Defining bgLineLimit itself as an array aligns it to 16 bytes and moves the small data after it, and a scalar loads
  * gp relative, so the assembler alias stays.
  */
-__asm__(".set bgLineLimit, bgSdataFltMax");
+__asm__("bgLineLimit = bgSdataFltMax");
 int propLineTestRoom(int, const float *, const float *, int, float *, float *, int, void *);
 void bgGlassLineTestRoom(int, const float *, const float *, int *);
 float sqrtf(float x);

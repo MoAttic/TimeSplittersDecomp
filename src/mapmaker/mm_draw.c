@@ -75,36 +75,30 @@ char phaseText[] __attribute__((section(".sdata"))) = "Phase:";
 char lightFormat[] __attribute__((section(".sdata"))) = "%s %s";
 #endif
 
-#ifdef VERSION_US_2_0
-#define VIEW_SECTION __attribute__((section(".sdata.p1")))
-#else
-#define VIEW_SECTION __attribute__((section(".sdata")))
-#endif
-
-int w_x VIEW_SECTION = 0;
-int w_y VIEW_SECTION = 0;
-int w_w VIEW_SECTION = 0;
-int w_h VIEW_SECTION = 0;
-int m_x VIEW_SECTION = 0;
-int m_y VIEW_SECTION = 0;
-int m_x2 VIEW_SECTION = 0;
-int m_y2 VIEW_SECTION = 0;
-int m_w VIEW_SECTION = 0;
-int m_h VIEW_SECTION = 0;
-int scale_mtowx VIEW_SECTION = 0;
-int scale_mtowy VIEW_SECTION = 0;
-int scale_wtomx VIEW_SECTION = 0;
-int scale_wtomy VIEW_SECTION = 0;
-u8 panning VIEW_SECTION = 0;
-int min_x VIEW_SECTION = 0;
-int min_y VIEW_SECTION = 0;
-int max_x VIEW_SECTION = 0;
-int max_y VIEW_SECTION = 0;
-int min_w VIEW_SECTION = 0;
-int min_h VIEW_SECTION = 0;
-int max_w VIEW_SECTION = 0;
-int max_h VIEW_SECTION = 0;
-int cursor_savepos[2] VIEW_SECTION = {0};
+int w_x __attribute__((section(".sdata"))) = 0;
+int w_y __attribute__((section(".sdata"))) = 0;
+int w_w __attribute__((section(".sdata"))) = 0;
+int w_h __attribute__((section(".sdata"))) = 0;
+int m_x __attribute__((section(".sdata"))) = 0;
+int m_y __attribute__((section(".sdata"))) = 0;
+int m_x2 __attribute__((section(".sdata"))) = 0;
+int m_y2 __attribute__((section(".sdata"))) = 0;
+int m_w __attribute__((section(".sdata"))) = 0;
+int m_h __attribute__((section(".sdata"))) = 0;
+int scale_mtowx __attribute__((section(".sdata"))) = 0;
+int scale_mtowy __attribute__((section(".sdata"))) = 0;
+int scale_wtomx __attribute__((section(".sdata"))) = 0;
+int scale_wtomy __attribute__((section(".sdata"))) = 0;
+u8 panning __attribute__((section(".sdata"))) = 0;
+int min_x __attribute__((section(".sdata"))) = 0;
+int min_y __attribute__((section(".sdata"))) = 0;
+int max_x __attribute__((section(".sdata"))) = 0;
+int max_y __attribute__((section(".sdata"))) = 0;
+int min_w __attribute__((section(".sdata"))) = 0;
+int min_h __attribute__((section(".sdata"))) = 0;
+int max_w __attribute__((section(".sdata"))) = 0;
+int max_h __attribute__((section(".sdata"))) = 0;
+int cursor_savepos[2] __attribute__((section(".sdata"))) = {0};
 
 /**
  * Fills an area given in map coordinates so callers need not convert to the screen themselves.
