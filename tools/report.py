@@ -27,9 +27,9 @@ from cakeunbake.guard.hardware import hardware_defines
 from cakeunbake.guard.lint import hardware_asm
 from cakeunbake.phase1.report import readme_block_from_carts, update_readme
 from cakeunbake.project import load as load_project
+from cakeunbake_ps2.blobs import decode as decode_blobs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from blobs import decode as decode_blobs  # noqa: E402
 from project import dump, load, read_rows, unit_kind, unit_rows, versions  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 

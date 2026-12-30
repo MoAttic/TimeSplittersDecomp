@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
-      - "tools/wiki_mirror.py"
+      - "bin/dev-setup"
       - ".github/workflows/wiki-sync.yml"
   workflow_dispatch:
 
@@ -27,6 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install cakeunbake
+        run: bin/dev-setup
+
       - name: Mirror docs/ to the GitHub Wiki
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,7 +47,7 @@ jobs:
             exit 0
           fi
           find "$wiki" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-          python3 -B "${GITHUB_WORKSPACE}/tools/wiki_mirror.py" "${GITHUB_WORKSPACE}/docs" "$wiki"
+          "${GITHUB_WORKSPACE}/.venv/bin/cakeunbake" wiki-mirror "${GITHUB_WORKSPACE}/docs" "$wiki"
           cd "$wiki"
           git config user.name "mo"
           git config user.email "me@itsmo.me"

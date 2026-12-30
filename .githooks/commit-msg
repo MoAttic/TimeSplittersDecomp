@@ -1,4 +1,8 @@
 #!/bin/sh
-# Enforce single-author conventional commits: x(y): short sentence
-# Auto-blocks AI credits and multi-author trailers. The rules and their tests are in tools/.
-exec python3 -I "$(dirname "$0")/../tools/commit_msg.py" "$@"
+# One conventional subject by one human author and no added credit: the rules are CakeUnbake's.
+root="$(dirname "$0")/.."
+if [ ! -x "$root/.venv/bin/python" ]; then
+    echo "commit-msg: cakeunbake is not installed, run bin/dev-setup first" >&2
+    exit 1
+fi
+exec "$root/.venv/bin/python" -I -m cakeunbake --project "$root" commit-msg "$1"

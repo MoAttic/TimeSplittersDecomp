@@ -10,7 +10,7 @@
 # make                (the same as make check) builds the program from the objects and runs cakeunbake verify.
 # make check-all      builds and verifies every version of cakeunbake.toml (us-2.0, us-1.1, eu).
 # make check CHECK=tree
-#                     checks only the committed tree: every unit stands, no game byte is tracked.
+#                     checks only the committed tree: every unit stands, no game byte is tracked, the docs mirror.
 # make report         writes progress.json, report.<v>.json, docs/Artifacts/overview-<v>.svg, docs/Artifacts/map-<v>.json, the README block and
 #                     build/<v>/functions.tsv.
 # make toolchain      downloads the EE compiler into toolchain/ (needed once a unit holds C).
@@ -52,15 +52,13 @@ B := build/$(VERSION)
 
 ifeq ($(CHECK),tree)
 check:
-	$(Q)$(PYTHON) tools/check_tree.py .
+	$(Q)$(CAKEUNBAKE) hygiene
+	$(Q)$(RM) -r build/wiki && $(CAKEUNBAKE) wiki-mirror docs build/wiki
 	$(Q)$(PYTHON) tools/test_tree.py .
-	$(Q)$(PYTHON) tools/test_check_tree.py
+	$(Q)$(PYTHON) tools/test_project.py
 	$(Q)$(PYTHON) tools/test_split.py
 	$(Q)$(PYTHON) tools/test_report.py
-	$(Q)$(PYTHON) tools/test_blobs.py
 	$(Q)$(PYTHON) tools/test_cc.py
-	$(Q)$(PYTHON) tools/test_commit_msg.py
-	$(Q)$(PYTHON) tools/test_wiki_mirror.py
 else
 check: $(B)/$(PROGRAM)
 	$(Q)$(CAKEUNBAKE) verify --version $(VERSION)
