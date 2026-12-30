@@ -3704,7 +3704,6 @@ void spawn(Enemy *e) {
     unsigned int flags;
     float from[4], to[4];
     int show, type, colour;
-    EnemyPad *pad;
     if (c->spawnfx) {
         specialfxFreeSpawn((int *)c->spawnfx);
         c->spawnfx = 0;
@@ -3873,34 +3872,16 @@ void spawn(Enemy *e) {
     default:
         c->animFlags = 1;
     }
-    {
-        float oldY = c->runSpeed;
-        int num = c->curpad;
-        {
-            int size = sizeof(EnemyPad);
-            int *par = curgameparms;
-            __asm__("" : : "r"(par), "r"(size), "f"(oldY));
-            {
-                int offset = num * size;
-
-                {
-                    EnemyPad *table = levelpads;
-                    register float floor __asm__("$f1") = ENEMY_FLT_MAX;
-                    pad = (EnemyPad *)(offset + (int)table);
-                    c->speedLimit = oldY;
-                    c->floorBeforeMove = floor;
-                    c->prevBehavior = 0;
-                    c->restoreOnRespawn = 0;
-                    c->targetVisible = 0;
-                    c->burstShots = 0;
-                    e->pos[0] = pad->pos[0];
-                    e->pos[1] = pad->pos[1] + 0.2f;
-                    e->pos[2] = pad->pos[2];
-                    e->yawMax = e->yaw = e->yawMin = pad->heading;
-                }
-            }
-        }
-    }
+    c->speedLimit = c->runSpeed;
+    c->floorBeforeMove = ENEMY_FLT_MAX;
+    c->prevBehavior = 0;
+    c->restoreOnRespawn = 0;
+    c->targetVisible = 0;
+    c->burstShots = 0;
+    e->pos[0] = levelpads[c->curpad].pos[0];
+    e->pos[1] = levelpads[c->curpad].pos[1] + 0.2f;
+    e->pos[2] = levelpads[c->curpad].pos[2];
+    e->yawMax = e->yaw = e->yawMin = levelpads[c->curpad].heading;
     c->aimPitch = 0.0f;
     c->facing = e->yaw;
     c->stuckPos[0] = e->pos[0];
