@@ -59,6 +59,7 @@
   - [makebuf_layout](include/makebuf_layout.md)
   - [mcard](include/mcard.md)
   - [mcseq_layout](include/mcseq_layout.md)
+  - [mem_layout](include/mem_layout.md)
   - [menu_layout](include/menu_layout.md)
   - [menus_layout](include/menus_layout.md)
   - [misc_layout](include/misc_layout.md)

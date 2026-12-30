@@ -218,6 +218,6 @@ Behavior:
 
 ## Related
 
-- Uses: none
+- Uses: [mem_layout](../../include/mem_layout.md)
 - Used By: none
 - Related Blobs: none

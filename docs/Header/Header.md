@@ -497,6 +497,12 @@ Page: [mcseq_layout](../include/mcseq_layout.md)
 - [mcseq_layout struct McseqFrontDef](../include/mcseq_layout.md#struct-mcseqfrontdef): View of the current front end state used to push and pop the memory card page.
 - [mcseq_layout struct McZoomBox](../include/mcseq_layout.md#struct-mczoombox): View of an animated zoom box as used to lay out the memory card dialog.
 
+## include/mem_layout.h
+
+Page: [mem_layout](../include/mem_layout.md)
+
+- [mem_layout struct MemLocalHeader](../include/mem_layout.md#struct-memlocalheader): Header in front of each block of the local stack.
+
 ## include/menu_layout.h
 
 Page: [menu_layout](../include/menu_layout.md)

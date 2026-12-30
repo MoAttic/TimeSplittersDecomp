@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 98.3966,
+    "fuzzy_match_percent": 98.3991,
     "total_code": "978924",
-    "matched_code": "890028",
-    "complete_code": "467116",
-    "matched_code_percent": 90.919,
-    "complete_code_percent": 47.7173,
+    "matched_code": "891628",
+    "complete_code": "468196",
+    "matched_code_percent": 91.0825,
+    "complete_code_percent": 47.8276,
     "total_data": "789700",
-    "matched_data": "497596",
-    "complete_data": "497596",
-    "matched_data_percent": 63.0108,
-    "complete_data_percent": 63.0108,
+    "matched_data": "497636",
+    "complete_data": "497636",
+    "matched_data_percent": 63.0158,
+    "complete_data_percent": 63.0158,
     "total_functions": 2669,
-    "matched_functions": 2576,
-    "matched_functions_percent": 96.5155,
+    "matched_functions": 2578,
+    "matched_functions_percent": 96.5905,
     "total_units": 297,
-    "complete_units": 258
+    "complete_units": 259
   },
   "units": [
     {
@@ -274,22 +274,22 @@
     {
       "name": "mem/mem.c.0",
       "measures": {
-        "fuzzy_match_percent": 97.7778,
+        "fuzzy_match_percent": 100.0,
         "total_code": "1080",
-        "matched_code": "804",
-        "complete_code": "0",
-        "matched_code_percent": 74.4444,
-        "complete_code_percent": 0.0,
+        "matched_code": "1080",
+        "complete_code": "1080",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "40",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "40",
+        "complete_data": "40",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 13,
-        "matched_functions": 12,
-        "matched_functions_percent": 92.3077,
+        "matched_functions": 13,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -343,7 +343,7 @@
         {
           "name": "memAlloc",
           "size": "252",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2104376"
           }
@@ -398,7 +398,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -9378,9 +9378,9 @@
       "measures": {
         "fuzzy_match_percent": 99.588,
         "total_code": "27184",
-        "matched_code": "21896",
+        "matched_code": "23220",
         "complete_code": "0",
-        "matched_code_percent": 80.5474,
+        "matched_code_percent": 85.4179,
         "complete_code_percent": 0.0,
         "total_data": "400",
         "matched_data": "0",
@@ -9388,8 +9388,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 74,
-        "matched_functions": 72,
-        "matched_functions_percent": 97.2973,
+        "matched_functions": 73,
+        "matched_functions_percent": 98.6486,
         "total_units": 1,
         "complete_units": 0
       },
@@ -9493,7 +9493,7 @@
         {
           "name": "bgTileLoad",
           "size": "1324",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2442912"
           }
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 98.1548,
+        "fuzzy_match_percent": 98.1577,
         "total_code": "843280",
-        "matched_code": "768340",
-        "complete_code": "348704",
-        "matched_code_percent": 91.1133,
-        "complete_code_percent": 41.3509,
+        "matched_code": "769940",
+        "complete_code": "349784",
+        "matched_code_percent": 91.303,
+        "complete_code_percent": 41.479,
         "total_data": "776836",
-        "matched_data": "486108",
-        "complete_data": "486108",
-        "matched_data_percent": 62.5754,
-        "complete_data_percent": 62.5754,
+        "matched_data": "486148",
+        "complete_data": "486148",
+        "matched_data_percent": 62.5805,
+        "complete_data_percent": 62.5805,
         "total_functions": 1989,
-        "matched_functions": 1942,
-        "matched_functions_percent": 97.637,
+        "matched_functions": 1944,
+        "matched_functions_percent": 97.7376,
         "total_units": 138,
-        "complete_units": 111
+        "complete_units": 112
       }
     },
     {

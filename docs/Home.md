@@ -66,6 +66,7 @@
 - [makebuf_layout](include/makebuf_layout.md): 2 types, 0 functions
 - [mcard](include/mcard.md): 3 types, 0 functions
 - [mcseq_layout](include/mcseq_layout.md): 4 types, 0 functions
+- [mem_layout](include/mem_layout.md): 1 type, 0 functions
 - [menu_layout](include/menu_layout.md): 2 types, 0 functions
 - [menus_layout](include/menus_layout.md): 10 types, 0 functions
 - [misc_layout](include/misc_layout.md): 1 type, 0 functions
