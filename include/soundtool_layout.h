@@ -1,7 +1,6 @@
 #ifndef SOUNDTOOL_LAYOUT_H
 #define SOUNDTOOL_LAYOUT_H
 
-#include "menus_layout.h"
 #include "types.h"
 #include "front_layout.h"
 #include "zoombox_layout.h"

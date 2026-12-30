@@ -1,7 +1,7 @@
 #ifndef FRONT_MPG_LAYOUT_H
 #define FRONT_MPG_LAYOUT_H
 
-#include "menus_layout.h"
+#include "front_layout.h"
 #include "cam_layout.h"
 #include "chr_layout.h"
 #include "credits_layout.h"

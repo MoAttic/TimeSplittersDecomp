@@ -1,7 +1,6 @@
 #ifndef INGAME_LAYOUT_H
 #define INGAME_LAYOUT_H
 
-#include "menus_layout.h"
 #include "chr_layout.h"
 #include "credits_layout.h"
 #include "front_layout.h"

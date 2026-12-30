@@ -1,7 +1,7 @@
 #ifndef MM_MENUS_LAYOUT_H
 #define MM_MENUS_LAYOUT_H
 
-#include "menus_layout.h"
+#include "front_layout.h"
 #include "types.h"
 #include "credits_layout.h"
 #include "game_layout.h"
