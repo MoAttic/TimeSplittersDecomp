@@ -3735,11 +3735,9 @@ void spawn(Enemy *e) {
         if (old == -1) {
             if (mode == 65536) c->stateId = state;
             else c->ambushPad = state;
-            {
-                register int initial __asm__("$3") = 16;
-                c->stateFlags = initial;
-            }
-            if (!(flags & 1)) c->stateFlags |= 32;
+            c->stateFlags = 16;
+            if (flags & 1) c->stateFlags &= ~32;
+            else c->stateFlags |= 32;
             if (flags & 2) c->stateFlags &= ~256;
             else c->stateFlags |= 256;
             if (flags & 4) c->stateFlags |= 1024;
