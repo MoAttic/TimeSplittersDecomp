@@ -1,3 +1,4 @@
+#include "../../include/mem_layout.h"
 #include "../../include/mem.h" /* TimeSplitters (USA) v2.00, mem/mem.c. */
 int mem_eternal_at __attribute__((section(".sdata"))) = 0;
 int mem_eternal_end __attribute__((section(".sdata"))) = 0;
@@ -5,7 +6,7 @@ int mem_eternal_free __attribute__((section(".sdata"))) = 0;
 int mem_level_at __attribute__((section(".sdata"))) = 0;
 int mem_level_end __attribute__((section(".sdata"))) = 0;
 int mem_level_free __attribute__((section(".sdata"))) = 0;
-int mem_local_at __attribute__((section(".sdata"))) = 0;
+char *mem_local_at __attribute__((section(".sdata"))) = 0;
 int mem_allow_eter __attribute__((section(".sdata"))) = 1;
 unsigned char *memBuffer __attribute__((section(".sdata"))) = 0;
 int memBufferSize __attribute__((section(".sdata"))) = 0;
@@ -90,7 +91,7 @@ void memMake(unsigned char *buf, int size)
 	mem_level_at = mem_eternal_end;
 	mem_level_end = (int)(buf + size);
 	mem_level_free = mem_level_end - mem_level_at;
-	mem_local_at = mem_level_end;
+	mem_local_at = (char *)mem_level_end;
 	memMark((unsigned char *)mem_eternal_at, (unsigned char *)mem_eternal_end);
 	memMark((unsigned char *)mem_level_at, (unsigned char *)mem_level_end);
 }
@@ -116,7 +117,7 @@ void memReset(void)
 	mem_level_end = (int)end;
 	mem_level_free = end - lvl;
 	memset(lvl, 0, memBufferSize - 0x72b000);
-	mem_local_at = mem_level_end;
+	mem_local_at = (char *)mem_level_end;
 	memMark((unsigned char *)mem_level_at, (unsigned char *)mem_level_end);
 	memRestart();
 }
@@ -150,27 +151,21 @@ void memEnd(void)
 void *memAlloc(int size, int type)
 {
 	void *ptr;
-	unsigned int *hdr;
+	MemLocalHeader *hdr;
 	switch (type) {
 	case 0: {
-		int total = size + 16;
-		int avail = mem_level_free;
-		int base;
-		if (avail < total)
+		int total = size + sizeof(MemLocalHeader);
+		if (mem_level_free < total)
 			exit(1);
-		base = mem_local_at - total;
-		hdr = (unsigned int *)base;
-		hdr[0] = 0x41434f4c;
-		ptr = hdr + 4;
-		hdr[1] = 0x4d454d4c;
-		avail -= 16;
-		avail -= size;
-		__asm__("" : "+r"(avail));
-		__asm__("" : : "r"(avail) : "memory");
-		mem_local_at = base;
-		hdr[2] = size;
-		mem_level_free = avail;
-		hdr[3] = (unsigned int)hdr;
+		hdr = (MemLocalHeader *)(mem_local_at - total);
+		hdr->tag0 = 0x41434f4c;
+		hdr->tag1 = 0x4d454d4c;
+		ptr = hdr + 1;
+		mem_local_at = (char *)hdr;
+		hdr->size = size;
+		mem_level_free -= sizeof(MemLocalHeader);
+		mem_level_free -= size;
+		hdr->self = (char *)hdr;
 		break;
 	}
 	case 1:
@@ -229,20 +224,17 @@ void *memAllocAlign64(int size, int type)
  */
 void memFree(void *ptr)
 {
-	unsigned int *hdr = (unsigned int *)ptr - 4;
+	MemLocalHeader *hdr = (MemLocalHeader *)ptr - 1;
 	int size;
-	if (hdr[0] != 0x41434f4cU || hdr[1] != 0x4d454d4cU) {
+	if (hdr->tag0 != 0x41434f4c || hdr->tag1 != 0x4d454d4c) {
 		exit(1);
 	}
-	if ((int)hdr[3] != mem_local_at) {
+	if (hdr->self != mem_local_at) {
 		exit(1);
 	}
-	size = hdr[2];
-	{
-		int adj = size + 16;
-		mem_local_at = (int)hdr[3] + adj;
-	}
-	mem_level_free += size + 16;
+	size = hdr->size;
+	mem_local_at = hdr->self + (size + sizeof(MemLocalHeader));
+	mem_level_free += size + sizeof(MemLocalHeader);
 	memMark((unsigned char *)hdr, (unsigned char *)ptr + size);
 }
 
@@ -253,8 +245,8 @@ void memFree(void *ptr)
  */
 void memLocalFree(void)
 {
-	int freed = mem_level_end - mem_local_at;
-	mem_local_at = mem_level_end;
+	int freed = mem_level_end - (int)mem_local_at;
+	mem_local_at = (char *)mem_level_end;
 	mem_level_free += freed;
 }
 
