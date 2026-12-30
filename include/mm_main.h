@@ -3,6 +3,7 @@
 
 #include "mm_main_layout.h"
 #include "mm_dialogs_layout.h"
+#include "mm_menus_layout.h"
 
 int mmCellBits(int x, int z);
 void mmSetTileLight(MmTileLight *t, u8 r, u8 g, int light);
@@ -62,7 +63,7 @@ extern float lightvolume;
 extern CursorType mmcursor;
 extern int itemgrouplimits[10];
 extern MmObj *zoomtileobj;
-extern char gv_tileset[];
+extern MenuValue gv_tileset;
 extern PadBlock *tilepaddata[];
 extern float tilerotmtx[][4][4];
 extern MmObj *objects;

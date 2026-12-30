@@ -1222,7 +1222,7 @@ int mmSaveMapFile(void *buf, int flag) {
     int count = mmObjCount(1);
     int old = editlevel;
     int modes;
-    register int off __asm__("$18");
+    int off;
     MapHeader *h;
     float v[4];
     if (nummapobjects <= 0) return 0;
@@ -1235,12 +1235,9 @@ int mmSaveMapFile(void *buf, int flag) {
     off = mmWriteChunk(base, off, 0x1324627, sizeof(MapHeader));
     h = (MapHeader *)(base + off);
     off += sizeof(MapHeader);
-    ((volatile MapHeader *)h)->modes = modes;
-    {
-        int ts = *(volatile u16 *)gv_tileset;
-        ((volatile MapHeader *)h)->count = count;
-        h->tileset = ts;
-    }
+    h->modes = modes;
+    h->tileset = gv_tileset.value;
+    h->count = count;
     h->tune = mmGetTuneNum();
     strcpy(h->name, mapname);
     strcpy(h->desc, mapdesc);
@@ -1248,35 +1245,28 @@ int mmSaveMapFile(void *buf, int flag) {
         MmObj *o;
         off = mmWriteChunk(base, off, 0x1324628, count * sizeof(MapTile) + mmItemCount(-1) * sizeof(MapItem));
         for (o = mapobjects; o; o = o->next) {
-            register int kind __asm__("$2") = o->kind;
             MapTile *t = (MapTile *)(base + off);
-            register int dx __asm__("$9"), dz __asm__("$5");
-            dx = 0;
-            dz = 0;
-            if (kind == 1) {
+            int dx = 0, dz = 0;
+            /* First the kind of the object, then the number of its tile. */
+            int type = o->kind;
+            if (type == 1) {
                 MmTileDef *def = o->defs[0];
                 int x, z, w, h;
-                t->type = def - tileset1;
+                type = def - tileset1;
+                t->type = type;
                 x = o->x >> 21;
                 z = o->z >> 21;
                 w = def->w;
                 h = def->h;
-                __asm__("" : "+r"(dx));
                 switch (o->dir) {
-                case 0: dz = 0; break;
-                case 1: dx = h; break;
+                case 0: dx = 0; dz = 0; break;
+                case 1: dx = h; dz = 0; break;
                 case 2: dx = w; dz = h; break;
-                case 3: dz = w; dx = 0; break;
+                case 3: dx = 0; dz = w; break;
                 }
-                {
-                    register int outX __asm__("$2") = x + dx;
-                    ((u8 *)&t->packed)[0] = outX;
-                }
+                ((u8 *)&t->packed)[0] = x + dx;
                 ((u8 *)&t->packed)[1] = o->level;
-                {
-                    int outZ = z + dz;
-                    ((u8 *)&t->packed)[2] = outZ;
-                }
+                ((u8 *)&t->packed)[2] = z + dz;
                 ((u8 *)&t->packed)[3] = o->dir;
                 off += sizeof(MapTile);
                 t->seals = mmMakeSeals(o);
@@ -1289,14 +1279,10 @@ int mmSaveMapFile(void *buf, int flag) {
                 t->dir = o->dir;
                 t->count = mmItemListCount(o->items, -1);
                 if (t->count) {
-                    register PadBlock *block __asm__("$3") = tilepaddata[t->type];
-                    TilePad *pads = block->records;
-                    int n;
+                    int n = tilepaddata[t->type]->count;
+                    TilePad *pads = tilepaddata[t->type]->records;
                     int dir = o->dir;
-                    MmItemN *item;
-                    item = o->items;
-                    __asm__("" : "+r"(block) : "r"(pads));
-                    n = block->count;
+                    MmItemN *item = o->items;
                     if (item) {
                         for (;;) {
                             MapItem *dst = (MapItem *)(base + off);
@@ -1304,11 +1290,11 @@ int mmSaveMapFile(void *buf, int flag) {
                             dst->id = item->type;
                             dst->type = item->typeId;
                             for (i = 0; pads[i].extref != item->typeId && i < n; i++);
-                            off += sizeof(MapItem);
                             v[0] = pads[i].xyz[0];
                             v[1] = pads[i].xyz[1];
                             v[2] = pads[i].xyz[2];
                             if (dir) matrixVecMulAligned(tilerotmtx[dir], v);
+                            off += sizeof(MapItem);
                             item = item->next;
                             if (!item) break;
                             dir = o->dir;
@@ -1321,7 +1307,6 @@ int mmSaveMapFile(void *buf, int flag) {
     off = mmWriteChunk(base, off, 0x1324629, off);
     if (!flag) editflags &= ~0x1000;
     editlevel = old;
-    __asm__("" : "+r"(off));
     return off;
 }
 
@@ -1354,7 +1339,7 @@ int mmLoadMapFile(void *buf, int flag) {
         switch (chunk->tag) {
         case 0x1324627: {
             MapHeader *h = (MapHeader *)p;
-            gvSetValue(gv_tileset, h->tileset);
+            gvSetValue(&gv_tileset, h->tileset);
             mmSetTuneNum(h->tune);
             h->name[31] = 0;
             h->desc[127] = 0;
