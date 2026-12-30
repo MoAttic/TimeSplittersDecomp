@@ -273,6 +273,8 @@ Parameters:
 
 Returns: Nonzero when at least one pair was merged, so another pass MAY merge more.
 
+Note: Fakematch: p and q start as null and nobody reads that value. Without it the compiler knows that the corner points come from points, and reads each of them once instead of twice.
+
 ### obMergeChunkPolys
 
 ```c
