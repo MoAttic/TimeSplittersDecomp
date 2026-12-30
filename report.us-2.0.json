@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.7892,
+    "fuzzy_match_percent": 99.7961,
     "total_code": "978924",
-    "matched_code": "903012",
-    "complete_code": "468196",
-    "matched_code_percent": 92.2454,
-    "complete_code_percent": 47.8276,
+    "matched_code": "908624",
+    "complete_code": "496820",
+    "matched_code_percent": 92.8186,
+    "complete_code_percent": 50.7516,
     "total_data": "789700",
-    "matched_data": "497636",
-    "complete_data": "497636",
-    "matched_data_percent": 63.0158,
-    "complete_data_percent": 63.0158,
+    "matched_data": "528604",
+    "complete_data": "528604",
+    "matched_data_percent": 66.9373,
+    "complete_data_percent": 66.9373,
     "total_functions": 2669,
-    "matched_functions": 2583,
-    "matched_functions_percent": 96.7778,
+    "matched_functions": 2584,
+    "matched_functions_percent": 96.8153,
     "total_units": 297,
-    "complete_units": 259
+    "complete_units": 260
   },
   "units": [
     {
@@ -3228,22 +3228,22 @@
     {
       "name": "anim/anim.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7624,
+        "fuzzy_match_percent": 100.0,
         "total_code": "28624",
-        "matched_code": "23012",
-        "complete_code": "0",
-        "matched_code_percent": 80.3941,
-        "complete_code_percent": 0.0,
+        "matched_code": "28624",
+        "complete_code": "28624",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "30968",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "30968",
+        "complete_data": "30968",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 32,
-        "matched_functions": 31,
-        "matched_functions_percent": 96.875,
+        "matched_functions": 32,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -3257,7 +3257,7 @@
         {
           "name": "calMatrices",
           "size": "5544",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2174472"
           }
@@ -3504,7 +3504,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.7714,
+        "fuzzy_match_percent": 99.7794,
         "total_code": "843280",
-        "matched_code": "781324",
-        "complete_code": "349784",
-        "matched_code_percent": 92.653,
-        "complete_code_percent": 41.479,
+        "matched_code": "786936",
+        "complete_code": "378408",
+        "matched_code_percent": 93.3185,
+        "complete_code_percent": 44.8734,
         "total_data": "776836",
-        "matched_data": "486148",
-        "complete_data": "486148",
-        "matched_data_percent": 62.5805,
-        "complete_data_percent": 62.5805,
+        "matched_data": "517116",
+        "complete_data": "517116",
+        "matched_data_percent": 66.5669,
+        "complete_data_percent": 66.5669,
         "total_functions": 1989,
-        "matched_functions": 1949,
-        "matched_functions_percent": 97.9889,
+        "matched_functions": 1950,
+        "matched_functions_percent": 98.0392,
         "total_units": 138,
-        "complete_units": 112
+        "complete_units": 113
       }
     },
     {
