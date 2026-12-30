@@ -382,6 +382,15 @@ typedef struct {
 } ObPolygon;
 
 /**
+ * Three floats that are copied as one value.
+ * @behavior The ambient light code copies the constant directions of its line tests through it.
+ */
+typedef struct {
+    /** x, y and z. */
+    float v[3];
+} ObVector;
+
+/**
  * Collision record of one model chunk: bounding box and merged polygons.
  * @behavior obCalcPartBounds allocates one array per part and stores it in the part record; decal code reads the same
  * records as DecalFace.

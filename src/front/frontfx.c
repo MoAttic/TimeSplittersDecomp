@@ -681,7 +681,7 @@ typedef struct {
  * Sends a textured strip of the warped background to the graphics hardware.
  *
  * @behavior Builds a triangle strip packet and appends it to the display list, adding the screen origin to each
- *     position. It is dlDrawTriangleStrip for textured vertices in whole pixels.
+ *     position. It is dlDrawTriangleStrip for textured vertices that are already in sixteenths of a pixel.
  * @param v Vertices of five words each: color, x and y in sixteenths of a pixel, then u and v.
  * @param count Number of vertices, at most 85.
  * @note Outside US 1.1 the texture coordinates are shifted by half a texel.

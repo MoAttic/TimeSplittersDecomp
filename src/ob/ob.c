@@ -3,9 +3,11 @@
 #include "../../include/ob_layout.h"
 #include "../../include/player_layout.h"
 #include "../../include/ob.h"
+#include "../../include/ob_globals.h"
 /* TimeSplitters (USA) v2.00, ob/ob.c. */
 #include "../../include/chr.h"
 #include "../../include/game.h"
+#include "../../include/hittest.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
 
@@ -47,7 +49,7 @@ void *tbuffers[4] __attribute__((section(".data"))) = { 0 };
 float theta[4][3] __attribute__((section(".data"))) = { { 0 } };
 float phi[4][3] __attribute__((section(".data"))) = { { 0 } };
 float lighty[4][3] __attribute__((section(".data"))) = { { 0 } };
-/** Downward unit vector that obinstCalcAmbientLight copies and passes to hitTestLineBox. */
+/** Downward unit vector, the direction in which obinstCalcAmbientLight looks for the floor. */
 const float obinstAmbientDown[4] __attribute__((section(".rodata"))) = { 0.0f, -1.0f, 0.0f };
 /** Vector of length 10 downward that obinstCalcAmbientLight copies and passes to bgPortalCrossed. */
 const float obinstAmbientProbe[4] __attribute__((section(".rodata"))) = { 0.0f, -10.0f, 0.0f };
@@ -69,19 +71,6 @@ char *const partGfxJumpTables[2][8] __attribute__((section(".rodata"))) = {
 #endif
 };
 
-/**
- * Float constants of obinstCalcAmbientLight, which its assembly body loads at fixed offsets from
- * the global pointer. They open the literal pool of this unit, so their order and count MUST NOT change.
- */
-float obinstAmbientLiterals[] __attribute__((section(".lit4"))) = {
-    1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255,
-    0.2f,
-    1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255, 1.0f / 255,
-    0.3f,
-    1.0f / 255, 1.0f / 255, 1.0f / 255,
-    0.1f, 0.05f,
-    1.0f / 255,
-};
 /* Ambient brightness of the preset lighting, and the instance pool and background light counts. */
 float frontambient __attribute__((section(".sdata"))) = 0.0f;
 int max_instances __attribute__((section(".sdata"))) = 0;
@@ -246,7 +235,7 @@ void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second)
     *first = a;
     *second = b;
 }
-/* The largest float, held in small data. No code in this unit names it. */
+/* Storage of obMaxDistance, the largest float. A scalar keeps its alignment of 4, an array would raise it to 8. */
 static float s_maxFloat __attribute__((section(".sdata"))) = 3.402823466e38f;
 /* Nonzero enables clipping when DMA lists are built. */
 int doclip __attribute__((section(".sdata"))) = 1;
@@ -264,10 +253,348 @@ int totalcycles __attribute__((section(".sdata"))) = 0;
 int cycles __attribute__((section(".sdata"))) = 0;
 int totaltests __attribute__((section(".sdata"))) = 0;
 int tests __attribute__((section(".sdata"))) = 0;
-__asm__(".include \"asm/fn/obinstCalcAmbientLight.s\"");
-
 int gunGetBulletType(GunViewState *hand);
 void bulletGetBulletColour(int type, float *colour);
+int bgPortalCrossed(float *from, float *dir, int room, int fromroom, int allowfar);
+
+/* Split a packed colour into three components from 0 to 1. */
+#define OB_RGB(dst, colour)                                                                        \
+    dst[0] = (colour) & 0xff;                                                                      \
+    dst[0] *= 1.0f / 255;                                                                          \
+    dst[1] = (colour) >> 8 & 0xff;                                                                 \
+    dst[1] *= 1.0f / 255;                                                                          \
+    dst[2] = (colour) >> 16 & 0xff;                                                                \
+    dst[2] *= 1.0f / 255
+#define OB_DIFF(d, a, b)                                                                           \
+    d[0] = a[0] - b[0];                                                                            \
+    d[1] = a[1] - b[1];                                                                            \
+    d[2] = a[2] - b[2]
+#define OB_COPY(d, a)                                                                              \
+    d[0] = a[0];                                                                                   \
+    d[1] = a[1];                                                                                   \
+    d[2] = a[2]
+#define OB_DOT(a, b) (a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
+/* The colours that replace those of a room part, two geometry sets for each part. */
+#define OB_ROOM_COLOURS(room, part) ((ObGeometry(*)[2])((ObInst *)roomprops[room]->ob)->overridePtrs)[part]
+/* The muzzle flash of a hand is lit while bit 0 of its model instance is set. */
+#define OB_FLASH(hand) ((ObInst *)player->hands[hand].model->ob)
+
+/**
+ * Squared distance between two points.
+ * @param a First point.
+ * @param b Second point.
+ * @return The squared distance.
+ */
+static inline float obDistanceSquared(float *a, float *b) {
+    float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return x * x + y * y + z * z;
+}
+
+/**
+ * Interpolates between two vectors.
+ * @param d Result.
+ * @param a Vector at t 0.
+ * @param b Vector at t 1.
+ * @param t Factor from 0 to 1.
+ */
+static inline void obInterpolate(float *d, float *a, float *b, float t) {
+    d[0] = a[0] + t * (b[0] - a[0]);
+    d[1] = a[1] + t * (b[1] - a[1]);
+    d[2] = a[2] + t * (b[2] - a[2]);
+}
+
+/**
+ * Tells whether a starting light mode changes the light over time.
+ * @param mode Mode of a RoomLightInitial record.
+ * @return 1 for the pulse, blink and flicker modes 1 to 3.
+ */
+static inline int obLightFlickers(int mode) {
+    return mode >= 1 && mode <= 3;
+}
+
+/**
+ * Finds the ambient colour of an instance from the floor below it.
+ * @behavior Reuses the colour kept in the owner prop when that is still good: on three of four frames, for an attached
+ * prop, and for a prop that stands still in a room with a constant light. Otherwise it drops a line from just above the
+ * prop, tests it against every triangle of the room model, and through a floor portal of the rooms below, and blends
+ * the vertex colours of the nearest triangle at the hit point. Grey 0.3 stands for no hit. The result goes to the prop.
+ * A player also gets a share of the colour of the muzzle flash, and the override colour of the instance goes on last.
+ * @param inst Instance to light. Its owner prop MUST be set.
+ * @param out Receives red, green and blue from 0 to 1.
+ * @note US 1.1 has no case for a detached head, whose position is relative to its first matrix.
+ */
+void obinstCalcAmbientLight(ObInst *inst, float *out) {
+    Prop *prop = inst->prop;
+    int slot = inst - (ObInst *)obinstances;
+    int room = prop->room;
+    float *pos = prop->pos;
+    float *prev = prop->previousPos;
+#ifdef VERSION_US_1_1
+    int frame = updateframesi > 0 ? gameframe / updateframesi : gameframe;
+#else
+    int frame = updateframesi > 1 ? gameframe / updateframesi : gameframe;
+#endif
+    int done = 0;
+    int isPlayer = 0;
+    int flicker = 0;
+    PlayerRecord *player = 0;
+#ifndef VERSION_US_1_1
+    float world[3];
+#endif
+    float point[3], start[3];
+    ObVector down;
+    float tri[3][3];
+    unsigned int colours[3];
+    ObVector edge;
+    float delta[3], side[3];
+    float cols[2][3], rgb[3][3], ends[2][3];
+    float best;
+
+#ifdef VERSION_US_1_1
+    if (room >= 201 && room <= 204) {
+        isPlayer = 1;
+        player = &players[room - 201];
+        pos = player->eye;
+        prev = player->prevFeet;
+        room = player->room;
+    }
+    if (prop->type == 8) {
+        if (prop->handlerFlags)
+            pos = ((PlayerRecord *)prop->handlerFlags)->eye;
+        else
+            pos = ((CnChr *)prop->door)->origin;
+    }
+#else
+    if (prop->type == 2048) {
+        float *m = inst->u.mtx[0];
+        pos = world;
+        world[0] = prop->pos[0] + m[12];
+        world[1] = prop->pos[1] + m[13];
+        world[2] = prop->pos[2] + m[14];
+    } else if (prop->type == 8) {
+        if (prop->handlerFlags)
+            pos = ((PlayerRecord *)prop->handlerFlags)->eye;
+        else
+            pos = ((CnChr *)prop->door)->origin;
+    } else if (room >= 201 && room <= 204) {
+        isPlayer = 1;
+        player = &players[room - 201];
+        pos = player->eye;
+        prev = player->prevFeet;
+        room = player->room;
+    }
+#endif
+    if (prop->colour != 0xffffffff && (slot & 3) != (frame & 3)) {
+        OB_RGB(out, prop->colour);
+        done = 1;
+#ifdef VERSION_US_1_1
+    }
+    if (prop->attached) {
+#else
+    } else if (prop->attached) {
+#endif
+        prop->colour = ((ObInst *)prop->attached)->prop->colour;
+        OB_RGB(out, prop->colour);
+        done = 1;
+    }
+    if (roomlightinitial)
+        flicker = obLightFlickers(roomlightinitial[room - 1].mode);
+    if (!done && (prop->colour == 0xffffffff || flicker || pos[0] != prev[0] || pos[2] != prev[2])) {
+        memset(point, 0, sizeof(point));
+        down = *(ObVector *)obinstAmbientDown;
+        start[0] = pos[0];
+        start[1] = pos[1] + 0.2f;
+        start[2] = pos[2];
+        best = obMaxDistance[0];
+        do {
+            int i;
+            if (room <= 0 || room > bgNumRooms)
+                break;
+            {
+                ObModel *model = ((ObInst *)roomprops[room]->ob)->model;
+                ObPart *parts = (ObPart *)model - model->numparts;
+                for (i = 0; i < model->numparts; i++) {
+                    ObChunkBounds *box;
+                    ObVifChunk *chunk;
+                    ObGeometry *geom;
+                    ObPart *part;
+                    int *rgba;
+                    part = &parts[i];
+                    box = (ObChunkBounds *)part->bounds;
+                    if (!box)
+                        continue;
+                    if (box->mode) {
+                        chunk = part->chunks[1];
+                        geom = &part->geometry[1];
+                        rgba = OB_ROOM_COLOURS(room, i)[1].rgba;
+                        if (!rgba)
+                            rgba = geom->rgba;
+                    } else {
+                        chunk = part->chunks[0];
+                        geom = &part->geometry[0];
+                        rgba = OB_ROOM_COLOURS(room, i)[0].rgba;
+                        if (!rgba)
+                            rgba = geom->rgba;
+                    }
+                    if ((unsigned short)part->visibilityMask && !(inst->mask & (unsigned short)part->visibilityMask))
+                        continue;
+                    if (!chunk || !box)
+                        continue;
+                    for (; chunk->format >= 0; chunk++, box++) {
+                        int(*packet)[4] = geom->packets + chunk->firstPacket;
+                        float(*v)[3] = geom->xyz + chunk->start;
+                        int *c = rgba + chunk->start;
+                        int over = 0;
+                        int size, last, flip, j;
+                        if (!hitTestLineBox(start, down.v, box->bounds.min, box->bounds.max, 0, 0))
+                            continue;
+                        size = (*packet)[0] & 0x7fff;
+                        last = (*packet)[0] & 0x8000;
+                        flip = (*packet)[0] >> 16;
+                        flip ^= 1;
+                        flip &= 1;
+                        while (!over) {
+                            for (j = 0; j < size - 2; j++) {
+                                if (hittestLineTri(start, down.v, v[0], flip ? v[1] : v[2], flip ? v[2] : v[1], edge.v, 0)) {
+                                    float distance;
+                                    OB_DIFF(delta, edge.v, start);
+                                    distance = OB_DOT(delta, delta);
+                                    if (distance < best) {
+                                        float *second = flip ? v[1] : v[2];
+                                        float *third = flip ? v[2] : v[1];
+                                        int *secondColour = flip ? c + 1 : c + 2;
+                                        int *thirdColour = flip ? c + 2 : c + 1;
+                                        best = distance;
+                                        OB_COPY(point, edge.v);
+                                        colours[0] = c[0];
+                                        colours[1] = *secondColour;
+                                        colours[2] = *thirdColour;
+                                        OB_COPY(tri[0], v[0]);
+                                        OB_COPY(tri[1], second);
+                                        OB_COPY(tri[2], third);
+                                    }
+                                }
+                                v++;
+                                c++;
+                                flip = 1 - flip;
+                            }
+                            v += 2;
+                            c += 2;
+                            if (!last) {
+                                packet++;
+                                size = (*packet)[0] & 0x7fff;
+                                last = (*packet)[0] & 0x8000;
+                                flip = (*packet)[0] >> 16;
+                                flip ^= 1;
+                                flip &= 1;
+                            } else {
+                                over = 1;
+                            }
+                        }
+                    }
+                }
+            }
+            if (best == obMaxDistance[0]) {
+                int next;
+                edge = *(ObVector *)obinstAmbientProbe;
+                next = bgPortalCrossed(pos, edge.v, room, 0, 0);
+                if (room == next)
+                    break;
+                room = next;
+            }
+        } while (best == obMaxDistance[0]);
+        if (best != obMaxDistance[0]) {
+            float inv, t, along, num, den, x, y, z, fx, fy, fz;
+            OB_RGB(rgb[0], colours[0]);
+            OB_RGB(rgb[1], colours[1]);
+            OB_RGB(rgb[2], colours[2]);
+            /* The share of the way to the third corner is the ratio of the distances from the first edge. */
+            OB_DIFF(edge.v, tri[1], tri[0]);
+            inv = 1.0f / sqrtf(OB_DOT(edge.v, edge.v));
+            edge.v[0] *= inv;
+            edge.v[1] *= inv;
+            edge.v[2] *= inv;
+            x = point[0] - tri[0][0];
+            y = point[1] - tri[0][1];
+            z = point[2] - tri[0][2];
+            fx = tri[2][0] - tri[0][0];
+            fy = tri[2][1] - tri[0][1];
+            fz = tri[2][2] - tri[0][2];
+            along = x * edge.v[0] + y * edge.v[1] + z * edge.v[2];
+            x -= along * edge.v[0];
+            y -= along * edge.v[1];
+            z -= along * edge.v[2];
+            along = fx * edge.v[0] + fy * edge.v[1] + fz * edge.v[2];
+            side[0] = fx - along * edge.v[0];
+            side[1] = fy - along * edge.v[1];
+            side[2] = fz - along * edge.v[2];
+            num = x * x + y * y + z * z;
+            den = OB_DOT(side, side);
+            t = sqrtf(num / den);
+            obInterpolate(ends[0], tri[0], tri[2], t);
+            obInterpolate(ends[1], tri[1], tri[2], t);
+            obInterpolate(cols[0], rgb[0], rgb[2], t);
+            obInterpolate(cols[1], rgb[1], rgb[2], t);
+            num = obDistanceSquared(point, ends[0]);
+            OB_DIFF(side, ends[1], ends[0]);
+            den = OB_DOT(side, side);
+            t = sqrtf(num / den);
+            obInterpolate(out, cols[0], cols[1], t);
+            prop->colour = (int)(out[0] * 255.0f) | (int)(out[1] * 255.0f) << 8 | (int)(out[2] * 255.0f) << 16;
+        } else {
+            prop->colour = 0x4c4c4c;
+            out[2] = out[1] = out[0] = 0.3f;
+        }
+    } else {
+        OB_RGB(out, prop->colour);
+    }
+    if (isPlayer) {
+        int left, right, bullet = 0;
+        if (player->hands[0].model)
+            left = OB_FLASH(0)->mask & 1;
+        else
+            left = 0;
+        if (player->hands[1].model)
+            right = OB_FLASH(1)->mask & 1;
+        else
+            right = 0;
+        if (left)
+            bullet = gunGetBulletType(&player->hands[0]);
+        else if (right)
+            bullet = gunGetBulletType(&player->hands[1]);
+        if (bullet) {
+            bulletGetBulletColour(bullet, point);
+            if ((left && OB_FLASH(0) == inst) || (right && OB_FLASH(1) == inst)) {
+                out[0] += point[0] * 0.1f;
+                out[1] += point[1] * 0.1f;
+                out[2] += point[2] * 0.1f;
+            } else {
+                out[0] += point[0] * 0.05f;
+                out[1] += point[1] * 0.05f;
+                out[2] += point[2] * 0.05f;
+            }
+            if (out[0] > 1.0f)
+                out[0] = 1.0f;
+            if (out[1] > 1.0f)
+                out[1] = 1.0f;
+            if (out[2] > 1.0f)
+                out[2] = 1.0f;
+        }
+    }
+    if (inst->f312 > 0) {
+        float keep = 1.0f - inst->f312;
+        out[0] = out[0] * keep + inst->c1 * inst->f312 * (1.0f / 255);
+        out[1] = out[1] * keep + inst->c2 * inst->f312 * (1.0f / 255);
+        out[2] = out[2] * keep + inst->c3 * inst->f312 * (1.0f / 255);
+    }
+}
+#undef OB_RGB
+#undef OB_DIFF
+#undef OB_COPY
+#undef OB_DOT
+#undef OB_ROOM_COLOURS
+#undef OB_FLASH
+
 Bullet *bulletGetClosest(float *pos, float *distance);
 int particleGetClosestExplosion(float *pos, float *centre, float *distance, float *colour);
 
@@ -393,7 +720,6 @@ void matrixTransRotY(float *, float, float, float, float);
 void matrixVecRotAligned(float *, float *);
 void sceVu0MulMatrix(float *, float *, float *);
 void sceVu0TransposeMatrix(float *, float *);
-void obinstCalcAmbientLight(ObInst *, float *);
 #define THREE(op)                                                                                  \
     {                                                                                              \
         op(0);                                                                                     \
@@ -2989,3 +3315,7 @@ void testspecialfillets(int **p) {
         } while (n != 0);
     }
 }
+
+/* Name the storage of the largest float for the uses above. */
+#define OB_NAMES_MAX_DISTANCE
+#include "../../include/ob_globals.h"
