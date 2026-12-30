@@ -247,8 +247,10 @@ struct CnChr {
     int targetVisible, watchedPlayer;
     /** targetAngle: Angle to the target. moveAngle: Angle to the movement heading. */
     float targetAngle, moveAngle;
-    /** target: Address of the prop being fought or sought, or 0. wantedPickup: Weapon pickup being sought. */
-    int target, wantedPickup;
+    /** Prop being fought or sought, or 0. */
+    Prop *target;
+    /** Weapon pickup being sought. */
+    int wantedPickup;
     /** Point being walked to. */
     float walkTarget[3];
     /**
