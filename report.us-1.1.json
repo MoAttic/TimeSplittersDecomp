@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.7638,
+    "fuzzy_match_percent": 99.7709,
     "total_code": "956756",
-    "matched_code": "886056",
-    "complete_code": "406452",
-    "matched_code_percent": 92.6104,
-    "complete_code_percent": 42.4823,
+    "matched_code": "887204",
+    "complete_code": "418724",
+    "matched_code_percent": 92.7304,
+    "complete_code_percent": 43.765,
     "total_data": "764504",
-    "matched_data": "475063",
-    "complete_data": "475063",
-    "matched_data_percent": 62.14,
-    "complete_data_percent": 62.14,
+    "matched_data": "477155",
+    "complete_data": "477155",
+    "matched_data_percent": 62.4137,
+    "complete_data_percent": 62.4137,
     "total_functions": 2618,
-    "matched_functions": 2533,
-    "matched_functions_percent": 96.7532,
+    "matched_functions": 2534,
+    "matched_functions_percent": 96.7914,
     "total_units": 284,
-    "complete_units": 247
+    "complete_units": 248
   },
   "units": [
     {
@@ -15698,22 +15698,22 @@
     {
       "name": "hud/hud.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.4459,
+        "fuzzy_match_percent": 100.0,
         "total_code": "12272",
-        "matched_code": "11124",
-        "complete_code": "0",
-        "matched_code_percent": 90.6454,
-        "complete_code_percent": 0.0,
+        "matched_code": "12272",
+        "complete_code": "12272",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "2092",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "2092",
+        "complete_data": "2092",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 27,
-        "matched_functions": 26,
-        "matched_functions_percent": 96.2963,
+        "matched_functions": 27,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -15767,7 +15767,7 @@
         {
           "name": "hudMessageDraw",
           "size": "1080",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2806136"
           }
@@ -15934,7 +15934,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -29440,22 +29440,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.7435,
+        "fuzzy_match_percent": 99.7517,
         "total_code": "828080",
-        "matched_code": "771336",
-        "complete_code": "295008",
-        "matched_code_percent": 93.1475,
-        "complete_code_percent": 35.6255,
+        "matched_code": "772484",
+        "complete_code": "307280",
+        "matched_code_percent": 93.2862,
+        "complete_code_percent": 37.1075,
         "total_data": "753247",
-        "matched_data": "465182",
-        "complete_data": "465182",
-        "matched_data_percent": 61.7569,
-        "complete_data_percent": 61.7569,
+        "matched_data": "467274",
+        "complete_data": "467274",
+        "matched_data_percent": 62.0346,
+        "complete_data_percent": 62.0346,
         "total_functions": 1976,
-        "matched_functions": 1937,
-        "matched_functions_percent": 98.0263,
+        "matched_functions": 1938,
+        "matched_functions_percent": 98.0769,
         "total_units": 132,
-        "complete_units": 107
+        "complete_units": 108
       }
     },
     {
