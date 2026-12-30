@@ -1953,10 +1953,14 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     float vel[3], delta[3], pos[3], bone[16], m[16], out[16], zero[3];
     GunChr *chr;
     Prop *target, *model;
-    register Prop *other asm("$5");
     GunInfo *gun;
     GunMode *info;
+#ifdef VERSION_US_1_1
+    GunMode *damage;
+#else
+    /* The animation test of the later editions uses chr and prop five times more, which puts both before damage. */
     register GunMode *damage asm("$18");
+#endif
     ObPart *seg;
     int *base;
     float *point;
@@ -1970,66 +1974,66 @@ void gunChrFire(Prop *prop, GunHandState *hand, int mode) {
     chr = (GunChr *)prop->door;
     df = 0;
     target = (Prop *)chr->target;
-    other = target;
     if (!target || !prop->room || updateframesi <= 0) return;
     switch (target->type) {
     case 8:
-        {
-            register float tx asm("$f0");
-            if (((GunChr *)target->door)->chrnum >= lvnumplayers && ((target->flags10 & 128) || !(target->flags10 & 0xf000000))) {
-                float scale;
-                pos[0] = target->pos[0];
-                pos[1] = target->pos[1] + 1.4f;
-                pos[2] = target->pos[2];
-                {
-                    register int id asm("$2") = hand->type;
-                    register GunInfo *g asm("$2") = &guns[id];
-                    damage = (GunMode *)((char *)g + (!mode ? 52 : 188));
-                }
-                if (damage->type == 4)
-                    count = 6;
-                else
-                    count = damage->type == 9 ? 3 : 1;
-                if (curgameparms[18] == 7) {
-                    hand->shotTimer = 0;
-                    return;
-                }
-                switch (((unsigned char *)curgameparms)[49 + chr->chrnum]) {
-                case 0:
-                    scale = 0.25f;
-                    break;
-                case 1:
-                    scale = 0.75f;
-                    break;
-                case 2:
-                    scale = 1.05f;
-                    break;
-                case 3:
-                    scale = 1.75f;
-                    break;
-                default:
-                    scale = 2.25f;
-                    break;
-                }
-                for (i = 0; i < count; i++) {
-                    propDamage((Prop *)chr->target, damage->damage * scale * (1 - chr->miss), prop, pos,
-                               -1, 0, 0, 0, 0);
-                    offscreenshots++;
-                }
-                hand->shotTimer = (int)curgameparms[27] / 40.0f * 8 * SHOT_RAND;
+        if (((GunChr *)target->door)->chrnum >= lvnumplayers && ((target->flags10 & 128) || !(target->flags10 & 0xf000000))) {
+            float scale;
+            pos[0] = target->pos[0];
+            pos[1] = target->pos[1] + 1.4f;
+            pos[2] = target->pos[2];
+            {
+#ifdef VERSION_US_1_1
+                GunInfo *held = &guns[hand->type];
+                damage = !mode ? &held->modes[0] : &held->modes[1];
+#else
+                register int id asm("$2") = hand->type;
+                register GunInfo *held asm("$2") = &guns[id];
+                damage = (GunMode *)((char *)held + (!mode ? 52 : 188));
+#endif
+            }
+            if (damage->type == 4)
+                count = 6;
+            else
+                count = damage->type == 9 ? 3 : 1;
+            if (curgameparms[18] == 7) {
+                hand->shotTimer = 0;
                 return;
             }
-            tx = target->pos[0];
-            dx = prop->pos[0] - tx;
+            switch (((unsigned char *)curgameparms)[49 + chr->chrnum]) {
+            case 0:
+                scale = 0.25f;
+                break;
+            case 1:
+                scale = 0.75f;
+                break;
+            case 2:
+                scale = 1.05f;
+                break;
+            case 3:
+                scale = 1.75f;
+                break;
+            default:
+                scale = 2.25f;
+                break;
+            }
+            for (i = 0; i < count; i++) {
+                propDamage((Prop *)chr->target, damage->damage * scale * (1 - chr->miss), prop, pos,
+                           -1, 0, 0, 0, 0);
+                offscreenshots++;
+            }
+            hand->shotTimer = (int)curgameparms[27] / 40.0f * 8 * SHOT_RAND;
+            return;
         }
+        dx = prop->pos[0] - target->pos[0];
         offset = prop->pos[2] - target->pos[2];
         dist = dx * dx + offset * offset;
         if ((hand->type == 8 || hand->type == 11 || hand->type == 13 || hand->type == 25 ||
              (unsigned)(hand->type - 14) < 5) &&
-            target->pos[1] < prop->pos[1] - 0.1f && dist > 25) {
-            pos[0] = other->pos[0];
-            pos[1] = other->pos[1] + 0.4f;
-            pos[2] = other->pos[2];
+            ((Prop *)chr->target)->pos[1] < prop->pos[1] - 0.1f && dist > 25) {
+            pos[0] = ((Prop *)chr->target)->pos[0];
+            pos[1] = ((Prop *)chr->target)->pos[1] + 0.4f;
+            pos[2] = ((Prop *)chr->target)->pos[2];
         } else {
             matrixTransRotY(m, target->pos[0], target->pos[1], target->pos[2],
                             target->yaw * 3.1415927f / 180.0f);
