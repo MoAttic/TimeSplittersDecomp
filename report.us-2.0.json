@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.8819,
+    "fuzzy_match_percent": 99.8848,
     "total_code": "978924",
-    "matched_code": "940136",
-    "complete_code": "705668",
-    "matched_code_percent": 96.0377,
-    "complete_code_percent": 72.0861,
+    "matched_code": "942300",
+    "complete_code": "718356",
+    "matched_code_percent": 96.2587,
+    "complete_code_percent": 73.3822,
     "total_data": "789700",
-    "matched_data": "628344",
-    "complete_data": "628344",
-    "matched_data_percent": 79.5674,
-    "complete_data_percent": 79.5674,
+    "matched_data": "628364",
+    "complete_data": "628364",
+    "matched_data_percent": 79.57,
+    "complete_data_percent": 79.57,
     "total_functions": 2669,
-    "matched_functions": 2600,
-    "matched_functions_percent": 97.4148,
+    "matched_functions": 2601,
+    "matched_functions_percent": 97.4522,
     "total_units": 297,
-    "complete_units": 269
+    "complete_units": 270
   },
   "units": [
     {
@@ -1792,22 +1792,22 @@
     {
       "name": "hittest/hittest.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7793,
+        "fuzzy_match_percent": 100.0,
         "total_code": "12688",
-        "matched_code": "10524",
-        "complete_code": "0",
-        "matched_code_percent": 82.9445,
-        "complete_code_percent": 0.0,
+        "matched_code": "12688",
+        "complete_code": "12688",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "20",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "20",
+        "complete_data": "20",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 15,
-        "matched_functions": 14,
-        "matched_functions_percent": 93.3333,
+        "matched_functions": 15,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -1877,7 +1877,7 @@
         {
           "name": "hitTestLineCylinder",
           "size": "2136",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2138240"
           }
@@ -1932,7 +1932,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.879,
+        "fuzzy_match_percent": 99.8824,
         "total_code": "843280",
-        "matched_code": "818448",
-        "complete_code": "587256",
-        "matched_code_percent": 97.0553,
-        "complete_code_percent": 69.6395,
+        "matched_code": "820612",
+        "complete_code": "599944",
+        "matched_code_percent": 97.3119,
+        "complete_code_percent": 71.1441,
         "total_data": "776836",
-        "matched_data": "616856",
-        "complete_data": "616856",
-        "matched_data_percent": 79.4062,
-        "complete_data_percent": 79.4062,
+        "matched_data": "616876",
+        "complete_data": "616876",
+        "matched_data_percent": 79.4088,
+        "complete_data_percent": 79.4088,
         "total_functions": 1989,
-        "matched_functions": 1966,
-        "matched_functions_percent": 98.8436,
+        "matched_functions": 1967,
+        "matched_functions_percent": 98.8939,
         "total_units": 138,
-        "complete_units": 122
+        "complete_units": 123
       }
     },
     {
