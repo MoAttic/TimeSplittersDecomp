@@ -38,8 +38,8 @@ typedef struct {
     int from;
     /** Pad index at the end. */
     int to;
-    /** Zero for links loaded from a pad file; a tile link stores the bits of its float cost here. */
-    int padc;
+    /** Cost of a tile link as its file gives it, zero for other links. Only the pad file writer reads it. */
+    float fileCost;
     /** Cost read by the route searches for a one link route. */
     float cost;
 } Link;
@@ -751,7 +751,7 @@ void padLinkTileSetPads(void) {
                 l->cost = 0.0f;
                 {
                     int twinflags = levelpads[twin].flags;
-                    l->padc = 0;
+                    l->fileCost = 0.0f;
                     levelpads[twin].flags = twinflags | 0x200;
                 }
                 levelpads[i].flags |= 0x200;
@@ -831,7 +831,7 @@ void padAddTilePads(int *data, float *matrix, PadTile *tile) {
     for (i = 0; i < linkCount; i++) {
         int k = numlinks + i;
         levellinks[k].flags = links[i].flags;
-        *(float *)&levellinks[k].padc = links[i].cost;
+        levellinks[k].fileCost = links[i].cost;
         levellinks[k].to = levellinks[k].from = -1;
         for (j = 0; j < padCount; j++) {
             if (pads[j].extref == links[i].from) levellinks[k].from = numpads + j;
@@ -921,7 +921,7 @@ void padLoad(char *name) {
                 levellinks[k].flags = links[i].flags;
                 levellinks[k].from = padNumFromExtref(links[i].from);
                 levellinks[k].to = padNumFromExtref(links[i].to);
-                levellinks[k].padc = 0;
+                levellinks[k].fileCost = 0.0f;
                 if (levellinks[k].flags & 1) {
                     if (levelpads[levellinks[k].from].hall == levelpads[levellinks[k].to].hall)
                         numactiveintlinks++;
@@ -1032,7 +1032,7 @@ void padSave(void) {
         Link *l = (Link *)(i * sizeof(Link) + (unsigned int)levellinks);
         if (l->flags & 1) {
             sprintf(out, linkRecord, pad_rev, l->flags,
-                    levelpads[l->from].extref, levelpads[l->to].extref, *(float *)&l->padc);
+                    levelpads[l->from].extref, levelpads[l->to].extref, l->fileCost);
             out += strlen(out);
         }
     }
