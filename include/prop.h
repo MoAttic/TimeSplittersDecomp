@@ -131,11 +131,6 @@ extern int tmpPickupDataFramenum[20];
 extern int tmpPickupDataProp[20];
 extern int tmpPickupDataUsed[];
 
-extern float propWallMin[];
-extern const float propOriginalMin[];
-extern const float propBoundsMin[];
-extern float propWallFar[];
-extern const float propKillDamage[];
 extern int curgameparms[];
 extern PropDef proptable[];
 extern Prop *doors[];
@@ -160,64 +155,7 @@ extern TexBuf *thistexbuf;
 extern Prop *stageprop[4];
 extern int bgNumRooms;
 
-/**
- * Start value of the wall maximum search.
- * @behavior Reads propWallMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
- *     unsized declaration here keeps the original absolute load.
- * @return The value.
- */
-static __inline__ float propWallMaxStart(void) {
-    extern float propWallMax[];
-
-    return propWallMax[0];
-}
-
-/**
- * Start value of the model space maximum search.
- * @behavior Reads propOriginalMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
- *     unsized declaration here keeps the original absolute load.
- * @return The value.
- */
-static __inline__ float propOriginalMaxStart(void) {
-    extern const float propOriginalMax[];
-
-    return propOriginalMax[0];
-}
-
-/**
- * Start value of the bounds maximum search.
- * @behavior Reads propBoundsMax. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
- *     unsized declaration here keeps the original absolute load.
- * @return The value.
- */
-static __inline__ float propBoundsMaxStart(void) {
-    extern const float propBoundsMax[];
-
-    return propBoundsMax[0];
-}
-
-/**
- * Start value of the nearest line hit search.
- * @behavior Reads propLineFar. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
- *     unsized declaration here keeps the original absolute load.
- * @return The value.
- */
-static __inline__ float propLineFarStart(void) {
-    extern float propLineFar[];
-
-    return propLineFar[0];
-}
-
-/**
- * Floor height reported when no prop floor is found.
- * @behavior Reads noPropFloor. The value sits 4 bytes past an 8 byte boundary, so it is defined as a scalar; the
- *     unsized declaration here keeps the original absolute load.
- * @return The value.
- */
-static __inline__ float propNoFloorHeight(void) {
-    extern const float noPropFloor[];
-
-    return noPropFloor[0];
-}
+/** FLT_MAX. The compiler keeps it in memory, because it lies above the largest constant it loads directly. */
+#define PROP_FLT_MAX 3.4028235e+38f
 
 #endif

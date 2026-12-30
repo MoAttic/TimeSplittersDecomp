@@ -1151,13 +1151,137 @@ void matrixTransRotY(float *matrix, float x, float y, float z, float angle);
 void matrixVecMulAligned(float *matrix, float *vector);
 
 /**
+ * Size of the prop pool for the level.
+ */
+int max_props __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Prop pool of the level.
+ */
+Prop *levelprops __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Door record pool.
+ */
+void *leveldoors __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of door records handed out.
+ */
+int numdoors __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Car record pool.
+ */
+void *levelcars __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of car records handed out.
+ */
+int numcars __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Remote turret record pool.
+ */
+void *levelremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Remote turret link record pool.
+ */
+void *levelchrremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of remote turret records handed out.
+ */
+int numremotes __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Head record pool.
+ */
+PropHead *levelheads __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Pool of per prop draw data.
+ */
+unsigned char *levelgfxpointers __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of draw data blocks handed out.
+ */
+int numgfxpointers __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Pickup record pool.
+ */
+void *levelpickups __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Number of pickup records handed out.
+ */
+int numpickups __attribute__((section(".sdata"))) = 0;
+
+/**
+ * Name of the object prop kind; unreferenced by code.
+ */
+const char propTypeNameObject[] __attribute__((section(".sdata"))) = "Object";
+
+/**
+ * Name of the room prop kind; unreferenced by code.
+ */
+const char propTypeNameRoom[] __attribute__((section(".sdata"))) = "Room";
+
+/**
+ * Name of the door prop kind; unreferenced by code.
+ */
+const char propTypeNameDoor[] __attribute__((section(".sdata"))) = "Door";
+
+/**
+ * Name of the gun prop kind; unreferenced by code.
+ */
+const char propTypeNameGun[] __attribute__((section(".sdata"))) = "Gun";
+
+/**
+ * Name of the special prop kind; unreferenced by code.
+ */
+const char propTypeNameSpecial[] __attribute__((section(".sdata"))) = "Special";
+
+/**
+ * Name of the remote prop kind; unreferenced by code.
+ */
+const char propTypeNameRemote[] __attribute__((section(".sdata"))) = "Remote";
+
+/**
+ * Name of the car prop kind; unreferenced by code.
+ */
+const char propTypeNameCar[] __attribute__((section(".sdata"))) = "Car";
+
+/**
+ * Name of the water prop kind; unreferenced by code.
+ */
+const char propTypeNameWater[] __attribute__((section(".sdata"))) = "Water";
+
+/**
+ * Name of the head prop kind; unreferenced by code.
+ */
+const char propTypeNameHead[] __attribute__((section(".sdata"))) = "Head";
+
+/**
+ * Name of the corpse prop kind; unreferenced by code.
+ */
+const char propTypeNameCorpse[] __attribute__((section(".sdata"))) = "Corpse";
+
+/**
+ * Name of the other prop kind; unreferenced by code.
+ */
+const char propTypeNameOther[] __attribute__((section(".sdata"))) = "other";
+
+/**
  * Rebuilds the world space walls of a prop from the model space walls of its id.
  *
  * @behavior Transforms each wall by the prop position and yaw, first by its part matrix when animated. Prop id 311 then
  *     has every wall stretched to the shared lowest and highest height. Does nothing without a wall list.
  * @param p Prop.
  * @param animated Nonzero applies the current part matrices.
- * @note Quirk: pins registers with inline asm to match the original code.
  */
 void propCalculateWalls(Prop *p, int animated) {
     float matrix[16];
@@ -1167,8 +1291,8 @@ void propCalculateWalls(Prop *p, int animated) {
     int *parts;
     PropWallData *source;
     PropWallData *wall;
-    register float minY __asm__("$f22") = propWallMin[0];
-    register float maxY __asm__("$f21") = propWallMaxStart();
+    float minY = PROP_FLT_MAX;
+    float maxY = -PROP_FLT_MAX;
     float height;
     int i;
 
@@ -1372,8 +1496,8 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
             }
             break;
         }
-        min[0] = min[1] = min[2] = propOriginalMin[0];
-        max[0] = max[1] = max[2] = propOriginalMaxStart();
+        min[0] = min[1] = min[2] = PROP_FLT_MAX;
+        max[0] = max[1] = max[2] = -PROP_FLT_MAX;
         for (partIndex = 0; partIndex < model->numparts; partIndex++) {
             int include = 0;
             switch (type) {
@@ -1493,8 +1617,8 @@ void propCalculateCentrePos(Prop *p) {
     ObPart *parts = (ObPart *)((char *)model - n * 80);
     int i;
 
-    min[0] = min[1] = min[2] = propBoundsMin[0];
-    max[0] = max[1] = max[2] = propBoundsMaxStart();
+    min[0] = min[1] = min[2] = PROP_FLT_MAX;
+    max[0] = max[1] = max[2] = -PROP_FLT_MAX;
     for (i = 0; i < n; i++) {
         ObPart *part = &parts[i];
         ObVifChunk *r = part->chunks[0];
@@ -5524,6 +5648,59 @@ void obConfirmLastHitInst(void);
 void chrConfirmLastHitPart(void);
 
 /**
+ * Line format of one entry in the prop key file.
+ */
+const char propKeyEntryFormat[] __attribute__((section(".sdata"))) = "%s=%d\n";
+
+/**
+ * Format of the backup name of the prop key file.
+ */
+const char propKeyBackupFormat[] __attribute__((section(".sdata"))) = "%s.bak";
+
+#ifdef VERSION_US_1_1
+/**
+ * Name of the red team in bag messages.
+ */
+const char bagDropTeamNameRed[] __attribute__((section(".sdata"))) = "Red";
+
+/**
+ * Name of the blue team in bag messages.
+ */
+const char bagDropTeamNameBlue[] __attribute__((section(".sdata"))) = "Blue";
+
+/**
+ * Name of the yellow team in bag messages.
+ */
+const char bagDropTeamNameYellow[] __attribute__((section(".sdata"))) = "Yellow";
+
+/**
+ * Name of the green team in bag messages.
+ */
+const char bagDropTeamNameGreen[] __attribute__((section(".sdata"))) = "Green";
+
+/**
+ * Message shown to the player who scores with the bag.
+ */
+const char bagDropScoredText[] __attribute__((section(".sdata"))) = "Score!";
+
+#else
+/**
+ * Format of a message made of two strings.
+ */
+const char bagDropPairFormat[] __attribute__((section(".sdata"))) = "%s %s";
+
+/**
+ * Four 16 bit text ids of the team names in bag messages.
+ */
+const char bagDropTeamText[8] __attribute__((section(".sdata"))) = "\x79\x04\x7a\x04\x7b\x04\x7c\x04";
+
+#endif
+/**
+ * Counter of the head update.
+ */
+int headtick __attribute__((section(".sdata"))) = 0;
+
+/**
  * Finds the nearest prop hit by a line in one room.
  *
  * @behavior Tests the room prop, then every collidable prop of both collision lists in the room, using the character
@@ -5561,7 +5738,7 @@ Prop *propLineTestRoom(int room, float *start, float *dir, int mode, float *outP
     end[0] = start[0] + dir[0];
     end[1] = start[1] + dir[1];
     end[2] = start[2] + dir[2];
-    best = propLineFarStart();
+    best = PROP_FLT_MAX;
     scale = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     unit[0] *= scale;
     unit[1] *= scale;
@@ -5766,7 +5943,7 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
         }
     }
     if (behind < front) {
-        float best = propWallFar[0];
+        float best = PROP_FLT_MAX;
 
         for (i = 0; (w = ((PropWallData **)p->wallList)[i]) != 0; i++) {
             float len, dist;
@@ -5791,7 +5968,7 @@ float moveTestPropWalls(int param0, Prop *p, float *box, float *pos, float radiu
                 wallNormal[1] = v[1];
             }
         }
-        if (best < propWallFar[0]) {
+        if (best < PROP_FLT_MAX) {
             register float n1 = wallNormal[1];
             float push = best + 0.02f;
             float len;
@@ -6076,10 +6253,10 @@ float moveFindFloorHeight(int floors, int numFloors, float *position, int *flags
  * @param position Position.
  * @param flags Receives the floor flags, or 0.
  * @param floorProp Receives the prop of that floor, or 0.
- * @return Floor height, or the noPropFloor value when none is found.
+ * @return Floor height, or -PROP_FLT_MAX when none is found.
  */
 float propFindFloorHeightRoom(int room, float *position, int *flags, void **floorProp) {
-    float highest = propNoFloorHeight();
+    float highest = -PROP_FLT_MAX;
     int bestFlags = 0;
     Prop *bestProp = 0;
     int currentFlags;
@@ -6703,6 +6880,14 @@ loop:
  */
 const char pickupPositionTexture[56] = "host0:textures/misc/fade_circle_64x64.qpm";
 
+#ifndef VERSION_US_1_1
+/**
+ * Format of the two line last kill message.
+ */
+const char propDamageLastKillFormat[] __attribute__((section(".sdata"))) = "%s\n%s";
+
+#endif
+
 /**
  * Kills a character prop.
  *
@@ -6712,7 +6897,7 @@ const char pickupPositionTexture[56] = "host0:textures/misc/fade_circle_64x64.qp
 void propKill(Prop *p) {
     if (p->type == 8) {
         ((CnChr *)p->door)->toughness = 0;
-        propDamage(p, propKillDamage[0], 0, p->pos, -1, 0, 0, 0, 2);
+        propDamage(p, PROP_FLT_MAX, 0, p->pos, -1, 0, 0, 0, 2);
     }
 }
 /**
@@ -8084,241 +8269,6 @@ int propNumBallelsNotBlownUp(void) {
 int propAllBallelsBlownUp(void) {
     return propNumBallelsNotBlownUp() == 0;
 }
-
-/**
- * Size of the prop pool for the level.
- */
-int max_props __attribute__((section(".sdata"))) = 0;
-
-/**
- * Prop pool of the level.
- */
-Prop *levelprops __attribute__((section(".sdata"))) = 0;
-
-/**
- * Door record pool.
- */
-void *leveldoors __attribute__((section(".sdata"))) = 0;
-
-/**
- * Number of door records handed out.
- */
-int numdoors __attribute__((section(".sdata"))) = 0;
-
-/**
- * Car record pool.
- */
-void *levelcars __attribute__((section(".sdata"))) = 0;
-
-/**
- * Number of car records handed out.
- */
-int numcars __attribute__((section(".sdata"))) = 0;
-
-/**
- * Remote turret record pool.
- */
-void *levelremotes __attribute__((section(".sdata"))) = 0;
-
-/**
- * Remote turret link record pool.
- */
-void *levelchrremotes __attribute__((section(".sdata"))) = 0;
-
-/**
- * Number of remote turret records handed out.
- */
-int numremotes __attribute__((section(".sdata"))) = 0;
-
-/**
- * Head record pool.
- */
-PropHead *levelheads __attribute__((section(".sdata"))) = 0;
-
-/**
- * Pool of per prop draw data.
- */
-unsigned char *levelgfxpointers __attribute__((section(".sdata"))) = 0;
-
-/**
- * Number of draw data blocks handed out.
- */
-int numgfxpointers __attribute__((section(".sdata"))) = 0;
-
-/**
- * Pickup record pool.
- */
-void *levelpickups __attribute__((section(".sdata"))) = 0;
-
-/**
- * Number of pickup records handed out.
- */
-int numpickups __attribute__((section(".sdata"))) = 0;
-
-/**
- * Name of the object prop kind; unreferenced by code.
- */
-const char propTypeNameObject[] __attribute__((section(".sdata"))) = "Object";
-
-/**
- * Name of the room prop kind; unreferenced by code.
- */
-const char propTypeNameRoom[] __attribute__((section(".sdata"))) = "Room";
-
-/**
- * Name of the door prop kind; unreferenced by code.
- */
-const char propTypeNameDoor[] __attribute__((section(".sdata"))) = "Door";
-
-/**
- * Name of the gun prop kind; unreferenced by code.
- */
-const char propTypeNameGun[] __attribute__((section(".sdata"))) = "Gun";
-
-/**
- * Name of the special prop kind; unreferenced by code.
- */
-const char propTypeNameSpecial[] __attribute__((section(".sdata"))) = "Special";
-
-/**
- * Name of the remote prop kind; unreferenced by code.
- */
-const char propTypeNameRemote[] __attribute__((section(".sdata"))) = "Remote";
-
-/**
- * Name of the car prop kind; unreferenced by code.
- */
-const char propTypeNameCar[] __attribute__((section(".sdata"))) = "Car";
-
-/**
- * Name of the water prop kind; unreferenced by code.
- */
-const char propTypeNameWater[] __attribute__((section(".sdata"))) = "Water";
-
-/**
- * Name of the head prop kind; unreferenced by code.
- */
-const char propTypeNameHead[] __attribute__((section(".sdata"))) = "Head";
-
-/**
- * Name of the corpse prop kind; unreferenced by code.
- */
-const char propTypeNameCorpse[] __attribute__((section(".sdata"))) = "Corpse";
-
-/**
- * Name of the other prop kind; unreferenced by code.
- */
-const char propTypeNameOther[] __attribute__((section(".sdata"))) = "other";
-
-/**
- * Start value of the wall minimum search.
- */
-float propWallMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
-
-/**
- * Start value of the wall maximum search.
- */
-float propWallMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
-
-/**
- * Start value of the model space minimum search.
- */
-const float propOriginalMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
-
-/**
- * Start value of the model space maximum search.
- */
-const float propOriginalMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
-
-/**
- * Start value of the bounds minimum search.
- */
-const float propBoundsMin[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
-
-/**
- * Start value of the bounds maximum search.
- */
-const float propBoundsMax __attribute__((section(".sdata"))) = -3.4028235e+38f;
-
-/**
- * Line format of one entry in the prop key file.
- */
-const char propKeyEntryFormat[] __attribute__((section(".sdata"))) = "%s=%d\n";
-
-/**
- * Format of the backup name of the prop key file.
- */
-const char propKeyBackupFormat[] __attribute__((section(".sdata"))) = "%s.bak";
-
-#ifdef VERSION_US_1_1
-/**
- * Name of the red team in bag messages.
- */
-const char bagDropTeamNameRed[] __attribute__((section(".sdata"))) = "Red";
-
-/**
- * Name of the blue team in bag messages.
- */
-const char bagDropTeamNameBlue[] __attribute__((section(".sdata"))) = "Blue";
-
-/**
- * Name of the yellow team in bag messages.
- */
-const char bagDropTeamNameYellow[] __attribute__((section(".sdata"))) = "Yellow";
-
-/**
- * Name of the green team in bag messages.
- */
-const char bagDropTeamNameGreen[] __attribute__((section(".sdata"))) = "Green";
-
-/**
- * Message shown to the player who scores with the bag.
- */
-const char bagDropScoredText[] __attribute__((section(".sdata"))) = "Score!";
-
-#else
-/**
- * Format of a message made of two strings.
- */
-const char bagDropPairFormat[] __attribute__((section(".sdata"))) = "%s %s";
-
-/**
- * Four 16 bit text ids of the team names in bag messages.
- */
-const char bagDropTeamText[8] __attribute__((section(".sdata"))) = "\x79\x04\x7a\x04\x7b\x04\x7c\x04";
-
-#endif
-/**
- * Counter of the head update.
- */
-int headtick __attribute__((section(".sdata"))) = 0;
-
-/**
- * Start value of the nearest line hit search.
- */
-float propLineFar __attribute__((section(".sdata"))) = 3.4028235e+38f;
-
-/**
- * Start value of the nearest wall search.
- */
-float propWallFar[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
-
-/**
- * Floor height reported when no prop floor is found.
- */
-const float noPropFloor __attribute__((section(".sdata"))) = -3.4028235e+38f;
-
-#ifndef VERSION_US_1_1
-/**
- * Format of the two line last kill message.
- */
-const char propDamageLastKillFormat[] __attribute__((section(".sdata"))) = "%s\n%s";
-
-#endif
-/**
- * Damage that destroys any prop.
- */
-const float propKillDamage[1] __attribute__((section(".sdata"))) = {3.4028235e+38f};
 
 /**
  * Number of live props.
