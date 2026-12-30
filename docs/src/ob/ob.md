@@ -8,6 +8,18 @@ Source: `src/ob/ob.c`
 
 ## Data
 
+### struct PartGlow
+
+```c
+struct PartGlow
+```
+
+A light of a part as partGfx draws its glow.
+
+Behavior:
+
+- The record of Light with the fields named that only the glow code uses.
+
 ### struct ScratchMatrix
 
 ```c
@@ -774,6 +786,34 @@ Parameters:
 - `o`: Instance to animate.
 - `anim`: Animation id.
 - `speed`: Playback speed multiplier. 1.0 is normal and 0 holds the frame.
+
+### obPushCall
+
+```c
+static __inline__ void obPushCall(void *data);
+```
+
+Append one DMA tag that calls a finished list.
+
+### partGfx
+
+```c
+void partGfx(ObInst *inst, int part, int buffer);
+```
+
+Draw one part of an instance, its glows and the parts below and beside it.
+
+Behavior:
+
+- Skips the part when its mask and the mask of the instance share no bit. Queues the matrix, the light matrices and the chunks as DMA tags: the finished list of the model, the list of the instance, or tags built here. A model without matrices, an attached prop and a prop of mode 4 build their matrix from the prop. Pass 0 then draws the glows of the part: nine points of each light are tested against the depth buffer and the visible share fades the glow.
+
+Parameters:
+
+- `inst`: Instance to draw.
+- `part`: Part index. The walk goes on with its child, not for kind 3, and its next part.
+- `buffer`: Geometry pass, 0 or 1.
+
+Note: Outside US 1.1 a glow of type 0 smaller than 8 pixels is dropped.
 
 ### obInstGfx
 

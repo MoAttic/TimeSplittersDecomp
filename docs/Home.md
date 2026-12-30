@@ -130,7 +130,7 @@
 ### src
 
 - anim
-  - [anim](src/anim/anim.md): 4 types, 33 functions
+  - [anim](src/anim/anim.md): 5 types, 34 functions
 - bg
   - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
@@ -214,7 +214,7 @@
 - move
   - [move](src/move/move.md): 0 types, 12 functions
 - ob
-  - [ob](src/ob/ob.md): 1 type, 58 functions
+  - [ob](src/ob/ob.md): 2 types, 60 functions
 - pad
   - [pad](src/pad/pad.md): 5 types, 65 functions
 - player

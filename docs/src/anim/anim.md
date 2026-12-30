@@ -32,6 +32,18 @@ Behavior:
 
 - getKeyFrames reads it through the state of a prop.
 
+### struct PartMatrix
+
+```c
+struct PartMatrix
+```
+
+One part matrix of an instance, as sixteen floats or as rows.
+
+Behavior:
+
+- calMatrices writes the translation through it.
+
 ### struct EadAnim
 
 ```c
@@ -75,6 +87,14 @@ Behavior:
 Parameters:
 
 - `ob`: Model instance with its matrix array and owning prop; ob->prop MUST be valid when the model has parts.
+
+### calMatrices
+
+```c
+void calMatrices(AnimUpdateOb *ob);
+```
+
+No docblock yet.
 
 ### calPropMatrices
 
