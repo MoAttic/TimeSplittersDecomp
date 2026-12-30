@@ -4,8 +4,8 @@
 /* VU0 macro mode uses the vector registers directly. The compiler supplies
  * the operands and the assembler places the store in the return slot.
  * C has no form for the COP2 (v...), qmtc2, cfc2, lqc2, sqc2 and 128-bit
- * multimedia instructions. A routine that needs only the ones of eesync.h is C with its macros. The others, which also move
- * values between the EE and VU0 or loop with addi, stay in assembly. */
+ * multimedia instructions. A routine that needs only the ones of eesync.h is C with its macros. The others, which keep
+ * a value in a fixed general register or loop with addi, stay in assembly. */
 typedef int IntVector[4];
 /** One 128-bit VIF FIFO word, moved by a single lq and sq. */
 typedef unsigned int Quadword __attribute__((mode(TI)));
@@ -121,8 +121,6 @@ void sceVu0OuterProduct(Vector out, const Vector a, const Vector b)
 	EE_VU_STORE(6, 0, out);
 }
 
-#define SUM_XYZ "vaddy.x $vf5x,$vf5x,$vf5y\n\tvaddz.x $vf5x,$vf5x,$vf5z\n\t"
-
 /**
  * Computes the 3D dot product.
  * @behavior Ignores both w components. Runs on VU0 in macro mode and overwrites VU0 registers.
@@ -134,10 +132,12 @@ float sceVu0InnerProduct(const Vector a, const Vector b)
 {
 	float result;
 
-	__asm__ volatile(LOAD_LEFT LOAD_RIGHT
-		"vmul.xyz $vf5xyz,$vf4xyz,$vf5xyz\n\t" SUM_XYZ
-		"qmfc2 $2,$vf5\n\tmtc1 $2,%0"
-		: "=f"(result) : "r"(a), "r"(b) : "$2", "memory");
+	EE_VU_LOAD(4, 0, a);
+	EE_VU_LOAD(5, 0, b);
+	EE_VU_MUL_XYZ(5, 4, 5);
+	EE_VU_ADD_X_Y(5, 5, 5);
+	EE_VU_ADD_X_Z(5, 5, 5);
+	EE_VU_MOVE_FROM(result, 5);
 	return result;
 }
 
@@ -824,12 +824,34 @@ void sceVu0ScaleVectorXYZ(Vector out, const Vector in, float scale)
 		: : "r"(out), "r"(in), "f"(scale) : "$8", "memory");
 }
 
-/* Both axes have the same upper limit of 4096.0f. VU status takes five cycles. */
-#define SCREEN_LIMIT ".set noreorder\n\tvsub.xyzw $vf4xyzw,$vf0xyzw,$vf0xyzw\n\t" \
-	"lui %0,0x4580\n\tdsll %0,%0,16\n\tori %0,%0,0x4580\n\tdsll %0,%0,16\n\t"
-#define CLIP_POINT(pt, limit) "vsub.xyw $vf5xyw," pt "xyw,$vf4xyw\n\t" \
-	"vsub.xy $vf5xy," limit "xy," pt "xy\n\t"
-#define READ_STATUS "vnop\n\tvnop\n\tvnop\n\tvnop\n\tvnop\n\tcfc2 %0,$vi16\n\t.set reorder"
+/* 4096.0f in both words: the upper limit of x and of y. */
+#define SCREEN_LIMIT 0x4580000045800000ULL
+/* The flag bits that clipScreenFlags returns: sticky zero and sticky sign. */
+#define OUTSIDE_FLAGS 0xc0
+
+/* Sets a sticky flag unless the x, y and w of a point are above zero and its x and y are below the limit. */
+#define CLIP_POINT(point, zero, limit) do { \
+	EE_VU_SUB_XYW(5, point, zero); \
+	EE_VU_SUB_XY(5, limit, point); \
+} while (0)
+
+/**
+ * Reads the sticky flags of the finished clip tests.
+ * @behavior Waits the five cycles that the flags take after the last vector instruction.
+ * @return the VU0 status flags
+ */
+static __inline__ unsigned int clipScreenFlags(void)
+{
+	unsigned int flags;
+
+	EE_VU_NOP();
+	EE_VU_NOP();
+	EE_VU_NOP();
+	EE_VU_NOP();
+	EE_VU_NOP();
+	EE_VU_READ_FLAGS(flags);
+	return flags;
+}
 
 /**
  * Tests whether a projected point falls outside the 4096 by 4096 drawing area.
@@ -841,12 +863,15 @@ void sceVu0ScaleVectorXYZ(Vector out, const Vector in, float scale)
  */
 int sceVu0ClipScreen(const Vector point)
 {
-	unsigned int status;
+	unsigned long long limit;
 
-	__asm__ volatile(SCREEN_LIMIT "lqc2 $vf7,0(%1)\n\tqmtc2 %0,$vf6\n\tctc2 $0,$vi16\n\t"
-		CLIP_POINT("$vf7", "$vf6") READ_STATUS
-		: "=&r"(status) : "r"(point) : "memory");
-	return status & 0xc0;
+	EE_VU_SUB_XYZW(4, 0, 0);
+	limit = SCREEN_LIMIT;
+	EE_VU_LOAD(7, 0, point);
+	EE_VU_MOVE_TO(6, limit);
+	EE_VU_CLEAR_FLAGS();
+	CLIP_POINT(7, 4, 6);
+	return clipScreenFlags() & OUTSIDE_FLAGS;
 }
 
 /**
@@ -860,15 +885,19 @@ int sceVu0ClipScreen(const Vector point)
  */
 int sceVu0ClipScreen3(const Vector a, const Vector b, const Vector c)
 {
-	unsigned int status;
+	unsigned long long limit;
 
-	__asm__ volatile(SCREEN_LIMIT
-		"lqc2 $vf6,0(%1)\n\tlqc2 $vf8,0(%2)\n\tlqc2 $vf9,0(%3)\n\t"
-		"qmtc2 %0,$vf7\n\tctc2 $0,$vi16\n\t"
-		CLIP_POINT("$vf6", "$vf7") CLIP_POINT("$vf8", "$vf7") CLIP_POINT("$vf9", "$vf7")
-		READ_STATUS
-		: "=&r"(status) : "r"(a), "r"(b), "r"(c) : "memory");
-	return status & 0xc0;
+	EE_VU_SUB_XYZW(4, 0, 0);
+	limit = SCREEN_LIMIT;
+	EE_VU_LOAD(6, 0, a);
+	EE_VU_LOAD(8, 0, b);
+	EE_VU_LOAD(9, 0, c);
+	EE_VU_MOVE_TO(7, limit);
+	EE_VU_CLEAR_FLAGS();
+	CLIP_POINT(6, 4, 7);
+	CLIP_POINT(8, 4, 7);
+	CLIP_POINT(9, 4, 7);
+	return clipScreenFlags() & OUTSIDE_FLAGS;
 }
 
 /**

@@ -93,6 +93,39 @@
  */
 #define EE_VU_STORE(vector, offset, address) __asm__ volatile("sqc2 $vf%0,%1(%2)" : : "i"(vector), "i"(offset), "r"(address))
 
+/**
+ * Moves a general register to a VU0 register.
+ *
+ * @behavior Emits one qmtc2 instruction and nothing else.
+ * @param vector constant number of the VU0 register
+ * @param value integer to move; its 64 bits become x and y, and z and w take the upper half of the register
+ */
+#define EE_VU_MOVE_TO(vector, value) __asm__ volatile("qmtc2 %1,$vf%0" : : "i"(vector), "r"(value))
+
+/**
+ * Moves a VU0 register to a general register.
+ *
+ * @behavior Emits one qmfc2 instruction and nothing else.
+ * @param value variable that takes the bits; a 32 bit variable takes x
+ * @param vector constant number of the VU0 register
+ */
+#define EE_VU_MOVE_FROM(value, vector) __asm__ volatile("qmfc2 %0,$vf%1" : "=r"(value) : "i"(vector))
+
+/** Clears the VU0 status flags, the sticky ones too. Emits one ctc2 instruction and nothing else. */
+#define EE_VU_CLEAR_FLAGS() __asm__ volatile("ctc2 $0,$vi16")
+
+/**
+ * Reads the VU0 status flags.
+ *
+ * @behavior Emits one cfc2 instruction and nothing else.
+ * @param flags variable that takes the value; bits 6 and 7 (0xc0) are the sticky zero and sign flags
+ * @note The flags of a vector instruction are ready five cycles after it.
+ */
+#define EE_VU_READ_FLAGS(flags) __asm__ volatile("cfc2 %0,$vi16" : "=r"(flags))
+
+/** Lets one VU0 cycle pass. Emits one vnop instruction and nothing else. */
+#define EE_VU_NOP() __asm__ volatile("vnop")
+
 /** Adds two vectors, all four components. Emits one vadd.xyzw instruction and nothing else. */
 #define EE_VU_ADD_XYZW(out, left, right) __asm__ volatile("vadd.xyzw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
 
@@ -113,6 +146,12 @@
 
 /** Subtracts w of right from w of left. Emits one vsub.w instruction and nothing else. */
 #define EE_VU_SUB_W(out, left, right) __asm__ volatile("vsub.w $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Subtracts x, y and w of right from left. Emits one vsub.xyw instruction and nothing else. */
+#define EE_VU_SUB_XYW(out, left, right) __asm__ volatile("vsub.xyw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
+
+/** Subtracts x and y of right from left. Emits one vsub.xy instruction and nothing else. */
+#define EE_VU_SUB_XY(out, left, right) __asm__ volatile("vsub.xy $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
 
 /** Multiplies two vectors, all four components. Emits one vmul.xyzw instruction and nothing else. */
 #define EE_VU_MUL_XYZW(out, left, right) __asm__ volatile("vmul.xyzw $vf%0,$vf%1,$vf%2" : : "i"(out), "i"(left), "i"(right))
