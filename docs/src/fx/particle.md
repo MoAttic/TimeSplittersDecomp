@@ -731,6 +731,23 @@ Behavior:
 
 Note: The compiler orders the switch table and the type table by its label count over the whole file, so a function above that gains or loses a branch can trade their registers on EU.
 
+### spriteRef
+
+```c
+static __inline__ void spriteRef(void *next, int count);
+```
+
+Appends a DMA reference tag to the display list.
+
+Behavior:
+
+- Writes a ref tag at gfxtag and advances the cursor.
+
+Parameters:
+
+- `next`: Packet data. MUST stay valid until the DMA has read it.
+- `count`: Length in quadwords.
+
 ### particleSparkGroupGfx
 
 ```c
