@@ -238,10 +238,10 @@
   - [timers](src/timer/timers.md): 1 type, 6 functions
 - util
   - [crc](src/util/crc.md): 0 types, 2 functions
-  - [matrix](src/util/matrix.md): 1 type, 29 functions
+  - [matrix](src/util/matrix.md): 1 type, 30 functions
   - [misc](src/util/misc.md): 0 types, 3 functions
   - [profile](src/util/profile.md): 1 type, 15 functions
-  - [quaternion](src/util/quaternion.md): 0 types, 11 functions
+  - [quaternion](src/util/quaternion.md): 0 types, 14 functions
   - [rnd](src/util/rnd.md): 0 types, 3 functions
   - [rtc](src/util/rtc.md): 0 types, 8 functions
   - [sceecd](src/util/sceecd.md): 1 type, 5 functions

@@ -471,6 +471,19 @@ Parameters:
 - `q`: Receives the quaternion as x, y, z, w.
 - `m`: Rotation matrix.
 
+### vuCopyVector
+
+```c
+static __inline__ void vuCopyVector(float *out, float *in);
+```
+
+Copies four floats through VU0.
+
+Parameters:
+
+- `out`: Receives the copy. It MUST be 16 byte aligned.
+- `in`: Floats to copy. They MUST be 16 byte aligned.
+
 ### matrixToQuaternionNew
 
 ```c

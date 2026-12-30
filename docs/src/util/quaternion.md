@@ -105,6 +105,47 @@ Parameters:
 - `m`: Receives the matrix.
 - `q`: Quaternion as x, y, z, w. It MUST NOT be all zero.
 
+### vuCopy
+
+```c
+static __inline__ void vuCopy(float *out, float *in);
+```
+
+Copies a quaternion on VU0.
+
+Parameters:
+
+- `out`: Receives the result. It MUST be 16 byte aligned.
+- `in`: Quaternion to copy. It MUST be 16 byte aligned.
+
+### vuSquareDifference
+
+```c
+static __inline__ void vuSquareDifference(float *out, float *a, float *b);
+```
+
+Squares the difference of each component of two quaternions on VU0.
+
+Parameters:
+
+- `out`: Receives the result. It MUST be 16 byte aligned.
+- `a`: First quaternion. It MUST be 16 byte aligned.
+- `b`: Second quaternion. It MUST be 16 byte aligned.
+
+### vuSquareSum
+
+```c
+static __inline__ void vuSquareSum(float *out, float *a, float *b);
+```
+
+Squares the sum of each component of two quaternions on VU0.
+
+Parameters:
+
+- `out`: Receives the result. It MUST be 16 byte aligned.
+- `a`: First quaternion. It MUST be 16 byte aligned.
+- `b`: Second quaternion. It MUST be 16 byte aligned.
+
 ### quaternionSlerp
 
 ```c
