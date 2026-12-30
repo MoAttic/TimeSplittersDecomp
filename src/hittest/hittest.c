@@ -553,10 +553,9 @@ int hittestLinePoly(float *origin, float *dir, float verts[][3], unsigned char *
  * @hazard hit and normal MUST NOT be null.
  * @invariant The distances are horizontal, so (dx, dz) MUST have unit length for the heights and
  *   hit point to be right.
- * @note Quirk: one register pin on the z term of the projection keeps the original registers for
- *   the two products. len keeps the direction length while inv holds its reciprocal, and ez is
- *   reused for the distance to the closest approach. The four identical hit blocks are merged by
- *   cross jumping.
+ * @note Quirk: len keeps the direction length while inv holds its reciprocal, and ez is reused for
+ *   the distance to the closest approach. The four identical hit blocks are merged by cross
+ *   jumping.
  */
 int hittestLineCyl(float *hit, float *normal, float cx, float cy, float cz, float r, float h,
         float dx, float dy, float dz, float px, float py, float pz) {
@@ -565,21 +564,18 @@ int hittestLineCyl(float *hit, float *normal, float cx, float cy, float cz, floa
     float len = sqrtf(dx * dx + dz * dz);
     float inv = 1.0f / len;
     float cross = (ez * dx - ex * dz) * inv;
-    float s, top, y, tEnter, tExit;
+    float along, s, top, y, tEnter, tExit;
     int c1, c2;
 
     if (r < cross || r < -cross) {
         return 0;
     }
-    {
-        register float da __asm__("$f2") = ez * dz;
-
-        /* ez is done as an offset; it now holds the distance to the closest approach */
-        ez = (ex * dx + da) * -inv;
-    }
+    along = (ex * dx + ez * dz) * -inv;
     s = sqrtf((r + cross) * (r - cross));
-    tEnter = ez - s;
+    /* ez is done as an offset; it now holds the distance to the closest approach */
+    ez = along;
     tExit = ez + s;
+    tEnter = ez - s;
     if (tEnter < 0.0f) {
         if (r * r < tEnter * tEnter + cross * cross) {
             return 0;
