@@ -86,7 +86,7 @@ typedef struct {
     /** Special family of the character. */
     int mode;
     /** Distance limit for picking a pad. */
-    float padMinDist;
+    float minPadDistance;
     /** Character name string. */
     char *name;
     /** colour: Team or player colour. team: Team number. */

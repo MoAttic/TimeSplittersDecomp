@@ -53,7 +53,8 @@ typedef struct {
     u16 left;
     /** Id focused when moving right. */
     u16 right;
-    int pad[2];
+    /** The extra words of MenusMenuItem, which no code reads or writes. */
+    int extra[2];
 } SoundtoolMenuItem;
 
 /**

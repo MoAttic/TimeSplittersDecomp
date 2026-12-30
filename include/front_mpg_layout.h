@@ -458,7 +458,7 @@ typedef struct {
     /** Ids focused by up, down, left and right; 0 for none. */
     u16 dir[4];
     /** Last two words of the item (MenusMenuItem::extra). The static menus leave them zero and no code reads them. */
-    int pad18[2];
+    int extra[2];
 } FrontMpgMenuItem;
 
 /**

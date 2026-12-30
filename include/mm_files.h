@@ -59,8 +59,8 @@ typedef struct {
     void *data;
     /** Item ids reached with the directions; the first two are set to the rows above and below, 0 for none. */
     unsigned short dir[4];
-    /** Rest of the 32-byte item. */
-    int pad[2];
+    /** The extra words of MenusMenuItem, which no code reads or writes. */
+    int extra[2];
 } FileItem;
 
 extern FileItem mi_dirnew, mi_dirdelback;

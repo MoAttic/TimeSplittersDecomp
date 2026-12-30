@@ -136,7 +136,7 @@ typedef struct {
     /** Id of the item focused by up, down, left and right in that order; 0 means no move. */
     u16 dir[4];
     /** The extra words of MenusMenuItem, which no code reads or writes; they keep the item at 32 bytes. */
-    u8 pad18[8];
+    int extra[2];
 } ControlItem;
 
 /**

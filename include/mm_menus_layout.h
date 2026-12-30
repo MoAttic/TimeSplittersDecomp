@@ -45,8 +45,8 @@ typedef struct {
     void *data;
     /** Id of the item to focus on up, down, left and right; 0 means no move. */
     u16 dir[4];
-    /** No map editor code reads these words and the static tables leave them zero; their meaning is unknown. */
-    int pad[2];
+    /** The extra words of MenusMenuItem. No map editor code reads them and the static tables leave them zero. */
+    int extra[2];
 } EditorMenuEntry;
 
 /**

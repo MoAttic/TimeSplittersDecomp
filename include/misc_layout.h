@@ -10,7 +10,7 @@ typedef struct {
 	/** Sort value. */
 	int key;
 	/** Second word, ignored by the sort; callers keep their own data there. */
-	int pad;
+	int payload;
 } SortItem;
 
 #endif
