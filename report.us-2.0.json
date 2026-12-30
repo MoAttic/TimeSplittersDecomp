@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 99.8619,
     "total_code": "978924",
-    "matched_code": "928444",
+    "matched_code": "933460",
     "complete_code": "651068",
-    "matched_code_percent": 94.8433,
+    "matched_code_percent": 95.3557,
     "complete_code_percent": 66.5085,
     "total_data": "789700",
     "matched_data": "626652",
@@ -13,8 +13,8 @@
     "matched_data_percent": 79.3532,
     "complete_data_percent": 79.3532,
     "total_functions": 2669,
-    "matched_functions": 2595,
-    "matched_functions_percent": 97.2274,
+    "matched_functions": 2597,
+    "matched_functions_percent": 97.3024,
     "total_units": 297,
     "complete_units": 267
   },
@@ -17556,9 +17556,9 @@
       "measures": {
         "fuzzy_match_percent": 99.749,
         "total_code": "81288",
-        "matched_code": "70344",
+        "matched_code": "75360",
         "complete_code": "0",
-        "matched_code_percent": 86.5368,
+        "matched_code_percent": 92.7074,
         "complete_code_percent": 0.0,
         "total_data": "9344",
         "matched_data": "0",
@@ -17566,8 +17566,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 104,
-        "matched_functions": 99,
-        "matched_functions_percent": 95.1923,
+        "matched_functions": 101,
+        "matched_functions_percent": 97.1154,
         "total_units": 1,
         "complete_units": 0
       },
@@ -17607,7 +17607,7 @@
         {
           "name": "aiTickBefore",
           "size": "2728",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2861512"
           }
@@ -18311,7 +18311,7 @@
         {
           "name": "enemyAIFutureLastStandHandler",
           "size": "2288",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2935128"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 99.8558,
         "total_code": "843280",
-        "matched_code": "806756",
+        "matched_code": "811772",
         "complete_code": "532656",
-        "matched_code_percent": 95.6688,
+        "matched_code_percent": 96.2636,
         "complete_code_percent": 63.1648,
         "total_data": "776836",
         "matched_data": "615164",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 79.1884,
         "complete_data_percent": 79.1884,
         "total_functions": 1989,
-        "matched_functions": 1961,
-        "matched_functions_percent": 98.5923,
+        "matched_functions": 1963,
+        "matched_functions_percent": 98.6928,
         "total_units": 138,
         "complete_units": 120
       }
