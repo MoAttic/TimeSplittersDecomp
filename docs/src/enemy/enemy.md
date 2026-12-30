@@ -905,7 +905,7 @@ Parameters:
 ### drawLine
 
 ```c
-void drawLine(float *a, float *b, unsigned int input, float unused);
+void drawLine(float *a, float *b, unsigned int color, float unused);
 ```
 
 Draw a debug line into the display list.
@@ -918,7 +918,7 @@ Parameters:
 
 - `a`: Start point of 3 floats.
 - `b`: End point of 3 floats.
-- `input`: Packed colour. Its bytes are reversed for the display list.
+- `color`: Packed colour. Its bytes are reversed for the display list.
 - `unused`: Ignored.
 
 ### enemyAddToWeaponList

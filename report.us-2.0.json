@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 98.3991,
     "total_code": "978924",
-    "matched_code": "891628",
+    "matched_code": "892600",
     "complete_code": "468196",
-    "matched_code_percent": 91.0825,
+    "matched_code_percent": 91.1817,
     "complete_code_percent": 47.8276,
     "total_data": "789700",
     "matched_data": "497636",
@@ -13,8 +13,8 @@
     "matched_data_percent": 63.0158,
     "complete_data_percent": 63.0158,
     "total_functions": 2669,
-    "matched_functions": 2578,
-    "matched_functions_percent": 96.5905,
+    "matched_functions": 2579,
+    "matched_functions_percent": 96.628,
     "total_units": 297,
     "complete_units": 259
   },
@@ -17556,9 +17556,9 @@
       "measures": {
         "fuzzy_match_percent": 99.749,
         "total_code": "81288",
-        "matched_code": "69372",
+        "matched_code": "70344",
         "complete_code": "0",
-        "matched_code_percent": 85.341,
+        "matched_code_percent": 86.5368,
         "complete_code_percent": 0.0,
         "total_data": "9344",
         "matched_data": "0",
@@ -17566,8 +17566,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 104,
-        "matched_functions": 98,
-        "matched_functions_percent": 94.2308,
+        "matched_functions": 99,
+        "matched_functions_percent": 95.1923,
         "total_units": 1,
         "complete_units": 0
       },
@@ -17983,7 +17983,7 @@
         {
           "name": "drawLine",
           "size": "972",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2914728"
           }
@@ -30235,9 +30235,9 @@
       "measures": {
         "fuzzy_match_percent": 98.1577,
         "total_code": "843280",
-        "matched_code": "769940",
+        "matched_code": "770912",
         "complete_code": "349784",
-        "matched_code_percent": 91.303,
+        "matched_code_percent": 91.4183,
         "complete_code_percent": 41.479,
         "total_data": "776836",
         "matched_data": "486148",
@@ -30245,8 +30245,8 @@
         "matched_data_percent": 62.5805,
         "complete_data_percent": 62.5805,
         "total_functions": 1989,
-        "matched_functions": 1944,
-        "matched_functions_percent": 97.7376,
+        "matched_functions": 1945,
+        "matched_functions_percent": 97.7878,
         "total_units": 138,
         "complete_units": 112
       }
