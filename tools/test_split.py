@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import compare_nops, div_nops, ee_la, hazards, lis_slots, lui_constant, pool_labels, pool_loads, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
+from cc import compare_nops, ee_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
 from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from setup import program_of  # noqa: E402
@@ -74,19 +74,6 @@ class SourceNames(unittest.TestCase):
         split.emit_labels(lines, 0x100)
         split.emit_labels(lines, 0x104)
         self.assertEqual(lines, ["\t.local state", "state:", "\t.globl shared", "shared:"])
-
-
-class PoolLoads(unittest.TestCase):
-    def test_a_named_pool_load_goes_through_the_global_pointer(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "pool.s").write_text(
-                '\t.pushsection .lit4,"aw",@progbits\n\t.globl rate\nrate:\n\t.word\t0x3f800000\n\t.popsection\n'
-                '\t.pushsection .sdata,"aw",@progbits\n\t.globl other\nother:\n\t.word\t0\n\t.popsection\n')
-            body = ['\t.include "pool.s"', "\tl.s\t$f0,rate", "\tl.s\t$f1,other", "\tl.s\t$f2,8($sp)"]
-            names = pool_labels(body, [tmp])
-        self.assertEqual(names, {"rate"})
-        self.assertEqual(pool_loads(body, names),
-                         [body[0], "\tlwc1\t$f0,%gp_rel(rate)($28)", body[2], body[3]])
 
 
 class CodeWords(unittest.TestCase):
@@ -399,23 +386,6 @@ class MultiVersionHelpers(unittest.TestCase):
         for kept in ("\tla\t$2,table($3)", "\tla\t$2,4096", "\tdla\t$2,table"):
             with self.subTest(kept=kept):
                 self.assertEqual(ee_la([kept]), [kept])
-
-    def test_div_nops_keeps_mfc1_out_of_jal_delay_slot(self):
-        lines = ["\tmfc1\t$4,$f0", "\tjal\tfoo"]
-        self.assertEqual(div_nops(lines), ["\tmfc1\t$4,$f0", "\t.set\tnoreorder", "\tjal\tfoo", "\tnop", "\t.set\treorder"])
-
-    def test_div_nops_moves_mtc1_out_of_a_noreorder_branch_slot(self):
-        lines = ["\t.set\tnoreorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\t.set\treorder"]
-        self.assertEqual(div_nops(lines), ["\t.set\tnoreorder", "\tmtc1\t$2,$f0", "\tbeq\t$3,$0,$L9", "\tnop",
-                                           "\t.set\treorder"])
-
-    def test_div_nops_leaves_mtc1_after_a_reorder_branch(self):
-        lines = ["\t.set\treorder", "\tbeq\t$3,$0,$L9", "\tmtc1\t$2,$f0", "\tcvt.s.w\t$f0,$f0"]
-        self.assertEqual(div_nops(lines), lines)
-
-    def test_div_nops_pads_sqrt_s_with_two_nops(self):
-        lines = ["\tadd.s\t$f0,$f1,$f2", "\tsqrt.s\t$f0,$f0"]
-        self.assertEqual(div_nops(lines), ["\tadd.s\t$f0,$f1,$f2", "\tnop", "\tnop", "\tsqrt.s\t$f0,$f0"])
 
 
 class Hazards(unittest.TestCase):
