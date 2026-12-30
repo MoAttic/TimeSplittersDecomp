@@ -1061,7 +1061,7 @@ Finds the explosion that lights a point the most among the two nearest.
 
 Behavior:
 
-- Considers explosions within explosionMaxDistance and weights their sprite brightness by distance. The outputs are written only when one is found.
+- Considers explosions within EXPLOSION_MAX_DISTANCE and weights their sprite brightness by distance. The outputs are written only when one is found.
 
 Parameters:
 

@@ -93,7 +93,6 @@
 - [player_layout](include/player_layout.md): 8 types, 0 functions
 - [preload_layout](include/preload_layout.md): 1 type, 0 functions
 - [printf_layout](include/printf_layout.md): 1 type, 0 functions
-- [prop](include/prop.md): 0 types, 5 functions
 - [prop_layout](include/prop_layout.md): 27 types, 0 functions
 - [ps2regs](include/ps2regs.md): 1 type, 0 functions
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
@@ -134,7 +133,7 @@
 - bg
   - [bg](src/bg/bg.md): 0 types, 74 functions
 - boss
-  - [boss](src/boss/boss.md): 4 types, 22 functions
+  - [boss](src/boss/boss.md): 4 types, 23 functions
 - cam
   - [cam](src/cam/cam.md): 0 types, 6 functions
 - chr

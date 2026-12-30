@@ -290,8 +290,6 @@ Parameters:
 - `p`: Prop.
 - `animated`: Nonzero applies the current part matrices.
 
-Note: Quirk: pins registers with inline asm to match the original code.
-
 ### propCalculateFloors
 
 ```c
@@ -1510,7 +1508,7 @@ Parameters:
 - `flags`: Receives the floor flags, or 0.
 - `floorProp`: Receives the prop of that floor, or 0.
 
-Returns: Floor height, or the noPropFloor value when none is found.
+Returns: Floor height, or -PROP_FLT_MAX when none is found.
 
 ### propSwipeTest
 
@@ -2161,6 +2159,6 @@ Returns: 1 if so, else 0.
 
 ## Related
 
-- Uses: [challenge_layout](../../include/challenge_layout.md), [chr_layout](../../include/chr_layout.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [player_layout](../../include/player_layout.md), [include/prop](../../include/prop.md), [prop_layout](../../include/prop_layout.md), [specialfx_layout](../../include/specialfx_layout.md)
+- Uses: [challenge_layout](../../include/challenge_layout.md), [chr_layout](../../include/chr_layout.md), [include/game](../../include/game.md), [ob_layout](../../include/ob_layout.md), [player_layout](../../include/player_layout.md), [prop_layout](../../include/prop_layout.md), [specialfx_layout](../../include/specialfx_layout.md)
 - Used By: none
 - Related Blobs: none

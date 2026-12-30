@@ -249,6 +249,23 @@ Behavior:
 
 - Does nothing. bossMainLoop calls it when turtlegs is set.
 
+### bossRef
+
+```c
+static __inline__ void bossRef(void *next, int count);
+```
+
+Appends a DMA reference tag to the display list.
+
+Behavior:
+
+- Writes a ref tag at gfxtag and advances the cursor.
+
+Parameters:
+
+- `next`: Packet data. MUST stay valid until the DMA has read it.
+- `count`: Length in quadwords.
+
 ### bossMainLoop
 
 ```c
@@ -264,6 +281,7 @@ Behavior:
 - Ticks profiling, debug menu, links, rumble, memory and game state, then each local player, setting or clearing that player's bit (0x1000000 << i) in its prop flags. Writes DMA tags through gfxtag from dmalists[curcpudmabuf], clears the screen, draws each local view with its matrix and border, blanks the fourth quadrant for three players, then adds the overlays and the end tag.
 
 Note: Changes currentplayer and the GS and VU setup of each view. us-1.1 also calls logevent and selects a different blend mode for the borders.
+Note: Fakematch: paused is never set, its test only leaves the label behind lvTickAfter that the code needs. The program shows that lvTickAfter ended a condition the compiler resolved. What it tested and where it began are not recovered.
 
 ### bossScreenDump
 
