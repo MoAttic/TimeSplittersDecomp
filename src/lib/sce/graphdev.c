@@ -570,6 +570,13 @@ int sceGsGetIMR(void)
 #ifdef OBJECT_10
 typedef unsigned long long gs_word;
 
+/* Horizontal magnification that spreads a line of the frame buffer over the 2560 clocks of the screen. */
+#define MAGNIFICATION(width) (((width) + 2559) / (width))
+
+/* The DISPLAY register: magnification, last line, position on the screen and last clock of a line. */
+#define DISPLAY(x, y, magnify, right, bottom) \
+	(((gs_word)(magnify) << 23) | ((gs_word)(bottom) << 44) | ((gs_word)(x) & 0xfff) | \
+	 ((gs_word)((y) & 0xfff) << 12) | ((gs_word)(right) << 32))
 
 /**
  * Fills the five display register values that show a frame buffer centred on an NTSC or PAL
@@ -584,24 +591,12 @@ typedef unsigned long long gs_word;
  * @param format pixel storage format; only the low 4 bits are used
  * @param width visible width in pixels; MUST be greater than 0
  * @param height visible height in lines
- * @param arg_dx horizontal shift in frame buffer pixels
- * @param arg_dy vertical shift in display lines
- * @note The register pins, empty assembly barriers and mult statements reproduce the retail
- * register allocation and instruction order. A plain C body computes the same values but reuses the
- * loaded parameters differently.
+ * @param dx horizontal shift in frame buffer pixels
+ * @param dy vertical shift in display lines
  */
-void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, short arg_dx, short arg_dy)
+void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, short dx, short dy)
 {
-	register int dx __asm__("$20") = arg_dx;
-	register int dy __asm__("$18") = arg_dy;
 	struct gs_params *p = sceGsGetGParam();
-	register int scale __asm__("$2");
-
-	register int vert __asm__("$3"), field, horiz __asm__("$5");
-	register int pixels, col __asm__("$7"), row __asm__("$5");
-	register gs_word top, mag __asm__("$10"), left;
-	register gs_word xpos __asm__("$3"), extent __asm__("$3"), display __asm__("$2");
-	register gs_word lines __asm__("$6"), origin, span;
 
 	env[0] = 102;
 	if (p->interlace != 0) {
@@ -611,103 +606,21 @@ void sceGsSetDefDispEnv(gs_word *env, short format, short width, short height, s
 			env[1] = 1;
 	} else
 		env[1] = 2;
-	__asm__ volatile("" ::: "memory");
 	env[2] = ((gs_word)(format & 15) << 15) | ((gs_word)(((width + 63) >> 6) & 63) << 9);
 	if (p->video == 2) {
-		if (p->interlace == 1) {
-			/* Interlaced display uses field coordinates. */
-			vert = dy + 50;
-			scale = (width + 2559) / width;
-			vert &= 4095;
-			top = (gs_word)vert << 12;
-			field = p->frame;
-			__asm__("mult1\t%0,%2,%3\n\tmult\t%1,%3,%4"
-				: "=r"(horiz), "=r"(pixels) : "r"((int)dx), "r"(scale), "r"((int)width));
-			scale--;
-			xpos = (gs_word)horiz + 636;
-			mag = (gs_word)scale << 23;
-			__asm__ volatile("" : "+r"(mag), "+r"(xpos));
-			left = xpos & 4095;
-			__asm__ volatile("" : "+r"(left), "+r"(pixels));
-			pixels--;
-			__asm__("" : "+r"(pixels));
-			extent = (gs_word)pixels << 32;
-			if (!field)
-				goto single;
-			scale = height * 2;
-			extent = mag | extent;
-			scale--;
-			goto pack;
-		} else {
-			/* Progressive display uses the full height. */
-			lines = (gs_word)(height - 1) << 44;
-			scale = (width + 2559) / width;
-			row = dy + 25;
-			__asm__("" : "+r"(row), "+r"(lines));
-			origin = (gs_word)(row & 4095) << 12;
-			col = dx * scale;
-			pixels = scale * width;
-			scale--;
-			xpos = (gs_word)col + 636;
-			goto progressive;
-		}
+		if (p->interlace == 1)
+			env[3] = DISPLAY((gs_word)636 + dx * MAGNIFICATION(width), 50 + dy, MAGNIFICATION(width) - 1,
+					 MAGNIFICATION(width) * width - 1, p->frame ? height * 2 - 1 : height - 1);
+		else
+			env[3] = DISPLAY((gs_word)636 + dx * MAGNIFICATION(width), 25 + dy, MAGNIFICATION(width) - 1,
+					 MAGNIFICATION(width) * width - 1, height - 1);
 	} else if (p->video == 3) {
-		if (p->interlace == 1) {
-			/* Interlaced display uses field coordinates. */
-			vert = dy + 72;
-			scale = (width + 2559) / width;
-			vert &= 4095;
-			top = (gs_word)vert << 12;
-			field = p->frame;
-			__asm__("mult1\t%0,%2,%3\n\tmult\t%1,%3,%4"
-				: "=r"(horiz), "=r"(pixels) : "r"((int)dx), "r"(scale), "r"((int)width));
-			scale--;
-			xpos = (gs_word)horiz + 656;
-			mag = (gs_word)scale << 23;
-			__asm__ volatile("" : "+r"(mag), "+r"(xpos));
-			left = xpos & 4095;
-			__asm__ volatile("" : "+r"(left), "+r"(pixels));
-			pixels--;
-			__asm__("" : "+r"(pixels));
-			extent = (gs_word)pixels << 32;
-			if (!field)
-				goto single;
-			scale = height * 2;
-			__asm__("or %0,%1,%0" : "+r"(extent) : "r"(mag));
-			scale--;
-			goto pack;
-		single:
-			scale = height - 1;
-			extent = mag | extent;
-		pack:
-			display = (gs_word)scale << 44;
-			display = left | display;
-			extent |= display;
-			display = extent | top;
-			env[3] = display;
-		} else {
-			/* Progressive display uses the full height. */
-			lines = (gs_word)(height - 1) << 44;
-			scale = (width + 2559) / width;
-			row = dy + 36;
-			__asm__("" : "+r"(row), "+r"(lines));
-			origin = (gs_word)(row & 4095) << 12;
-			col = dx * scale;
-			pixels = scale * width;
-			scale--;
-			xpos = (gs_word)col + 656;
-		progressive:
-			display = (gs_word)scale << 23;
-			__asm__ volatile("" : "+r"(display), "+r"(xpos));
-			xpos &= 4095;
-			pixels--;
-			xpos |= lines;
-			__asm__("" : "+r"(pixels), "+r"(xpos));
-			span = (gs_word)pixels << 32;
-			display |= span;
-			display |= xpos;
-			env[3] = display | origin;
-		}
+		if (p->interlace == 1)
+			env[3] = DISPLAY((gs_word)656 + dx * MAGNIFICATION(width), 72 + dy, MAGNIFICATION(width) - 1,
+					 MAGNIFICATION(width) * width - 1, p->frame ? height * 2 - 1 : height - 1);
+		else
+			env[3] = DISPLAY((gs_word)656 + dx * MAGNIFICATION(width), 36 + dy, MAGNIFICATION(width) - 1,
+					 MAGNIFICATION(width) * width - 1, height - 1);
 	} else {
 		printf(displayError, p->video);
 	}
