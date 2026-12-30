@@ -719,6 +719,9 @@ float lvGetOverseerBackSleepTime(void);
 int bgLineTest(int start, const float origin[3], const float delta[3], int mode, float *hit,
                float *normal, int *last, int mask, void *ignore, int *panes);
 
+/* The target field holds the address of a prop. The tick reads and stores it as a pointer. */
+#define AIM (*(Enemy **)&c->target)
+
 /**
  * Run the AI work done before the characters tick.
  *
@@ -731,7 +734,7 @@ void aiTickBefore(void) {
     int i, j, k, found, stop;
     int last;
     EnemyChr *c;
-    Enemy *hit = 0; register Enemy *target __asm__("$6"); Enemy *goal;
+    Enemy *hit = 0;
     float delta[3], sleep[3], from[3];
 
     if (numactivechars > totalmaxactive) totalmaxactive = numactivechars;
@@ -769,7 +772,7 @@ void aiTickBefore(void) {
             delta[0] = players->feet[0] - sleep[0];
             delta[1] = player->shotOrigin[1] - 0.2f - sleep[1];
             delta[2] = players->feet[2] - sleep[2];
-            if (bgLineTest(e->room, sleep, delta, 0, 0, 0, 0, 112, (void *)1, 0) == c->target) {
+            if ((Enemy *)bgLineTest(e->room, sleep, delta, 0, 0, 0, 0, 112, (void *)1, 0) == AIM) {
                 c->targetVisible = 1;
                 enemyFromSleepToAwake((Enemy *)c->prop);
             } else {
@@ -782,9 +785,7 @@ void aiTickBefore(void) {
         found = 0; stop = 0;
         do {
             c = CHR(chr[updateplayer]);
-            goal = (Enemy *)c->target;
-            target = goal;
-            if (goal && (goal->type & 0x149) && c->behavior != 8192 && c->behavior) {
+            if (AIM && (AIM->type & 0x149) && c->behavior != 8192 && c->behavior) {
                 found = 1; stop = 1;
             } else if (++updateplayer >= numactivechars) {
                 updateplayer = 0;
@@ -797,24 +798,23 @@ void aiTickBefore(void) {
             from[1] = c->shotOrigin[1];
             from[2] = c->shotOrigin[2];
             chr[updateplayer]->flags10 &= ~32;
-            switch (target->type) {
+            switch (AIM->type) {
             case 8:
-                delta[0] = goal->pos[0] - from[0];
-                delta[1] = CHR(goal)->shotOrigin[1] - 0.2f - from[1];
-                delta[2] = goal->pos[2] - from[2];
+                delta[0] = AIM->pos[0] - from[0];
+                delta[1] = CHR(AIM)->shotOrigin[1] - 0.2f - from[1];
+                delta[2] = AIM->pos[2] - from[2];
                 hit = (Enemy *)bgLineTest(chr[updateplayer]->room, from, delta, 0, 0, 0, 0, 112, (void *)1, 0);
-                goal = (Enemy *)c->target;
                 break;
             case 1:
             case 64:
-                if (target->id == 201 || target->id == 202) {
-                    delta[0] = goal->pos[0] + goal->boundsCenter[0] - from[0];
-                    delta[1] = goal->pos[1] + 0.25f - from[1];
-                    delta[2] = goal->pos[2] + goal->boundsCenter[2] - from[2];
+                if (AIM->id == 201 || AIM->id == 202) {
+                    delta[0] = AIM->pos[0] + AIM->boundsCenter[0] - from[0];
+                    delta[1] = AIM->pos[1] + 0.25f - from[1];
+                    delta[2] = AIM->pos[2] + AIM->boundsCenter[2] - from[2];
                 } else {
-                    delta[0] = goal->pos[0] + goal->boundsCenter[0] - from[0];
-                    delta[1] = goal->pos[1] + goal->boundsCenter[1] - from[1];
-                    delta[2] = goal->pos[2] + goal->boundsCenter[2] - from[2];
+                    delta[0] = AIM->pos[0] + AIM->boundsCenter[0] - from[0];
+                    delta[1] = AIM->pos[1] + AIM->boundsCenter[1] - from[1];
+                    delta[2] = AIM->pos[2] + AIM->boundsCenter[2] - from[2];
                 }
                 gpos1[0] = from[0];
                 gpos1[1] = from[1];
@@ -823,12 +823,11 @@ void aiTickBefore(void) {
                 gpos2[1] = from[1] + delta[1];
                 gpos2[2] = from[2] + delta[2];
                 hit = (Enemy *)bgLineTest(chr[updateplayer]->room, from, delta, 0, 0, 0, 0, 48, 0, 0);
-                goal = (Enemy *)c->target;
                 break;
             case 256:
-                delta[0] = goal->pos[0] - from[0];
-                delta[1] = goal->pos[1] + 0.5f - from[1];
-                delta[2] = goal->pos[2] - from[2];
+                delta[0] = AIM->pos[0] - from[0];
+                delta[1] = AIM->pos[1] + 0.5f - from[1];
+                delta[2] = AIM->pos[2] - from[2];
                 gpos1[0] = from[0];
                 gpos1[1] = from[1];
                 gpos1[2] = from[2];
@@ -836,21 +835,20 @@ void aiTickBefore(void) {
                 gpos2[1] = from[1] + delta[1];
                 gpos2[2] = from[2] + delta[2];
                 hit = (Enemy *)bgLineTest(chr[updateplayer]->room, from, delta, 0, 0, 0, 0, 48, 0, 0);
-                goal = (Enemy *)c->target;
                 break;
             }
-            if (hit == goal) c->targetVisible = 1;
+            if (hit == AIM) c->targetVisible = 1;
             else if (hit && hit->type == 8) {
                 if (c->behavior == 8 && CHR(hit)->team != c->team && curgameparms[18] == 3) {
                     if (CHR(hit)->chrnum < lvnumplayers && players[CHR(hit)->chrnum].campTimer > 4) {
                         c->targetVisible = 0;
                         if (c->shotClock > 1) c->shotClock = 0;
                     } else {
-                        c->target = (int)hit;
+                        AIM = hit;
                         c->targetVisible = 1;
                     }
                 } else if (curgameparms[18] != 7 && (c->stateFlags & 1) && CHR(hit)->team != c->team) {
-                    c->target = (int)hit;
+                    AIM = hit;
                     c->targetVisible = 1;
                 }
             } else {
@@ -925,6 +923,7 @@ void aiTickBefore(void) {
         }
     }
 }
+#undef AIM
 
 
 void statsAdd(int, int, float);
