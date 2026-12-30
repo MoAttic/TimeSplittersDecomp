@@ -1006,94 +1006,6 @@ void drawColourbox(ColourBox *b) {
 #endif
 
 
-/* Keep the minimum tile width in a3 while s0 receives the scaled width. */
-#define DIALOG_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
-__asm__(".macro dialogWidth\n"
-        DIALOG_PIN(li, dst imm)
-        ".ifc \\dst-\\imm,$16-48\nli $7,\\imm\n"
-        ".else\nli \\dst,\\imm\ndialogWidth\n.endif\n.endm\n.endm\ndialogWidth\n"
-        ".macro dialogScale\n"
-        DIALOG_PIN(slt, dst lhs rhs)
-        "slt \\dst,\\lhs,\\rhs\n.ifc \\dst-\\lhs-\\rhs,$5-$5-$2\n"
-        DIALOG_PIN(sll, tmp width shift)
-        DIALOG_PIN(movn, result scaled test)
-        "sll \\result,\\width,\\shift\nmovz \\result,$7,\\test\n.endm\n.endm\n"
-        ".else\ndialogScale\n.endif\n.endm\n.endm\ndialogScale\n");
-
-/* The next page button uses a0 for the callback base before passing the box. */
-__asm__(DIALOG_PIN(mult, args:vararg) "mult \\args\n"
-        DIALOG_PIN(lui, base hi)
-        DIALOG_PIN(li, x left)
-        DIALOG_PIN(daddu, box:vararg)
-        DIALOG_PIN(srl, arg src shift)
-        DIALOG_PIN(addiu, draw reg lo)
-        "lui $4,\\hi\nli $3,\\left\naddiu \\draw,$4,\\lo\n"
-        "daddu \\box\nsrl \\arg,$3,\\shift\n"
-        "dialogNext\n.endm\n.endm\n.endm\n.endm\n.endm\n.endm\n");
-/* Schedule the colour callback base in the branch slot. Keep the row
-   shifted until makebox needs its signed coordinate in a2. */
-__asm__(".macro dialogRow\n"
-        DIALOG_PIN(lui, base hi)
-        ".ifc \\hi,%hi(drawColourbox)\n"
-        DIALOG_PIN(sll, row y bits)
-        DIALOG_PIN(li, column:vararg)
-        "li \\column\nsll \\row,\\y,\\bits\n"
-        DIALOG_PIN(sra, dst src shift)
-        "lui \\base,\\hi\n"
-        DIALOG_PIN(sra, xpos:vararg)
-        "sra \\xpos\n"
-        DIALOG_PIN(daddu, arg saved zero)
-        "sra \\arg,\\saved,\\shift\n"
-#ifdef VERSION_US_1_1
-        "dialogAddress $7\n"
-#endif
-        "dialogLights\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-        ".else\nlui \\base,\\hi\ndialogRow\n.endif\n.endm\n.endm\n");
-/* In the early build the direct strings and callbacks each use the
-   next argument register for their address pair. */
-#ifdef VERSION_US_1_1
-__asm__(".macro dialogNext\n"
-        DIALOG_PIN(lui, text highText)
-        DIALOG_PIN(lui, style highStyle)
-        DIALOG_PIN(addiu, label t lowText)
-        DIALOG_PIN(addiu, info s lowStyle)
-        "lui $5,\\highText\nlui $6,\\highStyle\n"
-        "addiu \\label,$5,\\lowText\naddiu \\info,$6,\\lowStyle\n"
-        "dialogRow\n.endm\n.endm\n.endm\n.endm\n.endm\n"
-        ".macro dialogAddress reg\n"
-        DIALOG_PIN(lui, base hi)
-        "lui \\reg,\\hi\n"
-        DIALOG_PIN(addiu, dest old lo)
-        "addiu \\dest,\\reg,\\lo\n.endm\n.endm\n.endm\n");
-#else
-__asm__(".macro dialogNext\ndialogRow\n.endm\n");
-#endif
-
-/* Rotate the light list initializers through the makebox delay slot. */
-__asm__(".macro dialogLights\n"
-        DIALOG_PIN(daddu, dst lhs rhs)
-        ".ifc \\dst-\\lhs,$21-$0\n"
-        "li $22,306<<16\n"
-#ifdef VERSION_US_1_1
-        "dialogAddress $8\n"
-#else
-        DIALOG_PIN(daddu, box:vararg)
-        "daddu \\box\n.endm\n"
-#endif
-        "dialogLightY\n.else\ndaddu \\dst,\\lhs,\\rhs\ndialogLights\n.endif\n.endm\n.endm\n"
-        ".macro dialogLightY\n"
-        DIALOG_PIN(li, reg value)
-#ifdef VERSION_US_1_1
-        ".ifc \\reg,$18\n"
-#else
-        ".ifc \\reg,$17\n"
-#endif
-        "daddu $21,$0,$0\n"
-        DIALOG_PIN(li, x pos)
-        "li \\reg,\\value\n.endm\n"
-        ".else\nli \\reg,\\value\ndialogLightY\n.endif\n.endm\n.endm\n");
-#undef DIALOG_PIN
-
 /**
  * Lays out the main editor dialog for the current edit mode.
  * @behavior Writes the three mode tabs and two button hints, then up to 16 tile choices and a next
@@ -1101,12 +1013,10 @@ __asm__(".macro dialogLights\n"
  * @param page dialog page, whose id is the box under the cursor
  * @param b output box array
  * @return number of boxes written
- * @note The assembler macros above keep the original instruction schedule.
  */
 int makedialog(ColourPage *page, NtBox *b) {
     NtBox *start = b;
     int i, x, n;
-    NtBox *next;
     int tabs = 3;
 #ifdef VERSION_EU
     enum { top = 66 };
@@ -1138,38 +1048,27 @@ int makedialog(ColourPage *page, NtBox *b) {
         int y = top;
         int dx = 10, dy = 5;
         int left = 50;
-        int tileRows = 4, rowHeight = 29;
+        int tileRows = 4;
         n = 4;
         for (i = firsttile; i < numtiles && i - firsttile < 16; i++) {
             int id = order[i];
             int width = tiles[id]->w;
-            int min = 3, w;
-#ifdef VERSION_US_1_1
-            register int h __asm__("$20");
-#else
+            int min = 3;
+            int w = width * 16;
             int h;
-#endif
-            if (width > min) w = width * 16;
-            else w = 48;
+            if (width <= min) w = min * 16;
             h = w >> 1;
             makebox(b, x, y, w, h, id < numtiles ? id + 200 : 0, id >= numtiles,
                     id < numtiles ? (void (*)(NtBox *))drawSelectbrick : 0);
-            next = b + 1;
-            b = next;
+            b++;
             if (i % n == 3) {
-#ifdef VERSION_US_1_1
-                register int advance __asm__("$2") = h + dy;
-                x = 50;
-                y += advance;
-#else
                 x = 50;
                 y += h + dy;
-#endif
             } else {
                 x += w + dx;
             }
         }
-        makebox(b, left, top + tileRows * rowHeight, 222, 12, 5, 0, drawNeattext);
+        makebox(b, left, top + tileRows * 29, 222, 12, 5, 0, drawNeattext);
         b->text = DIALOG_TEXT(876, "^1 NEXT PAGE");
         b->info = &nt_nextpage;
         b++;
@@ -1179,37 +1078,21 @@ int makedialog(ColourPage *page, NtBox *b) {
         break;
     case 2: {
         int listX, listY = top;
-#ifdef VERSION_US_1_1
-        register int i __asm__("$18");
-#endif
+        int left = 50, right = 242;
         n = 0;
-        i = top;
-        next = b + 1;
-        do {
-#ifdef VERSION_US_1_1
-            register int row __asm__("$20") = i << 16;
-#else
-            register int row __asm__("$19") = i << 16;
-#endif
-            x = 50;
-            goto drawCell;
-            do {
-                next = b + 1;
-            drawCell:
-                makebox(b, x, row >> 16, 40, 20, 64 + n, 0, (void (*)(NtBox *))drawColourbox);
-                x += 48;
-                b = next;
+        for (i = top; i < top + 96; i += 24) {
+            for (x = left; x < right; x += 48) {
+                makebox(b, x, i, 40, 20, 64 + n, 0, (void (*)(NtBox *))drawColourbox);
+                b++;
                 n++;
-            } while (x < 242);
-            i += 24;
-            next = b + 1;
-        } while (i < top + 96);
-        listX = 306;
+            }
+        }
         makebox(b, 50, top + 100, 192, 12, 2, 0, drawNeattext);
         b->text = DIALOG_TEXT(877, "RESET PALETTE");
         b->info = &nt_nextpage;
-        b = next;
-        makebox(b, 306, listY, 280, 110, 0, 1, drawNeattext);
+        b++;
+        listX = right + 64;
+        makebox(b, listX, listY, 280, 110, 0, 1, drawNeattext);
         b->text = 0;
         b->info = &nt_listbg;
         b++;
