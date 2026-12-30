@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](hud.md) | [Up](../Home.md) | [Next](image_layout.md)
+[Prev](gun_layout.md) | [Up](../Home.md) | [Next](image_layout.md)
 
 # hud_layout
 
@@ -77,5 +77,5 @@ None.
 ## Related
 
 - Uses: [em_layout](em_layout.md), [enemy_layout](enemy_layout.md), [gui_layout](gui_layout.md), [lvsetup_layout](lvsetup_layout.md), [preload_layout](preload_layout.md), [prop_layout](prop_layout.md)
-- Used By: [include/hud](hud.md), [ingame_layout](ingame_layout.md), [player_layout](player_layout.md), [src/hud/hud](../src/hud/hud.md)
+- Used By: [ingame_layout](ingame_layout.md), [player_layout](player_layout.md), [hud](../src/hud/hud.md)
 - Related Blobs: none

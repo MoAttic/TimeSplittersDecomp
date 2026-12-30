@@ -8,18 +8,6 @@ Source: `include/game.h`
 
 ## Data
 
-### struct TeamName
-
-```c
-struct TeamName
-```
-
-Name and colour of one team.
-
-Behavior:
-
-- Entries of the static teamdata table, indexed by team number minus 1; read only. gameGetTeamName and the last kill warning read the name, and the map maker summary reads the colour.
-
 ### struct BagSpawn
 
 ```c

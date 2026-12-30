@@ -1,6 +1,6 @@
 <!-- cakeunbake:generated, do not edit by hand -->
 
-[Prev](gui_layout.md) | [Up](../Home.md) | [Next](hud.md)
+[Prev](gui_layout.md) | [Up](../Home.md) | [Next](hud_layout.md)
 
 # gun_layout
 
@@ -77,5 +77,5 @@ None.
 ## Related
 
 - Uses: [ob_layout](ob_layout.md), [player_layout](player_layout.md), [prop_layout](prop_layout.md)
-- Used By: [bullet_layout](bullet_layout.md), [cartridge_layout](cartridge_layout.md), [bg](../src/bg/bg.md), [src/enemy/enemy](../src/enemy/enemy.md), [gun](../src/gun/gun.md), [src/hud/hud](../src/hud/hud.md), [lvsetup](../src/lv/lvsetup.md)
+- Used By: [bullet_layout](bullet_layout.md), [cartridge_layout](cartridge_layout.md), [bg](../src/bg/bg.md), [src/enemy/enemy](../src/enemy/enemy.md), [gun](../src/gun/gun.md), [hud](../src/hud/hud.md), [lvsetup](../src/lv/lvsetup.md)
 - Related Blobs: none

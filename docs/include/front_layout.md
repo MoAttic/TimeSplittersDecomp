@@ -86,6 +86,18 @@ Behavior:
 
 - Four instances in frontdefs, cleared and linked to storage by frontReset. frontSet makes one current through the front pointer.
 
+### struct MenuHeader
+
+```c
+struct MenuHeader
+```
+
+Header of a static menu: item count and screen origin. The items follow it directly in memory.
+
+Behavior:
+
+- stdMenumake and menutick read it as the head of a MenusMenu, whose first origin word packs x and y. Page ticks of the front end and of the pause menus change the origin or the count.
+
 ## Functions
 
 None.
@@ -95,5 +107,5 @@ None.
 ## Related
 
 - Uses: none
-- Used By: [game_layout](game_layout.md), [include/ingame](ingame.md), [ingame_layout](ingame_layout.md), [mcseq_layout](mcseq_layout.md), [mm_main_layout](mm_main_layout.md), [soundtool_layout](soundtool_layout.md), [textbox_layout](textbox_layout.md), [front](../src/front/front.md), [front_mpg](../src/front/front_mpg.md)
+- Used By: [front_mpg_layout](front_mpg_layout.md), [game_layout](game_layout.md), [include/ingame](ingame.md), [ingame_layout](ingame_layout.md), [mcseq_layout](mcseq_layout.md), [mm_main_layout](mm_main_layout.md), [mm_menus_layout](mm_menus_layout.md), [soundtool_layout](soundtool_layout.md), [textbox_layout](textbox_layout.md), [front](../src/front/front.md), [front_mpg](../src/front/front_mpg.md)
 - Related Blobs: none

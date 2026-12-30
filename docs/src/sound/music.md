@@ -215,6 +215,6 @@ Note: Both levels start at 0x3fff and nothing changes the target, so no volume i
 
 ## Related
 
-- Uses: [music_layout](../../include/music_layout.md)
+- Uses: none
 - Used By: none
 - Related Blobs: none

@@ -8,18 +8,6 @@ Source: `include/soundtool_layout.h`
 
 ## Data
 
-### struct SoundtoolMenu
-
-```c
-struct SoundtoolMenu
-```
-
-Header of a sound tool menu: item count and layout origin, followed in memory by the items.
-
-Behavior:
-
-- Static data (main_menu, soundselect_menu) read by menutick and by the shared stdMenumake; the items follow at byte 16.
-
 ### struct SoundtoolMenuItem
 
 ```c
@@ -30,7 +18,7 @@ One sound tool menu item: label, position, focus id, behaviour flags, linked dat
 
 Behavior:
 
-- Static arrays following a SoundtoolMenu. The page ticks rewrite the text pointers that show sound names and numbers.
+- Static arrays following a MenuHeader. The page ticks rewrite the text pointers that show sound names and numbers.
 
 Invariants:
 

@@ -243,6 +243,7 @@ Page: [front_layout](../include/front_layout.md)
 - [front_layout struct PageDef](../include/front_layout.md#struct-pagedef): The static description of a front end page: its callbacks and initially focused box.
 - [front_layout struct Page](../include/front_layout.md#struct-page): An open page in a player's page stack. Hazard: Boxes of all pages share the player's pool of 128 and nothing checks the total.
 - [front_layout struct FrontDef](../include/front_layout.md#struct-frontdef): The complete front end state of one player: page stack, box pool, input flags and pointer.
+- [front_layout struct MenuHeader](../include/front_layout.md#struct-menuheader): Header of a static menu: item count and screen origin. The items follow it directly in memory.
 
 ## include/front_mpg_layout.h
 
@@ -263,7 +264,6 @@ Page: [front_mpg_layout](../include/front_mpg_layout.md)
 - [front_mpg_layout struct StatsOption](../include/front_mpg_layout.md#struct-statsoption): Selector option of the statistics page, a view of a MenuVariable with a choice table.
 - [front_mpg_layout struct GunCombo](../include/front_mpg_layout.md#struct-guncombo): Gun combination record, of which the front end reads the name.
 - [front_mpg_layout struct FrontMpgMenuItem](../include/front_mpg_layout.md#struct-frontmpgmenuitem): One item of a multiplayer menu, a view of MenusMenuItem.
-- [front_mpg_layout struct MenuDef](../include/front_mpg_layout.md#struct-menudef): Header of a multiplayer menu: item count and screen origin.
 - [front_mpg_layout struct FrontMpgGvVal](../include/front_mpg_layout.md#struct-frontmpggvval): Value and range part of a menu option variable, as edited by menu items.
 - [front_mpg_layout struct MTreeEntry](../include/front_mpg_layout.md#struct-mtreeentry): One level of the menu breadcrumb stack: its title and page definition.
 - [front_mpg_layout struct GsDisplay](../include/front_mpg_layout.md#struct-gsdisplay): Bit field layout of the GS DISPLAY register.
@@ -316,7 +316,6 @@ Page: [fwalk_layout](../include/fwalk_layout.md)
 
 Page: [include/game](../include/game.md)
 
-- [include/game struct TeamName](../include/game.md#struct-teamname): Name and colour of one team.
 - [include/game struct BagSpawn](../include/game.md#struct-bagspawn): One bag prop placed in the level and the pad recorded for it. Hazard: enemyAddToBagList stops its count at 6 but still writes entry 6, past the end, on any further call.
 
 ## include/game_layout.h
@@ -327,6 +326,7 @@ Page: [game_layout](../include/game_layout.md)
 - [game_layout struct LastStandInfo](../include/game_layout.md#struct-laststandinfo): The play area of one Last Stand level.
 - [game_layout struct BagPad](../include/game_layout.md#struct-bagpad): Level pad record giving its reference and position.
 - [game_layout struct LsData](../include/game_layout.md#struct-lsdata): The start of a character record as Last Stand reads it, up to the out of area deadline.
+- [game_layout struct TeamName](../include/game_layout.md#struct-teamname): Name and colour of one team.
 
 ## include/game_libc.h
 
@@ -363,12 +363,6 @@ Page: [gun_layout](../include/gun_layout.md)
 - [gun_layout struct ComboPair](../include/gun_layout.md#struct-combopair): One selectable weapon setup: its strength rank and the guns held in each hand.
 - [gun_layout struct AmmoInfo](../include/gun_layout.md#struct-ammoinfo): Per ammo type limit on carried rounds.
 - [gun_layout struct ShotVector](../include/gun_layout.md#struct-shotvector): A three float vector wrapped in a struct so it can be initialised and copied as one value.
-
-## include/hud.h
-
-Page: [include/hud](../include/hud.md)
-
-- [include/hud struct HudTeamData](../include/hud.md#struct-hudteamdata): View of a team table entry that exposes its colour.
 
 ## include/hud_layout.h
 
@@ -409,7 +403,6 @@ Page: [ingame_layout](../include/ingame_layout.md)
 - [ingame_layout struct GameVar](../include/ingame_layout.md#struct-gamevar): Editable option value of an in game menu, with its range, value labels, change callback and slider placement.
 - [ingame_layout struct ControlItem](../include/ingame_layout.md#struct-controlitem): One item of an in game control menu: its label, focus id, behaviour flags, linked variable or page and the neighbours for navigation. Hazard: var is a GameVar pointer or a page pointer depending on flags; callers MUST check flags and the item kind before using it.
 - [ingame_layout struct ControlList](../include/ingame_layout.md#struct-controllist): Scrolling list block inside an in game menu: item count, visible row count, per player scroll position and the items.
-- [ingame_layout struct SetupMenu](../include/ingame_layout.md#struct-setupmenu): Header of a standard menu (item count and layout origin) used for the in game setup and preferences menus.
 - [ingame_layout struct IgmChallenge](../include/ingame_layout.md#struct-igmchallenge): A challenge definition, from which the in game challenge page reads its title and description.
 
 ## include/joy_layout.h
@@ -609,7 +602,6 @@ Page: [mm_menus_layout](../include/mm_menus_layout.md)
 - [mm_menus_layout struct IBx](../include/mm_menus_layout.md#struct-ibx): A front end box as the editor writes it: rectangle, focus id, draw callback and the item and label it shows.
 - [mm_menus_layout struct IPt](../include/mm_menus_layout.md#struct-ipt): A pen position in pixels used while stacking menu item boxes.
 - [mm_menus_layout struct EditorMenuBlock](../include/mm_menus_layout.md#struct-editormenublock): Header of a scrolling list inside a menu, followed by its item definitions.
-- [mm_menus_layout struct MenuLayout](../include/mm_menus_layout.md#struct-menulayout): The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
 - [mm_menus_layout struct MmStr12](../include/mm_menus_layout.md#struct-mmstr12): A 12 byte block used to copy the default map name by structure assignment.
 - [mm_menus_layout struct EditorPadSlot](../include/mm_menus_layout.md#struct-editorpadslot): View of the tile pad the player is aiming at, giving access to its pad record. Hazard: aimpadinfo is null when nothing is aimed at; padactPageTick checks it on the load path but dereferences it on the set and remove paths without a check.
 - [mm_menus_layout struct ItemDef](../include/mm_menus_layout.md#struct-itemdef): Static description of one placeable pad item type: name, limit group, map colour and prop. Bug: padactPageTick starts the previous type at -1 and subtracts it from the group counts when it is non zero, so placing on an empty pad reads itemdefs[-1] and decrements counts outside its 10 entries, while replacing item type 0 is not subtracted.
@@ -671,12 +663,6 @@ Page: [mprec_layout](../include/mprec_layout.md)
 
 - [mprec_layout struct MprecBigint](../include/mprec_layout.md#struct-mprecbigint): The variable length big number block that mprec.c allocates, computes with and recycles. Hazard: _multadd replaces the block when it outgrows maxwds and does not check the new allocation for null; its argument MUST NOT be used after the call.
 - [mprec_layout struct MprecReent](../include/mprec_layout.md#struct-mprecreent): View of the C library reentrancy structure exposing the two caches of the big number routines. Hazard: The free list array has 16 entries and _Balloc and _Bfree do not check k against it.
-
-## include/music_layout.h
-
-Page: [music_layout](../include/music_layout.md)
-
-- [music_layout struct MusicGameVar](../include/music_layout.md#struct-musicgamevar): View of a 40-byte game variable that exposes its current value.
 
 ## include/newlib_layout.h
 
@@ -885,7 +871,6 @@ Page: [include/soundtool](../include/soundtool.md)
 
 Page: [soundtool_layout](../include/soundtool_layout.md)
 
-- [soundtool_layout struct SoundtoolMenu](../include/soundtool_layout.md#struct-soundtoolmenu): Header of a sound tool menu: item count and layout origin, followed in memory by the items.
 - [soundtool_layout struct SoundtoolMenuItem](../include/soundtool_layout.md#struct-soundtoolmenuitem): One sound tool menu item: label, position, focus id, behaviour flags, linked data and navigation neighbours.
 - [soundtool_layout struct SoundtoolPageInfo](../include/soundtool_layout.md#struct-soundtoolpageinfo): One open sound tool page: its definition, focused box and the boxes built this frame.
 - [soundtool_layout struct SoundtoolPageDef](../include/soundtool_layout.md#struct-soundtoolpagedef): Static definition of a sound tool page: callbacks and the item focused when it opens.

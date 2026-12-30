@@ -186,19 +186,7 @@ One item of a multiplayer menu, a view of MenusMenuItem.
 
 Behavior:
 
-- Static data following a MenuDef header or a list header. Page ticks patch text, position and flags at run time; stdMenumake turns items into boxes.
-
-### struct MenuDef
-
-```c
-struct MenuDef
-```
-
-Header of a multiplayer menu: item count and screen origin.
-
-Behavior:
-
-- Static data immediately followed by its items. Page ticks pass it to menutick and stdMenumake; some change count or y first.
+- Static data following a MenuHeader header or a list header. Page ticks patch text, position and flags at run time; stdMenumake turns items into boxes.
 
 ### struct FrontMpgGvVal
 
@@ -424,6 +412,6 @@ None.
 
 ## Related
 
-- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [gui_layout](gui_layout.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md), [zoombox_layout](zoombox_layout.md)
+- Uses: [cam_layout](cam_layout.md), [chr_layout](chr_layout.md), [credits_layout](credits_layout.md), [dmatag](dmatag.md), [front_layout](front_layout.md), [gui_layout](gui_layout.md), [ob_layout](ob_layout.md), [prop_layout](prop_layout.md), [zoombox_layout](zoombox_layout.md)
 - Used By: [front_mpg](../src/front/front_mpg.md), [src/game/game](../src/game/game.md)
 - Related Blobs: none

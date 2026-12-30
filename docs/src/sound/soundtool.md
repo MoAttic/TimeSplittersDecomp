@@ -99,7 +99,7 @@ Behavior:
 ### menutick
 
 ```c
-static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m);
+static void menutick(SoundtoolPageInfo *page, MenuHeader *m);
 ```
 
 Handles controller input for a sound tool menu.

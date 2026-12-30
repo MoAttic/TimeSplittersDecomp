@@ -35,5 +35,5 @@ Returns: the base prop; its health reaching 1.0 means the base is destroyed
 ## Related
 
 - Uses: [enemy_layout](enemy_layout.md)
-- Used By: [src/chr/chr](../src/chr/chr.md), [src/enemy/enemy](../src/enemy/enemy.md), [src/game/game](../src/game/game.md), [src/game/stats](../src/game/stats.md), [gun](../src/gun/gun.md), [src/hud/hud](../src/hud/hud.md), [lvsetup](../src/lv/lvsetup.md), [src/menu/ingame](../src/menu/ingame.md), [player](../src/player/player.md), [special](../src/prop/special.md)
+- Used By: [src/chr/chr](../src/chr/chr.md), [src/enemy/enemy](../src/enemy/enemy.md), [src/game/game](../src/game/game.md), [src/game/stats](../src/game/stats.md), [gun](../src/gun/gun.md), [hud](../src/hud/hud.md), [lvsetup](../src/lv/lvsetup.md), [src/menu/ingame](../src/menu/ingame.md), [player](../src/player/player.md), [special](../src/prop/special.md)
 - Related Blobs: none

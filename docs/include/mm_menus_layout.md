@@ -166,18 +166,6 @@ Behavior:
 
 - Static data referenced by the data pointer of a list item. menulistmake builds boxes for the visible rows starting at the player's scroll index; menutick updates that index through the MenuBox view.
 
-### struct MenuLayout
-
-```c
-struct MenuLayout
-```
-
-The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
-
-Behavior:
-
-- menumake expands the items into boxes each frame, and rollmenumake walks them to enable only the focused one (used for the pad action menu).
-
 ### struct MmStr12
 
 ```c
@@ -226,6 +214,6 @@ None.
 
 ## Related
 
-- Uses: [credits_layout](credits_layout.md), [game_layout](game_layout.md), [zoombox_layout](zoombox_layout.md)
+- Uses: [credits_layout](credits_layout.md), [front_layout](front_layout.md), [game_layout](game_layout.md), [zoombox_layout](zoombox_layout.md)
 - Used By: [include/mm_menus](mm_menus.md), [mm_objs_layout](mm_objs_layout.md), [src/mapmaker/mm_menus](../src/mapmaker/mm_menus.md)
 - Related Blobs: none

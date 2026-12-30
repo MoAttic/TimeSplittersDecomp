@@ -158,7 +158,7 @@ Parameters:
 ### menutick
 
 ```c
-static void menutick(PageInfo *page, MenuDef *m);
+static void menutick(PageInfo *page, MenuHeader *m);
 ```
 
 Gives the front end menus their controls: focus movement, value changes, choosing and going back.

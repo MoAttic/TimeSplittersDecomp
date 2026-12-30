@@ -550,7 +550,7 @@ Parameters:
 ### rollmenumake
 
 ```c
-int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single);
+int rollmenumake(IBx *b, MenuHeader *menu, u16 id, int single);
 ```
 
 Pointer hazard: While scrolling, the neighbour links of the current item MUST be valid.

@@ -62,18 +62,6 @@ Behavior:
 
 - Static menu data, located by isinlist. ingameMenutick updates the scroll position; the custom controls page adjusts the visible row count and layout halfwords through the raw controls_list array.
 
-### struct SetupMenu
-
-```c
-struct SetupMenu
-```
-
-Header of a standard menu (item count and layout origin) used for the in game setup and preferences menus.
-
-Behavior:
-
-- Static data (setup_menu, prefs_menu) with the menu items following at byte 16, consumed by ingameMenutick and stdMenumake. The page ticks rewrite the x origin each frame.
-
 ### struct IgmChallenge
 
 ```c

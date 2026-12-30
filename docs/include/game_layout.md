@@ -56,6 +56,18 @@ Behavior:
 
 - Reached through a player's prop; gmLastStandTick writes only deadline. The leading members are those of CnChr.
 
+### struct TeamName
+
+```c
+struct TeamName
+```
+
+Name and colour of one team.
+
+Behavior:
+
+- Entries of the static teamdata table, indexed by team number minus 1; read only. gameGetTeamName and the last kill warning read the name, and the map maker summary and the HUD read the colour.
+
 ## Functions
 
 None.
