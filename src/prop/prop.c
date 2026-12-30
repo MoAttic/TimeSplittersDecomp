@@ -5894,14 +5894,12 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
         Prop *p = list[j];
         int inRoom;
         int type;
-        register int t __asm__("$8");
 
         if (p == 0) {
             continue;
         }
-        t = p->type;
-        type = t;
-        if (t == 256 || t == 4) {
+        type = p->type;
+        if (type == 256 || type == 4) {
             int k;
 
             inRoom = 0;
@@ -5917,6 +5915,7 @@ int propMoveTestRoom(int chrnum, int room, float *box, float *pos, float radius,
         if (!(p->flags10 & 0x20) || !inRoom) {
             continue;
         }
+        type = p->type;
         if (type == 8) {
             float scale;
             float dx, dz, distance;
@@ -6024,7 +6023,7 @@ normalDone:
                 }
             }
         } else {
-            if (t == 4) {
+            if (type == 4) {
                 propCalculateWalls(p, 1);
             }
             if (p->wallList) {
