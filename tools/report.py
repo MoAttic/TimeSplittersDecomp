@@ -44,7 +44,6 @@ HARDWARE_HEADER = os.path.join("include", "eesync.h")
 FAKEMATCHES = frozenset({
     ("bg/bg.c", "bgTileLoadLevel"),  # a last value of a counter nobody reads again
     ("boss/boss.c", "bossMainLoop"),  # a test of a local that is never set, around the tick
-    ("chr/chr.c", "chrSwipeTestChr"),  # a loop that runs once and only weighs the squared distance
     ("enemy/enemy.c", "enemyPatrol"),  # a last test that sets a local nobody reads again
     ("joy/joy.c", "joySetCentreZone"),  # a last test that sets a parameter nobody reads again
     ("lib/sce/sdr_main.c", "sceSdRemote"),  # an unused local that only sets the size of the frame

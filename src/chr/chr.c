@@ -1312,17 +1312,6 @@ static int s_LastHitPart __attribute__((section(".sdata"))) = 0;
  * @behavior The line and swipe tests write it; chrConfirmLastHitPart accepts it.
  */
 static int s_PossibleLastHitPart __attribute__((section(".sdata"))) = 0;
-/* The float limits from fbbMax to respawnMax are packed 4 bytes apart and loaded with absolute addresses. A C
-   scalar is loaded through gp and a C array is aligned to 8, so the run stays assembled from the ROM dump. */
-#ifdef VERSION_US_1_1
-__asm__(".include \"asm/data/chr/chr.c.0/sdata.0058_0084.s\"");
-#else
-__asm__(".include \"asm/data/chr/chr.c.0/sdata.000c_0038.s\"");
-#endif
-#ifdef VERSION_US_2_0
-const float bulletMaxDistance[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
-#endif
-
 void chrReset(void);
 /**
  * Clears every slot of the character table for a fresh or restarted level.
@@ -1534,12 +1523,12 @@ void findBestBonePos(BbOb *ob, int idx, float *p0, float *p1, float *outA, float
     g = part->geom;
     s = &part->sub;
     if (g != 0) {
-        min[2] = fbbMax[0];
-        min[1] = fbbMax[0];
-        min[0] = fbbMax[0];
-        max[2] = fbbMin[0];
-        max[1] = fbbMin[0];
-        max[0] = fbbMin[0];
+        min[2] = CHR_FLT_MAX;
+        min[1] = CHR_FLT_MAX;
+        min[0] = CHR_FLT_MAX;
+        max[2] = -CHR_FLT_MAX;
+        max[1] = -CHR_FLT_MAX;
+        max[0] = -CHR_FLT_MAX;
         d[0] = p1[0] - p0[0];
         d[1] = p1[1] - p0[1];
         d[2] = p1[2] - p0[2];
@@ -1666,12 +1655,12 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
     g = part->geom;
     s = &part->sub;
     if (g != 0) {
-        min[2] = fpcMax[0];
-        min[1] = fpcMax[0];
-        min[0] = fpcMax[0];
-        max[2] = fpcMin[0];
-        max[1] = fpcMin[0];
-        max[0] = fpcMin[0];
+        min[2] = CHR_FLT_MAX;
+        min[1] = CHR_FLT_MAX;
+        min[0] = CHR_FLT_MAX;
+        max[2] = -CHR_FLT_MAX;
+        max[1] = -CHR_FLT_MAX;
+        max[0] = -CHR_FLT_MAX;
         for (; g->end >= 0; g++) {
             v = s->verts + g->start * 3;
             fl = s->flags + g->start * 4;
@@ -1728,8 +1717,6 @@ void findPartCenterPos(FpOb *ob, int idx, float *out) {
 #define BOUNDS_CHILD(p) ((p)->child >= 0 ? &parts[(p)->child] : 0)
 #define BOUNDS_ABS(x) ((x) >= 0.0f ? (x) : -(x))
 
-/* The two start limits stand in the float table in front of PrintDebug and have no names of their own. */
-__asm__(".set boundsMinT, PrintDebug - 8\n.set boundsMaxT, PrintDebug - 4");
 /**
  * Derives the hit shapes of every model part and the overall bounding cube of a character.
  * @behavior For each part writes chr->parts: a sphere (kind 1) when no second bone is found, else
@@ -1817,8 +1804,8 @@ void initialiseChrBoundingBoxData(ChrBounds *chr) {
             int counts[3], best;
             counts[0] = counts[1] = counts[2] = 0;
             radiusSq[0] = radiusSq[1] = 0.0f;
-            minT[0] = minT[1] = boundsMinT[0];
-            maxT[0] = maxT[1] = boundsMaxT[0];
+            minT[0] = minT[1] = CHR_FLT_MAX;
+            maxT[0] = maxT[1] = -CHR_FLT_MAX;
             for (; g->end >= 0; g++) {
                 verts = sub->verts + g->start * 3;
                 flags = sub->flags + g->start * 4;
@@ -1998,6 +1985,11 @@ int hittestLineTri(float *, float *, float *, float *, float *, float *, float *
         }                         \
     }
 /**
+ * Debug switch that no code reads.
+ */
+int PrintDebug __attribute__((section(".sdata"))) = 0;
+
+/**
  * Tests a ray against a character and reports the hit nearest to the ray start.
  * @behavior Rejects by the character's bounding cube, then tests each part's sphere or capsule in
  *     character-local space. With flags bit 1 the parts that pass are tested triangle by triangle.
@@ -2023,7 +2015,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
     ModelPart *parts = (ModelPart *)count - *count;
     int found = 0, i;
     float point[3] = {0, 0, 0}, dir[3] = {0, 1, 0};
-    float best = lineLimit[0];
+    float best = CHR_FLT_MAX;
     float m[16], inv[16], origin[4], ray[4], min[4], max[4], hit[4];
     CnChr *chr = (CnChr *)prop->door;
 
@@ -2124,7 +2116,7 @@ int chrLineTestChr(ChrHitProp *prop, float *start, float *direction, float *end,
                 LINE_HIT(hit, norm, delta);
             }
         }
-        if (best < lineLimit[0]) {
+        if (best < CHR_FLT_MAX) {
             if (pos) {
                 HIT_COPY(pos, point);
                 matrixVecMul(m, pos);
@@ -2175,7 +2167,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
     float point[3] = {0, 0, 0}, dir[3] = {0, 1, 0};
     float m[16], origin[4], first[4], second[4], u[4], v[4], w[4], n[4];
     float center[4], delta[4], q[4], near[4], p0[4], d[4];
-    float best = swipeLimit[0];
+    float best = CHR_FLT_MAX;
     ChrHitShape *part;
     float length;
     float inv;
@@ -2225,15 +2217,12 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 }
             }
             SWIPE_WEDGE(q, p0, d);
-            /* Fakematch: the loop runs once and adds no code. It only raises the weight of the square in the register choice. */
-            do {
-                if (dist * dist < best) {
-                    best = dist * dist;
-                    HIT_COPY(point, q);
-                    HIT_SUB(dir, q, center);
-                    s_PossibleLastHitPart = i;
-                }
-            } while (0);
+            if (dist * dist < best) {
+                best = dist * dist;
+                HIT_COPY(point, q);
+                HIT_SUB(dir, q, center);
+                s_PossibleLastHitPart = i;
+            }
         } else {
             float center[4], q[4], near[4], c[4], d[4];
             float dist;
@@ -2261,7 +2250,7 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
             }
         }
     }
-    if (best < swipeLimit[0]) {
+    if (best < CHR_FLT_MAX) {
         if (pos) {
             HIT_COPY(pos, point);
             matrixTransRotY(m, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180);
@@ -2292,6 +2281,11 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
 
 
 CnProp *propNew(int model, float x, float y, float z, float angle);
+
+/**
+ * Type of the last character made by chrNew, -1 before the first.
+ */
+int chrnew_lastchrnum __attribute__((section(".sdata"))) = -1;
 
 /**
  * Spawns a character: creates its prop, fills its table slot and picks mode, team, colour and
@@ -2431,7 +2425,7 @@ void chrRespawn(int *c) {
     chr->hitTimer = 0;
     chr->shotClock = 0;
     chr->raiseTimer = 0;
-    chr->floorBeforeMove = respawnMax[0];
+    chr->floorBeforeMove = CHR_FLT_MAX;
     chr->aimPitch = 0;
     chr->behavior = 32;
     chr->stateFlags = 288;
@@ -2466,7 +2460,7 @@ void chrRespawn(int *c) {
     chr->spawnPending = 0;
     chr->informRadiusSq = 36.0f;
     chr->padb48 = 6.0f;
-    chr->floorHeight = respawnMax[0];
+    chr->floorHeight = CHR_FLT_MAX;
     chr->shotPos[0] = 0;
     chr->shotPos[1] = 0;
     chr->shotPos[2] = 0;
@@ -2530,6 +2524,12 @@ void chrRespawn(int *c) {
     chr->headProp = chrGetChrHeadProp(chr->type, chr->head);
 }
 
+#ifdef VERSION_US_2_0
+/**
+ * Start value of the nearest bullet search in bullet.c.
+ */
+const float bulletMaxDistance[] __attribute__((section(".sdata"))) = { 3.402823466e38f };
+#endif
 
 /**
  * Maps a body type to the number of its removable head prop.

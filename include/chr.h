@@ -19,9 +19,6 @@ typedef struct {
     short acting;
 } ChrSounds;
 
-extern float fbbMax[], fbbMin[];
-extern float fpcMax[], fpcMin[];
-extern float boundsMinT[], boundsMaxT[];
 
 void chrResetAmmo(u8 *chr);
 void chrRestart(void);
@@ -50,11 +47,11 @@ int teamGetScore(int team);
 int chrGetScore(int index);
 float chrGetScale(int type);
 
+/** FLT_MAX. The compiler keeps it in memory, because it lies above the largest constant it loads directly. */
+#define CHR_FLT_MAX 3.402823466e38f
+
 extern int chrnew_lastchrnum;
 extern int flinchsfx[];
-extern float lineLimit[];
-extern const float respawnMax[];
-extern float swipeLimit[];
 
 extern int teamflag[5];
 extern ChrDef chrs[];
