@@ -357,7 +357,7 @@ Parameters:
 ### enemyCycleThroughTargets
 
 ```c
-int enemyCycleThroughTargets(Enemy *e);
+Enemy *enemyCycleThroughTargets(Enemy *e);
 ```
 
 Find the next living enemy after the current target.
@@ -676,7 +676,7 @@ Parameters:
 ### suggestTarget
 
 ```c
-int suggestTarget(Enemy *e, int target, int mode);
+Enemy *suggestTarget(Enemy *e, Enemy *target, int mode);
 ```
 
 Pointer hazard: When every player is farther than the maximum distance the lookup reads before the character table.
@@ -1730,7 +1730,7 @@ Returns: The table entry, or null when there is none.
 ### checkCoopTarget
 
 ```c
-int checkCoopTarget(Enemy *e);
+Enemy *checkCoopTarget(Enemy *e);
 ```
 
 Switch a story target to the other player when it is out of sight.
