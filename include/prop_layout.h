@@ -368,8 +368,8 @@ typedef struct {
     int type;
     /** Rounds loaded, indexed by ammo type; gunRemoteFire fills the entry of the turret's gun. */
     int clip[15];
-    /** Held prop word of the hand. A turret holds none: remotePropNew clears it. */
-    int prop;
+    /** Held prop of the hand. A turret holds none: remotePropNew clears it. */
+    void *prop;
     /** Frames since the turret last fired. */
     int shotTimer;
 } RTLink;

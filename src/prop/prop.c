@@ -2290,14 +2290,13 @@ float asinf(float x);
  * @param ownerArg Gun index of the turret, stored in the link and later given to gunSetPlayerZoom.
  * @param teamArg Team it spares, or 0 to target everyone.
  * @return The new prop.
- * @note Quirk: pins registers with inline asm to match the original code.
  */
 Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int flagsArg,
         float range, float yawMinArg, float yawMax, float angle, float velocity, int ownerArg, int teamArg) {
     float offset[3];
     float matrix[4][4];
     float pivot[3];
-    register PlayerRecord *player __asm__("$3");
+    PlayerRecord *player;
     Prop *target;
     float yawMin = yawMinArg;
     int team = teamArg;
@@ -2336,12 +2335,11 @@ Prop *remotePropNew(int id, float *positionArg, float yaw, float *originArg, int
     player = players;
     target = player->prop;
     r->target = target;
-    r->origin[2] = origin[2];
     r->link->type = owner;
+    r->origin[2] = origin[2];
     r->link->shotTimer = 0;
-    __asm__("swc1 %2,%0\n\tsw $0,%1"
-            : "=m" (r->range), "=m" (r->zoomFlag)
-            : "f" (range), "m" (r->origin[1]), "m" (r->flags));
+    r->range = range;
+    r->zoomFlag = 0;
     r->link->prop = 0;
     remoteGetPivotePos(p, pivot);
     r->room = moveFindRoom(pivot, 0.1f, 0.1f);
