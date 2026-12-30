@@ -1403,77 +1403,12 @@ int obMergePolys(ObMerge *in, ObChunkBounds *dst, ObChunkBounds *src, ObChunkBou
 
 #undef POLY_NORMALIZE
 
-/* The EE scheduler keeps the second bounds address in a register.
-   Delay a compiler instruction until its corresponding operand is ready. */
-#define CH_STEP(op,args) ".macro " #op " " #args "\n.purgem " #op "\n"
-#define CH_SAVE(op,name) CH_STEP(op,name:vararg) \
-    ".macro " #name "\n.purgem " #name "\n" #op " \\" #name "\n.endm\n"
-#define CH_END4 ".endm\n.endm\n.endm\n.endm\n"
-__asm__(CH_STEP(addu,tmp base offset)
-        CH_STEP(sd,first:vararg) "sd \\first\n"
-        CH_SAVE(sd,saveMerge)
-        CH_STEP(daddu,buffer:vararg)
-        "daddu \\buffer\nsaveMerge\naddu $17,\\base,\\offset\n"
-        CH_STEP(daddu,merge:vararg) "daddu \\merge\n"
-        CH_STEP(daddu,dst src zero)
-        CH_SAVE(sd,saveHigh)
-        CH_STEP(daddu,source:vararg) "daddu \\source\nsaveHigh\n"
-        CH_SAVE(sd,saveIndex)
-        CH_STEP(daddu,pass:vararg) "daddu \\pass\nsaveIndex\n"
-        CH_SAVE(sd,saveLast)
-        CH_STEP(li,stride:vararg) "li \\stride\nsaveLast\n"
-        CH_SAVE(sd,saveSecond)
-        CH_STEP(li,sentinel:vararg) "li \\sentinel\nsaveSecond\n"
-        CH_STEP(sw,spill addr)
-        /* Recompute the address at each use instead of spilling it. */
-        ".macro chunkFrame\n.macro lw reg,slot\n.purgem lw\n"
-        ".ifc \\slot,\\addr\naddu \\reg,\\base,\\offset\n"
-        ".ifc \\reg,$12\n.purgem chunkFrame\n.endif\n"
-        ".else\nlw \\reg,\\slot\nchunkFrame\n.endif\n.endm\n.endm\n"
-        CH_STEP(lw,geom geomSlot)
-        CH_STEP(lw,chunk:vararg) "lw \\chunk\nlw $2,\\geomSlot\n"
-        CH_STEP(lw,packets pointer)
-        CH_STEP(lw,vertex:vararg) "lw \\vertex\nlw \\packets,0($2)\nchunkFrame\n"
-        CH_END4 CH_END4 CH_END4 CH_END4 ".endm\n.endm\n.endm\n");
-
-/* Interleave the buffer swap, argument loads and count resets. */
-__asm__(CH_STEP(xor,srcTest:vararg) "xor \\srcTest\n"
-        CH_SAVE(sw,clearPolys)
-        CH_SAVE(daddu,defaultSrc)
-        CH_SAVE(sw,clearIndices)
-        CH_SAVE(movn,selectSrc)
-        CH_STEP(daddu,nextBuffer:vararg) "daddu \\nextBuffer\ndefaultSrc\n"
-        CH_SAVE(lw,readCount)
-        CH_STEP(xor,dstTest:vararg) "xor \\dstTest\nselectSrc\n"
-        CH_STEP(daddu,defaultDst:vararg) "daddu \\defaultDst\nreadCount\n"
-        CH_STEP(mult,bytes count stride)
-        CH_STEP(movn,selectDst:vararg) "movn \\selectDst\nclearPolys\n"
-        CH_SAVE(sw,storePolys)
-        CH_STEP(addu,indices size buffer)
-        CH_SAVE(sw,storeIndices)
-        CH_SAVE(lw,readChunk)
-        CH_STEP(daddu,mergeArg:vararg) "daddu \\mergeArg\nclearIndices\n"
-        ".set push\n.set arch=r5900\nmult $3,\\count,\\stride\n.set pop\n"
-        CH_STEP(lw,geom geomSlot)
-        CH_SAVE(daddu,dstArg)
-        CH_SAVE(lw,readFirst)
-        CH_STEP(daddu,srcArg:vararg)
-        "daddu \\srcArg\nreadChunk\nlw $5,\\geomSlot\nreadFirst\n"
-        "addu \\indices,$3,\\buffer\n"
-        CH_STEP(lw,xyz pointer) "lw $3,4($5)\n"
-        CH_STEP(mult,vertexOffset:vararg)
-        "mult \\vertexOffset\nstorePolys\nstoreIndices\ndstArg\n"
-        CH_STEP(sq,saveBuf:vararg) "sq \\saveBuf\n"
-        CH_STEP(sq,saveSrc:vararg) "sq \\saveSrc\n"
-        CH_SAVE(sq,saveBounds)
-        CH_SAVE(jal,mergeCall)
-        CH_STEP(addu,vertices xyzReg displacement)
-        "addu \\vertices,$3,\\displacement\nmergeCall\nchunkFrame\n"
-        ".set push\n.set arch=r5900\nsaveBounds\n.set pop\n"
-        CH_END4 CH_END4 CH_END4 CH_END4 CH_END4 CH_END4 ".endm\n.endm\n.endm\n");
-#undef CH_END4
-#undef CH_SAVE
-#undef CH_STEP
+/* Lets the source and the destination list of a merge pass change places. */
+#define OB_FLIP_LISTS()              \
+    {                                \
+        dst = dst == &a ? &b : &a;   \
+        src = src == &a ? &b : &a;   \
+    }
 
 /**
  * Turn the triangle strips of one chunk into merged collision polygons.
@@ -1492,7 +1427,7 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
 {
     ObChunkBounds a, b;
     char *buffer = 0;
-    register ObChunkBounds *dst __asm__("$17") = &b;
+    ObChunkBounds *dst = &b;
     ObChunkBounds *src = &a;
     int pass, i, j;
 
@@ -1567,15 +1502,13 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
     }
     do {
         buffer = buffer == merge->first ? merge->second : merge->first;
-        dst = dst == &a ? &b : &a;
-        src = src == &a ? &b : &a;
-        merge->numPolys = 0;
-        merge->numIndices = 0;
+        OB_FLIP_LISTS();
         dst->polys = (ObPolygon *)buffer;
         dst->polys->indices = (unsigned char *)(dst->polys + src->index);
-        __asm__("" : : : "memory");
+        merge->numPolys = 0;
+        merge->numIndices = 0;
     } while (obMergePolys(merge, dst, src, src, geom->xyz + chunk[3]));
-    src = src == &a ? &b : &a;
+    OB_FLIP_LISTS();
     if (merge->pass == 1) {
         merge->outputSize += (merge->numPolys * sizeof(ObPolygon) + merge->numIndices + 15) & 0xfffffff0U;
         return;
@@ -1596,6 +1529,8 @@ void obMergeChunkPolys(ObMerge *merge, ObGeometry *geom, int *chunk, ObChunkBoun
             bounds->polys[i].indices[j] = src->polys[i].indices[j];
     }
 }
+
+#undef OB_FLIP_LISTS
 
 /**
  * Compute the bounding box of the vertices of one chunk.
