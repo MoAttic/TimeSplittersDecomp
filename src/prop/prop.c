@@ -1284,7 +1284,7 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     PropObModel *model = proptable[id].ob;
     int numParts = model->numparts;
     ObPart *parts = (ObPart *)model - numParts;
-    PropOrigBounds *bounds = (PropOrigBounds *)(id * sizeof(PropOrigBounds) + (unsigned int)PropWallsFloors);
+    PropOrigBounds *bounds = &PropWallsFloors[id];
     int i, numWalls;
     char *data;
 
@@ -1310,9 +1310,7 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
     }
     {
         int total = count;
-        /* Fakematch: numWalls holds the factor before the product. It only steers the register choice. */
-        numWalls = 4;
-        numWalls = total * numWalls;
+        numWalls = total * 4;
         {
             int wallParts = numWalls * 4;
             int floorParts = total * 4;
@@ -1344,58 +1342,59 @@ void propCalculateWallsFloorsOriginal(int type, int id) {
         w[3] = (PropWallData *)data;
         data += sizeof(PropWallData);
         *f = (PropFloor *)data;
-        data += sizeof(PropFloor) + 4 * sizeof(float[3]);
+        data += sizeof(PropFloor);
+        data += 4 * sizeof(float[3]);
         switch (type) {
+        case 1:
+        case 128:
         case 512:
-            goto resetParts;
+            bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
+                    bounds->wallParts[1] = bounds->wallParts[0] = 0;
+            break;
         case 4:
             bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
                     bounds->wallParts[1] = bounds->wallParts[0] = model->numparts == 1 ? 0 : i - 1;
             break;
         case 256:
-            if (id == 310) goto splitParts;
-            if (id != 311) break;
-        case 1:
-        case 128:
-resetParts:
-            bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
-                    bounds->wallParts[1] = bounds->wallParts[0] = 0;
-            break;
-splitParts:
-            if (i == 0) {
-                bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
-                        bounds->wallParts[1] = bounds->wallParts[0] = 1;
+            if (id != 310) {
+                if (id == 311) {
+                    bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
+                            bounds->wallParts[1] = bounds->wallParts[0] = 0;
+                }
             } else {
-                bounds->floorParts[1] = bounds->wallParts[7] = bounds->wallParts[6] =
-                        bounds->wallParts[5] = bounds->wallParts[4] = 6;
+                if (i == 0) {
+                    bounds->floorParts[0] = bounds->wallParts[3] = bounds->wallParts[2] =
+                            bounds->wallParts[1] = bounds->wallParts[0] = 1;
+                } else {
+                    bounds->floorParts[1] = bounds->wallParts[7] = bounds->wallParts[6] =
+                            bounds->wallParts[5] = bounds->wallParts[4] = 6;
+                }
             }
+            break;
         }
         min[0] = min[1] = min[2] = propOriginalMin[0];
         max[0] = max[1] = max[2] = propOriginalMaxStart();
         for (partIndex = 0; partIndex < model->numparts; partIndex++) {
             int include = 0;
             switch (type) {
+            case 1:
+            case 128:
             case 512:
-                goto usePart;
+                include = 1;
+                break;
             case 4:
-                /* Fakematch: include holds the index before the test. It only steers the register choice. */
-                include = i;
-                include = partIndex == include;
+                include = partIndex == i;
                 break;
             case 256:
                 if (id != 310) {
-                    include = id == 311;
-                    break;
+                    if (id == 311) {
+                        include = 1;
+                    }
+                } else {
+                    if ((partIndex < 6 && i == 0) || (partIndex >= 6 && i == 1)) {
+                        include = 1;
+                    }
                 }
-                if (partIndex < 6) {
-                    if (!i) goto usePart;
-                    break;
-                }
-                if (i != 1) break;
-            case 1:
-            case 128:
-usePart:
-                include = 1;
                 break;
             }
             if (include) {

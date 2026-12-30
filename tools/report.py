@@ -50,7 +50,6 @@ FAKEMATCHES = frozenset({
     ("joy/joy.c", "joySetCentreZone"),  # a last test that sets a parameter nobody reads again
     ("lib/sce/sdr_main.c", "sceSdRemote"),  # an unused local that only sets the size of the frame
     ("pad/pad.c", "padSetRoomNums"),  # a test that sets a local nobody reads again
-    ("prop/prop.c", "propCalculateWallsFloorsOriginal"),  # two locals that hold an operand before their own value
     ("sound/sound.c", "soundCalcVol"),  # a clamp of a local nobody reads again
 })
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
