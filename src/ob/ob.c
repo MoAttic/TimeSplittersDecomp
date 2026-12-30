@@ -54,23 +54,6 @@ const float obinstAmbientDown[4] __attribute__((section(".rodata"))) = { 0.0f, -
 /** Vector of length 10 downward that obinstCalcAmbientLight copies and passes to bgPortalCrossed. */
 const float obinstAmbientProbe[4] __attribute__((section(".rodata"))) = { 0.0f, -10.0f, 0.0f };
 
-void partGfx();
-
-/*
- * Jump tables of the two switches in partGfx, each padded with zeros to 32 bytes. partGfx is still assembly, so each
- * target is its offset from the start of the function.
- */
-#define PART_GFX(offset) ((char *)partGfx + (offset))
-char *const partGfxJumpTables[2][8] __attribute__((section(".rodata"))) = {
-#ifdef VERSION_US_1_1
-    { PART_GFX(0x304), PART_GFX(0x328), PART_GFX(0x364), PART_GFX(0x3ec), PART_GFX(0x4b4) },
-    { PART_GFX(0x1424), PART_GFX(0x1448), PART_GFX(0x14cc), PART_GFX(0x1578), PART_GFX(0x161c) },
-#else
-    { PART_GFX(0x308), PART_GFX(0x32c), PART_GFX(0x368), PART_GFX(0x3f0), PART_GFX(0x4bc) },
-    { PART_GFX(0x14b8), PART_GFX(0x14dc), PART_GFX(0x1560), PART_GFX(0x160c), PART_GFX(0x16b0) },
-#endif
-};
-
 /* Ambient brightness of the preset lighting, and the instance pool and background light counts. */
 float frontambient __attribute__((section(".sdata"))) = 0.0f;
 int max_instances __attribute__((section(".sdata"))) = 0;
@@ -1650,29 +1633,6 @@ void obCalcChunkBounds(ObGeometry *geometry, ObVifChunk *chunk, struct ObBounds 
         bounds->max[i] = hi[i];
     }
 }
-#ifdef VERSION_US_1_1
-/**
- * First float constant of partGfx in US 1.1, pi. It is a scalar because the compiler aligns arrays
- * to 8 bytes, and in US 1.1 this constant sits 4 bytes off that alignment.
- */
-float partGfxFirstLiteral __attribute__((section(".lit4"))) = 3.14159265f;
-#endif
-/**
- * Float constants of partGfx (after the first one in US 1.1), which its assembly body loads at
- * fixed offsets from the global pointer. Their order and count MUST NOT change. US 1.1 has ten
- * constants in all and the other versions have twelve.
- */
-float partGfxLiterals[] __attribute__((section(".lit4"))) = {
-#ifndef VERSION_US_1_1
-    3.14159265f,
-#endif
-    3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f, 3.14159265f,
-    32767.0f, 0.028f,
-#ifndef VERSION_US_1_1
-    1.0f / 240, 0.028f,
-#endif
-};
-
 void memFree(void *ptr);
 void exit(int code);
 
@@ -2606,14 +2566,503 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
     o->b.prev[1] = 0;
     o->b.prev[2] = 0;
 }
-__asm__(".include \"asm/fn/partGfx.s\"");
+/**
+ * A light of a part as partGfx draws its glow.
+ *
+ * @behavior The record of Light with the fields named that only the glow code uses.
+ */
+typedef struct {
+    /** 0 glow, 1 not drawn, 2 flickering glow, 3 flare. */
+    int type;
+    /** Size handed to the glow and flare code. */
+    short size;
+    /** Nonzero when the glow is lit from its front alone. */
+    short directional;
+    float corners[5][3];
+    /** Centre and four rim points that the depth test samples. */
+    float spots[5][3];
+    float dir[3];
+    unsigned int colour;
+    /** Brightness each player saw last. */
+    signed char seen[4];
+    unsigned char intensity, fade;
+} PartGlow;
+
+/* The two halves of the word at offset 68 of a part: instance mask and triangle count. */
+#define PART_MASK(p) (((unsigned short *)&(p)->visibilityMask)[0])
+#define PART_TRIS(p) (((unsigned short *)&(p)->visibilityMask)[1])
+
+extern int window[], ucodetris, bgtris, bgcurtris;
+char *memdbAlloc(int n);
+void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, float ry, float rz);
+void matrixroll(float m[4][4], float *axis, float angle);
+void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4]);
+void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
+int ilinkGetNumLocalPlayers(void);
+int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity);
+#ifdef VERSION_US_1_1
+void zbtestStartAddGlow(void);
+#else
+int zbtestStartAddGlow(void);
+#endif
+void zbtestEndAddGlow(void);
+void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag);
+int zbtestGetVisibleBias(int id, int second, int c);
+void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2);
+void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col);
+
+/** Append one DMA tag that calls a finished list. */
+static __inline__ void obPushCall(void *data)
+{
+    gfxtag->id = 0x50;
+    gfxtag->next = data;
+    gfxtag->qwc = 0;
+    gfxtag++;
+}
+
+#define PART_STREAM(addr, size) { \
+    obPushRef(commands, 1); \
+    { void *stream = (addr); obPushRef(stream, size); } \
+    commands += 4; \
+}
+/* Draw the chunks: the finished list of the model, the list of the instance, or one built here. */
+#define PART_LIST(normalFormat, stride, bind) { \
+    if (!replaced && dma) { \
+        obPushCall(dma); \
+    } else if (inst->active) { \
+        obPushCall(inst->dma[inst->dmaFrame][buffer][part]); \
+    } else { \
+        for (; chunk->format >= 0; chunk++, i++) { \
+            int *commands = vif + i * stride; \
+            PART_STREAM((void *)(chunk->firstPacket * 16 + (int)g->packets), chunk->packets); \
+            PART_STREAM((void *)(chunk->start * 12 + (int)xyz), (((chunk->vertices + 3) & ~3U) * 3) >> 2); \
+            if (bind) { \
+                PART_STREAM((void *)(chunk->start * 4 + (int)g->indices), (chunk->vertices + 3) >> 2); \
+            } \
+            PART_STREAM((void *)(chunk->start * 16 + (int)st), chunk->vertices); \
+            PART_STREAM((void *)(chunk->start * 4 + (int)rgba), (chunk->vertices + 3) >> 2); \
+            if (chunk->format == normalFormat) { \
+                PART_STREAM((void *)(chunk->start * 12 + (int)g->normals), (((chunk->vertices + 3) & ~3U) * 3) >> 2); \
+            } \
+            if (chunk->texture >= 0) { \
+                int index = textures[chunk->texture].offset; \
+                if (index < 0) \
+                    index = 0; \
+                obPushRef(((EmImage *)thistexbuf->texs)[index].commands, 8); \
+            } \
+            obPushRef(startucode[chunk->format], 1); \
+        } \
+    } \
+}
+
+/**
+ * Draw one part of an instance, its glows and the parts below and beside it.
+ *
+ * @behavior Skips the part when its mask and the mask of the instance share no bit. Queues the matrix, the light matrices and
+ *     the chunks as DMA tags: the finished list of the model, the list of the instance, or tags built here. A model without
+ *     matrices, an attached prop and a prop of mode 4 build their matrix from the prop. Pass 0 then draws the glows of the
+ *     part: nine points of each light are tested against the depth buffer and the visible share fades the glow.
+ * @param inst Instance to draw.
+ * @param part Part index. The walk goes on with its child, not for kind 3, and its next part.
+ * @param buffer Geometry pass, 0 or 1.
+ * @note Outside US 1.1 a glow of type 0 smaller than 8 pixels is dropped.
+ */
+void partGfx(ObInst *inst, int part, int buffer)
+{
+    float local[4][4], temp[4][4], view[4][4], world[4][4];
+    float clip[9][4], points[9][4], screen[9][3];
+    float toEye[3], flare[3];
+    unsigned int colour, level;
+    ObModel *model = inst->model;
+    ObPart *parts = (ObPart *)model - model->numparts;
+    ObPart *p = &parts[part];
+    Prop *prop = inst->prop;
+    ObTexInfo *textures = model->textureOverride;
+    ObGeometry *own;
+    int *vif;
+    void *dma;
+    int replaced;
+    int visible;
+    float (*mtx)[16];
+
+    if (!textures)
+        textures = model->textures;
+    own = inst->overridePtrs ? &((ObGeometry (*)[2])inst->overridePtrs)[part][buffer] : 0;
+    mtx = 0;
+    visible = 1;
+    replaced = 0;
+    if (own && (own->packets || own->xyz || own->st || own->rgba || own->indices || own->normals))
+        replaced = 1;
+    vif = ((int **)model->vifData[buffer])[part];
+    dma = ((void **)model->dmaData[buffer])[part];
+    switch (((PlayerRecord *)currentplayer)->index) {
+    case 0:
+        mtx = inst->viewMtx[0];
+        break;
+    case 1:
+        mtx = inst->viewMtx[1];
+        break;
+    case 2:
+        mtx = inst->viewMtx[2];
+        break;
+    case 3:
+        mtx = inst->viewMtx[3];
+        break;
+    }
+    if (PART_MASK(p) && !(inst->mask & PART_MASK(p)))
+        visible = 0;
+    if (visible) {
+        ObVifChunk *chunk;
+        ObGeometry *g;
+        if (buffer == 0) {
+            ucodetris += PART_TRIS(p);
+            if (((PlayerRecord *)currentplayer)->index == 0 && inst->prop->type == 2) {
+                bgtris += PART_TRIS(p);
+                if (((PlayerRecord *)currentplayer)->room == inst->prop->id - 512)
+                    bgcurtris += PART_TRIS(p);
+            }
+        }
+        if (buffer == 0) {
+            chunk = p->chunks[0];
+            g = &p->geometry[0];
+        } else {
+            chunk = p->chunks[1];
+            g = &p->geometry[1];
+        }
+        if (chunk) {
+            float (*xyz)[3];
+            int (*st)[4];
+            int *rgba;
+            int i;
+            xyz = own ? (own->xyz ? own->xyz : g->xyz) : g->xyz;
+            st = own ? (own->st ? own->st : g->st) : g->st;
+            rgba = own ? (own->rgba ? own->rgba : g->rgba) : g->rgba;
+            i = 0;
+            if (model->numMatrices == 0 || prop->attached || prop->mode == 4) {
+                float (*m)[4] = (float (*)[4])memdbAlloc(64);
+                switch (prop->mode) {
+                case 0:
+                    if (prop->previousMode == 0)
+                        sceVu0CopyMatrix((ObMatrix *)m, (ObMatrix *)((PlayerRecord *)currentplayer)->viewMatrix);
+                    break;
+                case 1:
+                    matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                    switch (prop->previousMode) {
+                    case 1:
+                        sceVu0MulMatrix((float *)m, (float *)((PlayerRecord *)currentplayer)->viewMatrix, (float *)local);
+                        break;
+                    case 2:
+                        sceVu0CopyMatrix((ObMatrix *)m, (ObMatrix *)local);
+                        break;
+                    }
+                    break;
+                case 2:
+                    matrixTransRotZXY(local, prop->pos[0], prop->pos[1], prop->pos[2], prop->pitch * 3.14159265f / 180.0f,
+                                      prop->yaw * 3.14159265f / 180.0f, prop->rollOffset * 3.14159265f / 180.0f);
+                    switch (prop->previousMode) {
+                    case 1:
+                        sceVu0MulMatrix((float *)m, (float *)((PlayerRecord *)currentplayer)->viewMatrix, (float *)local);
+                        break;
+                    case 2:
+                        sceVu0CopyMatrix((ObMatrix *)m, (ObMatrix *)local);
+                        break;
+                    }
+                    break;
+                case 3:
+                    matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                    switch (prop->previousMode) {
+                    case 1:
+                        sceVu0MulMatrix((float *)temp, (float *)((PlayerRecord *)currentplayer)->viewMatrix, (float *)local);
+                        sceVu0MulMatrix((float *)m, (float *)temp, (float *)prop->ob->mtx);
+                        if (part)
+                            sceVu0MulMatrix((float *)m, (float *)m, (float *)&prop->ob->mtx[part]);
+                        break;
+                    case 2:
+                        sceVu0MulMatrix((float *)m, (float *)local, (float *)prop->ob->mtx);
+                        break;
+                    }
+                    break;
+                case 4:
+                    matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                    matrixroll((float (*)[4])prop->ob->mtx, prop->rollAxis, prop->rollAngle);
+                    sceVu0MulMatrix((float *)local, (float *)local, (float *)prop->ob->mtx);
+                    switch (prop->previousMode) {
+                    case 1:
+                        sceVu0MulMatrix((float *)m, (float *)((PlayerRecord *)currentplayer)->viewMatrix, (float *)local);
+                        break;
+                    case 2:
+                        sceVu0CopyMatrix((ObMatrix *)m, (ObMatrix *)local);
+                        break;
+                    }
+                    break;
+                }
+                obPushRef(vif_load_mmtx, 1);
+                obPushRef(m, 4);
+                obPushRef(vif_entry_loadm, 1);
+                if (inst->model->lightCount && inst->directions && inst->colours) {
+                    obPushRef(vif_load_lmtx1, 1);
+                    obPushRef(inst->directions, 4);
+                    obPushRef(vif_entry_loadldir1, 1);
+                    obPushRef(vif_load_lcol, 1);
+                    obPushRef(inst->colours, 4);
+                    obPushRef(vif_entry_loadlcol, 1);
+                }
+                PART_LIST(3, 20, 0);
+            } else if (p->kind == 0) {
+                obPushRef(vif_load_mmtx, 1);
+                obPushRef(mtx[p->matrix], 4);
+                obPushRef(vif_entry_loadm, 1);
+                if (inst->model->lightCount && inst->directions && inst->colours) {
+                    obPushRef(vif_load_lmtx1, 1);
+                    obPushRef(inst->directions[p->matrix], 4);
+                    obPushRef(vif_entry_loadldir1, 1);
+                    obPushRef(vif_load_lcol, 1);
+                    obPushRef(inst->colours, 4);
+                    obPushRef(vif_entry_loadlcol, 1);
+                }
+                PART_LIST(3, 20, 0);
+            } else if ((unsigned char)p->kind >= 1 && (unsigned char)p->kind <= 3) {
+                obPushRef(vif_load_mmtx, 1);
+                obPushRef(mtx[parts[p->parent].matrix], 4);
+                obPushRef(vif_entry_loadm, 1);
+                obPushRef(vif_load_mmtx2, 1);
+                obPushRef(mtx[parts[p->child].matrix], 4);
+                obPushRef(vif_entry_loadm2, 1);
+                if (p->matrix >= 0) {
+                    obPushRef(vif_load_mmtx3, 1);
+                    obPushRef(mtx[p->matrix], 4);
+                    obPushRef(vif_entry_loadm3, 1);
+                }
+                if (inst->model->lightCount) {
+                    obPushRef(vif_load_lmtx1, 1);
+                    obPushRef(inst->directions[parts[p->parent].matrix], 4);
+                    obPushRef(vif_entry_loadldir1, 1);
+                    obPushRef(vif_load_lmtx2, 1);
+                    obPushRef(inst->directions[parts[p->child].matrix], 4);
+                    obPushRef(vif_entry_loadldir2, 1);
+                    if (p->matrix >= 0) {
+                        obPushRef(vif_load_lmtx3, 1);
+                        obPushRef(inst->directions[p->matrix], 4);
+                        obPushRef(vif_entry_loadldir3, 1);
+                    }
+                    obPushRef(vif_load_lcol, 1);
+                    obPushRef(inst->colours, 4);
+                    obPushRef(vif_entry_loadlcol, 1);
+                }
+                PART_LIST(4, 24, 1);
+            }
+        }
+        if (buffer == 0 && p->numlights > 0) {
+            PartGlow *light = (PartGlow *)p->lights;
+            int i, j;
+            switch (prop->mode) {
+            case 0:
+                if (prop->previousMode == 0)
+                    sceVu0CopyMatrix((ObMatrix *)view, (ObMatrix *)((PlayerRecord *)currentplayer)->viewProjectionMatrix);
+                break;
+            case 1:
+                matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                switch (prop->previousMode) {
+                case 1:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->viewProjectionMatrix, (float *)local);
+                    break;
+                case 2:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->projectionMatrix, (float *)local);
+                    break;
+                }
+                break;
+            case 2:
+                matrixTransRotZXY(local, prop->pos[0], prop->pos[1], prop->pos[2], prop->pitch * 3.14159265f / 180.0f,
+                                  prop->yaw * 3.14159265f / 180.0f, prop->rollOffset * 3.14159265f / 180.0f);
+                switch (prop->previousMode) {
+                case 1:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->viewProjectionMatrix, (float *)local);
+                    break;
+                case 2:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->projectionMatrix, (float *)local);
+                    break;
+                }
+                break;
+            case 3:
+                matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                switch (prop->previousMode) {
+                case 1:
+                    sceVu0MulMatrix((float *)temp, (float *)((PlayerRecord *)currentplayer)->viewMatrix, (float *)local);
+                    sceVu0MulMatrix((float *)view, (float *)temp, (float *)prop->ob->mtx);
+                    break;
+                case 2:
+                    sceVu0MulMatrix((float *)view, (float *)local, (float *)prop->ob->mtx);
+                    break;
+                }
+                break;
+            case 4:
+                matrixTransRotY((float *)local, prop->pos[0], prop->pos[1], prop->pos[2], prop->yaw * 3.14159265f / 180.0f);
+                matrixroll((float (*)[4])prop->ob->mtx, prop->rollAxis, prop->rollAngle);
+                sceVu0MulMatrix((float *)local, (float *)local, (float *)prop->ob->mtx);
+                switch (prop->previousMode) {
+                case 1:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->viewProjectionMatrix, (float *)local);
+                    break;
+                case 2:
+                    sceVu0MulMatrix((float *)view, (float *)((PlayerRecord *)currentplayer)->projectionMatrix, (float *)local);
+                    break;
+                }
+                break;
+            }
+            for (i = 0; i < p->numlights; light++, i++) {
+                float (*use)[4];
+#ifndef VERSION_US_1_1
+                int started;
+#endif
+                if (light->type == 1) {
+                    light->intensity = 255;
+                    continue;
+                }
+#ifndef VERSION_US_1_1
+                started = 1;
+                if (!zbtestStartAddGlow())
+                    continue;
+#endif
+                if (prop->ob->mtx) {
+                    sceVu0MulMatrix((float *)world, (float *)view, (float *)&prop->ob->mtx[part]);
+                    use = world;
+                } else {
+                    use = view;
+                }
+                for (j = 0; j < 5; j++) {
+                    points[j][0] = light->spots[j][0];
+                    points[j][1] = light->spots[j][1];
+                    points[j][2] = light->spots[j][2];
+                }
+                for (j = 0; j < 4; j++) {
+                    points[j + 5][0] = light->spots[0][0] + (light->spots[j + 1][0] - light->spots[0][0]) * 0.5f;
+                    points[j + 5][1] = light->spots[0][1] + (light->spots[j + 1][1] - light->spots[0][1]) * 0.5f;
+                    points[j + 5][2] = light->spots[0][2] + (light->spots[j + 1][2] - light->spots[0][2]) * 0.5f;
+                }
+#ifdef VERSION_US_1_1
+                zbtestStartAddGlow();
+#endif
+                if (light->type != 2) {
+                    light->intensity = 255;
+                    if (roomlightGetRoomColourIntensity(prop->room, &colour, &level)) {
+                        light->colour = colour;
+                        light->intensity = level;
+                    }
+                } else if (updateframesi > 0) {
+                    int next;
+                    if (!(newrnd() & 31))
+                        light->intensity = 160;
+                    light->fade = 8;
+                    next = light->intensity + 8;
+                    if (next < 0)
+                        next = 0;
+                    if (next > 255)
+                        next = 255;
+                    light->intensity = next;
+                }
+                for (j = 0; j < 9; j++) {
+                    matrixVec3Mul4Aligned(use, points[j], clip[j]);
+                    if (clip[j][0] < clip[j][3] && clip[j][0] > -clip[j][3] && clip[j][1] < clip[j][3] && clip[j][1] > -clip[j][3] && clip[j][2] < clip[j][3] && clip[j][2] > -clip[j][3]) {
+                        float inv = 1.0f / clip[j][3];
+                        float x, y, z;
+                        int size;
+                        x = clip[j][0] * inv;
+                        y = clip[j][1] * inv;
+                        z = clip[j][2] * inv;
+                        screen[j][0] = window[2] + window[4] * x;
+                        screen[j][1] = window[7] - window[9] * y;
+                        screen[j][2] = 32768.0f - z * 32767.0f;
+#ifndef VERSION_US_1_1
+                        if (light->type == 0) {
+                            float radius = screen[j][2] * 0.028f * (60.0f / ((PlayerRecord *)currentplayer)->fov[0]);
+                            int width;
+                            if (ilinkGetNumLocalPlayers() > 1) {
+                                width = (int)(radius * 0.5f);
+                            } else {
+                                width = (int)radius;
+                            }
+                            if (width < 8) {
+                                started = 0;
+                                break;
+                            }
+                        }
+#endif
+                        size = 100;
+                        if (j) {
+                            size = 25;
+                            if (j <= 4)
+                                size = 10;
+                        }
+                        zbtestAddPoint(((PlayerRecord *)currentplayer)->index, (int)light, (int)inst, (int)screen[j][0], (int)screen[j][1], (int)screen[j][2], size);
+                        if ((j == 0 && (light->type == 0 || light->type == 3)) || (j == 8 && light->type == 2)) {
+                            float dot, distance, facing, bright;
+                            unsigned int seen, alpha;
+                            toEye[0] = ((PlayerRecord *)currentplayer)->camera[0] - light->spots[0][0];
+                            toEye[1] = ((PlayerRecord *)currentplayer)->camera[1] - light->spots[0][1];
+                            toEye[2] = ((PlayerRecord *)currentplayer)->camera[2] - light->spots[0][2];
+                            dot = light->dir[0] * toEye[0] + light->dir[1] * toEye[1] + light->dir[2] * toEye[2];
+                            distance = sqrtf(toEye[0] * toEye[0] + toEye[1] * toEye[1] + toEye[2] * toEye[2]);
+                            facing = dot / distance;
+                            if (light->directional) {
+                                if (facing > -0.5f)
+                                    bright = (facing + 0.5f) / 1.5f;
+                                else
+                                    bright = 0.0f;
+                            } else {
+                                bright = (facing + 1.0f) * 0.25f + 0.5f;
+                            }
+#ifdef VERSION_US_1_1
+                            bright *= zbtestGetVisibleBias(((PlayerRecord *)currentplayer)->index, (int)light, (int)inst) / 240.0f;
+#else
+                            bright *= zbtestGetVisibleBias(((PlayerRecord *)currentplayer)->index, (int)light, (int)inst) * (1.0f / 240.0f);
+#endif
+                            seen = bright * 127.0f;
+                            alpha = (light->seen[((PlayerRecord *)currentplayer)->index] + seen) >> 1;
+                            light->seen[((PlayerRecord *)currentplayer)->index] = seen;
+                            alpha = alpha * (light->intensity / 256.0f);
+                            if (alpha) {
+                                if (light->type == 3) {
+                                    flare[0] = light->spots[0][0];
+                                    flare[1] = light->spots[0][1];
+                                    flare[2] = light->spots[0][2];
+                                    if (prop->ob->mtx)
+                                        matrixVecMul((float *)&prop->ob->mtx[part], flare);
+                                    flare[0] += prop->pos[0];
+                                    flare[1] += prop->pos[1];
+                                    flare[2] += prop->pos[2];
+                                    zbtestDrawFlareFx(((PlayerRecord *)currentplayer)->index, light->size, flare, alpha);
+                                } else {
+                                    float radius = screen[0][2] * 0.028f * (60.0f / ((PlayerRecord *)currentplayer)->fov[0]);
+                                    int width;
+                                    if (ilinkGetNumLocalPlayers() > 1) {
+                                        width = (int)(radius * 0.5f);
+                                    } else {
+                                        width = (int)radius;
+                                    }
+                                    zbtestDrawGlow(((PlayerRecord *)currentplayer)->index, light->size, screen[0][0], screen[0][1], width * alpha / 127, light->colour | alpha);
+                                }
+                            }
+                        }
+                    }
+                }
+#ifndef VERSION_US_1_1
+                if (started)
+#endif
+                    zbtestEndAddGlow();
+            }
+        }
+    }
+    if (p->child >= 0 && p->kind != 3)
+        partGfx(inst, p->child, buffer);
+    if (p->next >= 0)
+        partGfx(inst, p->next, buffer);
+}
 
 void emSelectTexBuffer(int buf);
 void dlSetFixedRGBA(int col);
 int dlSetBlend(int mode);
 int dlSetDitherMatrix(int mode);
 int dlSetZB(int mode);
-void partGfx(ObInst *inst, int part, int flag);
 
 /**
  * Draw an instance for the current player.
