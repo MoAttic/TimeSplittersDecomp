@@ -14,11 +14,11 @@ Source: `include/ob_layout.h`
 struct Light
 ```
 
-Lighting view of a light record: position, direction, colour and intensity.
+A light of a model part: kind, position, direction, colour and intensity.
 
 Behavior:
 
-- bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded model data and is only read through this type. A light affects points within 20 units.
+- bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded model data. partGfx draws its glow and writes the colour, intensity, seen and fade. A light affects points within 20 units.
 
 ### struct ObVifChunk
 

@@ -168,18 +168,18 @@ void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second)
         refresh = 0;
         if (x >= 0) {
             a->light = (Light *)bglights[x];
-            a->x = pos[0] - a->light->pos[0];
-            a->y = pos[1] - a->light->pos[1];
-            a->z = pos[2] - a->light->pos[2];
+            a->x = pos[0] - a->light->spots[0][0];
+            a->y = pos[1] - a->light->spots[0][1];
+            a->z = pos[2] - a->light->spots[0][2];
             a->dist = a->x * a->x + a->y * a->y + a->z * a->z;
             if (a->dist >= 400.0f)
                 refresh = 1;
         }
         if (y >= 0) {
             b->light = (Light *)bglights[y];
-            b->x = pos[0] - b->light->pos[0];
-            b->y = pos[1] - b->light->pos[1];
-            b->z = pos[2] - b->light->pos[2];
+            b->x = pos[0] - b->light->spots[0][0];
+            b->y = pos[1] - b->light->spots[0][1];
+            b->z = pos[2] - b->light->spots[0][2];
             b->dist = b->x * b->x + b->y * b->y + b->z * b->z;
             if (b->dist >= 400.0f)
                 refresh = 1;
@@ -193,9 +193,9 @@ void bglightGet(ObInst *inst, float *pos, LightTest **first, LightTest **second)
         for (i = 0; i < numbglights; i++) {
             LightTest *swap;
             c->light = (Light *)bglights[i];
-            c->x = pos[0] - c->light->pos[0];
-            c->y = pos[1] - c->light->pos[1];
-            c->z = pos[2] - c->light->pos[2];
+            c->x = pos[0] - c->light->spots[0][0];
+            c->y = pos[1] - c->light->spots[0][1];
+            c->z = pos[2] - c->light->spots[0][2];
             if (c->light->directional && c->x*c->light->dir[0] + c->y*c->light->dir[1] + c->z*c->light->dir[2] <= 0.0f)
                 c->dist = 3.402823466e38f;
             else
@@ -419,7 +419,7 @@ void obinstCalcAmbientLight(ObInst *inst, float *out) {
                         if (!rgba)
                             rgba = geom->rgba;
                     }
-                    if ((unsigned short)part->visibilityMask && !(inst->mask & (unsigned short)part->visibilityMask))
+                    if (part->visibilityMask && !(inst->mask & part->visibilityMask))
                         continue;
                     if (!chunk || !box)
                         continue;
@@ -753,13 +753,13 @@ void sceVu0TransposeMatrix(float *, float *);
         rgb[1] = (float)((test->light->colour >> 16) & 255U);                                      \
         rgb[2] = (float)((test->light->colour >> 8) & 255U);                                       \
         if (obj->previous[k]) {                                                                    \
-            MIX(obj->position[k], test->light->pos, work);                                         \
+            MIX(obj->position[k], test->light->spots[0], work);                                         \
             dir[k][0] = obj->position[k][0] - pos[0];                                              \
             dir[k][1] = obj->position[k][1] - pos[1];                                              \
             dir[k][2] = obj->position[k][2] - pos[2];                                              \
             MIX(obj->rgb[k], rgb, work);                                                           \
         } else {                                                                                   \
-            SET3(obj->position[k], test->light->pos);                                              \
+            SET3(obj->position[k], test->light->spots[0]);                                              \
             dir[k][0] = test->x;                                                                   \
             dir[k][1] = test->y;                                                                   \
             dir[k][2] = test->z;                                                                   \
@@ -2566,32 +2566,6 @@ void obInstSetAnim(ObInst *o, int anim, float speed) {
     o->b.prev[1] = 0;
     o->b.prev[2] = 0;
 }
-/**
- * A light of a part as partGfx draws its glow.
- *
- * @behavior The record of Light with the fields named that only the glow code uses.
- */
-typedef struct {
-    /** 0 glow, 1 not drawn, 2 flickering glow, 3 flare. */
-    int type;
-    /** Size handed to the glow and flare code. */
-    short size;
-    /** Nonzero when the glow is lit from its front alone. */
-    short directional;
-    float corners[5][3];
-    /** Centre and four rim points that the depth test samples. */
-    float spots[5][3];
-    float dir[3];
-    unsigned int colour;
-    /** Brightness each player saw last. */
-    signed char seen[4];
-    unsigned char intensity, fade;
-} PartGlow;
-
-/* The two halves of the word at offset 68 of a part: instance mask and triangle count. */
-#define PART_MASK(p) (((unsigned short *)&(p)->visibilityMask)[0])
-#define PART_TRIS(p) (((unsigned short *)&(p)->visibilityMask)[1])
-
 char *memdbAlloc(int n);
 void matrixTransRotZXY(float m[4][4], float tx, float ty, float tz, float rx, float ry, float rz);
 void matrixroll(float m[4][4], float *axis, float angle);
@@ -2712,17 +2686,17 @@ void partGfx(ObInst *inst, int part, int buffer)
         mtx = inst->viewMtx[3];
         break;
     }
-    if (PART_MASK(p) && !(inst->mask & PART_MASK(p)))
+    if (p->visibilityMask && !(inst->mask & p->visibilityMask))
         visible = 0;
     if (visible) {
         ObVifChunk *chunk;
         ObGeometry *g;
         if (buffer == 0) {
-            ucodetris += PART_TRIS(p);
+            ucodetris += p->triangles;
             if (((PlayerRecord *)currentplayer)->index == 0 && inst->prop->type == 2) {
-                bgtris += PART_TRIS(p);
+                bgtris += p->triangles;
                 if (((PlayerRecord *)currentplayer)->room == inst->prop->id - 512)
-                    bgcurtris += PART_TRIS(p);
+                    bgcurtris += p->triangles;
             }
         }
         if (buffer == 0) {
@@ -2856,7 +2830,7 @@ void partGfx(ObInst *inst, int part, int buffer)
             }
         }
         if (buffer == 0 && p->numlights > 0) {
-            PartGlow *light = (PartGlow *)p->lights;
+            Light *light = p->lights;
             int i, j;
             switch (prop->mode) {
             case 0:

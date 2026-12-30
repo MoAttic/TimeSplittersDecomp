@@ -706,7 +706,7 @@ Page: [newlib_reent](../include/newlib_reent.md)
 
 Page: [ob_layout](../include/ob_layout.md)
 
-- [ob_layout struct Light](../include/ob_layout.md#struct-light): Lighting view of a light record: position, direction, colour and intensity.
+- [ob_layout struct Light](../include/ob_layout.md#struct-light): A light of a model part: kind, position, direction, colour and intensity.
 - [ob_layout struct ObVifChunk](../include/ob_layout.md#struct-obvifchunk): Descriptor of one draw chunk of a model part.
 - [ob_layout struct ObGeometry](../include/ob_layout.md#struct-obgeometry): The six vertex arrays of one geometry set of a model part.
 - [ob_layout struct ObPart](../include/ob_layout.md#struct-obpart): One part record of a loaded model: hierarchy links, chunk lists, lights and two geometry sets.

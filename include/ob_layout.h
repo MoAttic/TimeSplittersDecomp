@@ -7,29 +7,34 @@
 #include "prop_layout.h"
 
 /**
- * Lighting view of a light record: position, direction, colour and intensity.
+ * A light of a model part: kind, position, direction, colour and intensity.
  * @behavior bglights entries are cast to it by bglightGet and the lighting update. It aliases an ObBgLight in loaded
- * model data and is only read through this type. A light affects points within 20 units.
+ * model data. partGfx draws its glow and writes the colour, intensity, seen and fade. A light affects points within 20 units.
  */
 typedef struct {
-    /** Leading record bytes; not used here. */
-    char pad[6];
+    /** Glow kind: 0 steady, 1 no glow, 2 flickering, 3 flare. */
+    int type;
+    /** Size handed to the glow and flare code. */
+    short size;
     /** Nonzero restricts the light to the side that dir points to. */
     short directional;
     /** Five points that partTransform moves with the model. */
     float points[5][3];
-    /** World position; also the first of a second group of five points that partTransform moves. */
-    float pos[3];
-    /** The other four points of the second group. */
-    float morePoints[4][3];
+    /**
+     * World position, then four points around it. partTransform moves all five with the model and partGfx samples the
+     * depth at them.
+     */
+    float spots[5][3];
     /** Facing direction of a directional light. */
     float dir[3];
     /** Colour packed with red in the top byte, then green and blue. */
     unsigned int colour;
-    /** Not used here. */
-    int pad90;
+    /** Glow brightness each of the four players saw last. */
+    signed char seen[4];
     /** Brightness, scaled by 1/256. */
     unsigned char intensity;
+    /** Set to 8 while a flickering light is updated; no read of it was found. */
+    unsigned char fade;
 } Light;
 
 /**
@@ -112,7 +117,9 @@ typedef struct {
     /** Vertex arrays of the two geometry sets. */
     ObGeometry geometry[2];
     /** Mask of the instance part bits that enable this part in line tests; 0 means always enabled. */
-    unsigned int visibilityMask;
+    unsigned short visibilityMask;
+    /** Triangles of the part, added to the triangle counters when pass 0 draws it. */
+    unsigned short triangles;
     /** Extra points transformed with the second geometry set, numpoints of them. */
     float (*points)[3];
     /** Heap array of collision records, one per chunk, set by obCalcPartBounds; null without chunks. */

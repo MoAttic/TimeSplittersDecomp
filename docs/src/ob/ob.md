@@ -8,18 +8,6 @@ Source: `src/ob/ob.c`
 
 ## Data
 
-### struct PartGlow
-
-```c
-struct PartGlow
-```
-
-A light of a part as partGfx draws its glow.
-
-Behavior:
-
-- The record of Light with the fields named that only the glow code uses.
-
 ### struct ScratchMatrix
 
 ```c

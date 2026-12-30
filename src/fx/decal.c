@@ -1022,7 +1022,7 @@ void decalTick(void) {
                     range = candidate->chunks[0];
                     mesh = &candidate->geometry[0];
                 }
-                if ((unsigned short)candidate->visibilityMask && !(target->flags & (unsigned short)candidate->visibilityMask))
+                if (candidate->visibilityMask && !(target->flags & candidate->visibilityMask))
                     continue;
                 if (!range)
                     continue;
