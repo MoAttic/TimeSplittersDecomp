@@ -252,14 +252,6 @@ GSWord init_mp3[2] = { 0x06000000, 0 };
  */
 const char *glowtextures[2] __attribute__((section(".data"))) = { "host0:textures/misc/glow_128.qpm", 0 };
 
-#ifdef VERSION_EU
-/**
- * Constants of the wind strength calculation, in the order weatherCalcWindAtTime loads them.
- * @behavior Holds pi, 0.025, 1024 over pi, 0.4, 0.3 and 0.35; on EU they sit at the end of this unit's read only data.
- */
-const double weatherWindConstants[6] = { 3.141592653589793, 0.025f, 325.949310302734375, 0.4f, 0.3f, 0.35f };
-#endif
-
 /**
  * Loaded texture numbers of the flare sprites.
  * @behavior Filled by zbtestResetAfter and read by flareGfx.

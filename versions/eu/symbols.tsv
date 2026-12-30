@@ -4580,7 +4580,6 @@ swingAxisZ	0x003c1128	0	label	prop/special.c	local
 playerThirdPerson	0x003c1330	0	label	player/player.c	local
 restartCases	0x003c1340	0	label	player/player.c	local
 cartridge_table	0x003c1960	16	data	gun/cartridge.c	global
-weatherWindConstants	0x003c2118	0	label	fx/zbtest.c	local
 spacefirestart	0x003c2148	12	data	fx/starfield.c	global
 tsElectricTexture	0x003c21e0	0	label	fx/specialfx.c	local
 tsBlastTexture	0x003c2200	0	label	fx/specialfx.c	local

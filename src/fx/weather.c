@@ -149,31 +149,6 @@ float weatherCalcPositionalTime(float *pos)
 	return pos[0] / weather.xscale + pos[1] / weather.yscale + pos[2] / weather.zscale;
 }
 
-#ifdef VERSION_EU
-/* The EU unit table assigns the wind literal pool to the end of zbtest. */
-__asm__(".macro li.d dest, value\n"
-        ".ifc \\value,5.00000000000000000000e-1\n"
-        "dli \\dest,0x3fe0000000000000\n"
-        ".exitm\n"
-        ".endif\n"
-        ".ifc \\value,2.50000000000000000000e-1\n"
-        "dli \\dest,0x3fd0000000000000\n"
-        ".exitm\n"
-        ".endif\n"
-        ".set windOffset,-1\n"
-        ".ifc \\value,3.14159265358979311600e0\n.set windOffset,0\n.endif\n"
-        ".ifc \\value,2.50000003725290298462e-2\n.set windOffset,8\n.endif\n"
-        ".ifc \\value,3.25949310302734375000e2\n.set windOffset,16\n.endif\n"
-        ".ifc \\value,4.00000005960464477539e-1\n.set windOffset,24\n.endif\n"
-        ".ifc \\value,3.00000011920928955078e-1\n.set windOffset,32\n.endif\n"
-        ".ifc \\value,3.49999994039535522461e-1\n.set windOffset,40\n.endif\n"
-        ".iflt windOffset\n.error \"unexpected wind constant\"\n.endif\n"
-        ".set push\n.set noat\n"
-        "lui $1,%hi(weatherWindConstants+windOffset)\n"
-        "ld \\dest,%lo(weatherWindConstants+windOffset)($1)\n"
-        ".set pop\n.endm");
-#endif
-
 /**
  * Calculates the wind vector for a time.
  *
@@ -198,9 +173,6 @@ void weatherCalcWindAtTime(float *out, float time)
     out[2] *= a[2] > 0.0f ? a[2] : 0.0f;
     out[2] *= b[2] > 0.0f ? b[2] : 0.0f;
 }
-#ifdef VERSION_EU
-__asm__(".purgem li.d");
-#endif
 
 /**
  * Gets the wind vector at a position.
