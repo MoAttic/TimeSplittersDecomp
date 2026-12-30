@@ -2677,11 +2677,8 @@ void guiVGradient(int, int, int, int, u32, int, int);
  */
 void drawLittleGuys(void)
 {
-    int i, left, width;
-    register int y __asm__("$19");
-    int right;
-    int extra, shrink, large, largeWidth;
-    register int available __asm__("$19");
+    int i, left, width, y, right;
+    int extra, shrink, large, available;
     int count, x;
 
     if (mpg.selectedMode == 6)
@@ -2699,7 +2696,6 @@ void drawLittleGuys(void)
         return;
     width = (window.w - 32) / numAllowedTeams();
     available = width - 8;
-    
     extra = shrink = 0;
     large = -1;
     for (i = 0; i < 4; i++) {
@@ -2716,11 +2712,7 @@ void drawLittleGuys(void)
             }
         }
     }
-    largeWidth = width + extra;
-    {
-        register int bottom __asm__("$4") = window.h;
-        y = bottom - 10;
-    }
+    y = window.h - 10;
     left = 16;
     for (i = 0; i < 4; i++) {
         if (!mpg.allowedteams[i])
@@ -2728,16 +2720,11 @@ void drawLittleGuys(void)
         {
             int span = width - shrink;
             if (i == large)
-                span = largeWidth;
+                span = width + extra;
             right = left + span;
         }
-        {
-            register int edge = window.w;
-            register int test __asm__("$3") = edge - 16;
-            /* Keep the clamp in the taken branch delay slot. */
-            __asm__ volatile(".set push\n\t.set noreorder\n\tslt %1,%1,%0\n\tbnezl %1,1f\n\taddiu %0,%2,-16\n1:\n\t.set pop"
-                : "+r"(right), "+&r"(test) : "r"(edge) : "memory");
-        }
+        if (right > window.w - 16)
+            right = left + (window.w - 16 - left);
         guiVGradient(left, y + 1, right - 1, y + 9, (teamdata + i)->colour, 0, 128);
         x = left + 4;
         if (mpg.selectedMode == 4) {
