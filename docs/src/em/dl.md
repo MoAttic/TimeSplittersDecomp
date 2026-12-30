@@ -324,7 +324,7 @@ Parameters:
 - `count`: number of vertices
 - `textured`: non-zero when vertices carry u and v
 
-Note: n holds the vertex data word count while the header is built, then the vertex index. The register pin on tag keeps the unpack code's registers; without it the two are swapped.
+Note: n holds the vertex data word count while the header is built, then the vertex index. The packet address is stored as a pointer, which is not taken to overlap the packet words.
 
 ### dlTextureRectangle
 
