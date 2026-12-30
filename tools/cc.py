@@ -1126,6 +1126,24 @@ def gnu_text(lines, src, compiler, mode, includes):
     return "\n".join(ext + body)
 
 
+def count_locals(data):
+    """The object with the count of local symbols in the header of its symbol table. The assembler of the compiler release
+    leaves the two marks of the compiler out of that count, and the linker of today refuses such a table."""
+    data = bytearray(data)
+    table, = struct.unpack_from("<I", data, 32)
+    size, count = struct.unpack_from("<HH", data, 46)
+    for at in range(table, table + size * count, size):
+        kind, _flags, _address, start, length = struct.unpack_from("<5I", data, at + 4)
+        if kind != 2:  # SHT_SYMTAB
+            continue
+        local = [data[start + k + 12] >> 4 == 0 for k in range(0, length, 16)]
+        first = local.index(False) if False in local else len(local)
+        if any(local[first:]):
+            raise SystemExit("cc.py: a local symbol stands behind a global one")
+        struct.pack_into("<I", data, at + 28, first)
+    return bytes(data)
+
+
 def main():
     out, src = sys.argv[1], sys.argv[2]
     rest = sys.argv[3:]
@@ -1144,6 +1162,11 @@ def main():
     with open(out, "r+b") as f:
         f.seek(36)
         f.write(struct.pack("<I", 0x20924001))
+        if rest[0] == "ee-as":
+            f.seek(0)
+            data = count_locals(f.read())
+            f.seek(0)
+            f.write(data)
 
 
 if __name__ == "__main__":

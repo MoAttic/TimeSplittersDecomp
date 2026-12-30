@@ -1,11 +1,12 @@
 """Unit tests for tools/cc.py: python3 -I tools/test_cc.py"""
 import os
+import struct
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cc import div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, pads_labels,r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
+from cc import count_locals, div_nops, ee_la, float_loads, kept_slots,label_nops, lis_slots, pads_labels,r5900_mfc1_mult, r5900_mult, r5900_short_loops, sdk_short_loops  # noqa: E402
 from ablate import candidates, function_span, reduce  # noqa: E402
 from unit_diff import differences, functions, mirror  # noqa: E402
 
@@ -162,6 +163,25 @@ class SdkLoopTests(unittest.TestCase):
         self.assertEqual(sdk_short_loops(unpadded), unpadded)
         shared = ["\tb\t$L7", "$L7:", "\taddu\t$2,$2,-1"] + self.PAD + ["\tbne\t$2,$3,$L7"]
         self.assertEqual(sdk_short_loops(shared), shared)
+
+
+class CountLocalsTests(unittest.TestCase):
+    @staticmethod
+    def elf(binds, count):
+        """A little endian object that holds one symbol table and nothing else."""
+        symbols = b"".join(struct.pack("<IIIBBH", 0, 0, 0, bind << 4, 0, 1) for bind in binds)
+        head = bytearray(52)
+        struct.pack_into("<I", head, 32, 52)
+        struct.pack_into("<HH", head, 46, 40, 1)
+        return bytes(head) + struct.pack("<10I", 0, 2, 0, 0, 92, len(symbols), 0, count, 4, 16) + symbols
+
+    def test_every_local_symbol_counts(self):
+        self.assertEqual(count_locals(self.elf([0, 0, 0, 1, 1], 1)), self.elf([0, 0, 0, 1, 1], 3))
+        self.assertEqual(count_locals(self.elf([0, 0], 1)), self.elf([0, 0], 2))
+
+    def test_a_local_symbol_behind_a_global_one_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            count_locals(self.elf([0, 1, 0], 1))
 
 
 class LabelNopsTests(unittest.TestCase):
