@@ -216,7 +216,7 @@ void loadingGfx(void)
 	}
 #endif
 	for (j = 0; j < 3; j++) {
-		tex[j] = ((TexName *)preloadGetTexName(loadingtexfilenames[j]))->loaded;
+		tex[j] = ((TexName *)preloadGetTexName(loadingtexfilenames[j]))->loaded.texture;
 	}
 	dlSetClipTag(1);
 	dlSelectTextureKick(tex[0]);
