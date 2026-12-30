@@ -761,6 +761,22 @@ void zbtestDoTest(void)
 }
 
 /**
+ * Adds the weight of one sample when its depth test passed.
+ *
+ * @behavior A sample passes when its depth rose by less than the squared depth divided by 65536.
+ * @param p Sample to test.
+ * @param visible Sum that receives the weight.
+ * @return Always 1, so that a walk over the samples can use it as its condition.
+ */
+static inline int zbtestAddVisible(ZBPoint *p, int *visible)
+{
+	int z = p->z;
+	if (z - p->prevDepth < z * z / 65536)
+		*visible += p->weight;
+	return 1;
+}
+
+/**
  * Gets how visible a glow is after the depth test.
  *
  * @behavior Sums the weights of the matching points whose depth test passed.
@@ -771,40 +787,16 @@ void zbtestDoTest(void)
  */
 int zbtestGetVisibleBias(int id, int second, int c)
 {
-	register int a __asm__("$11") = id;
-	register int b __asm__("$13") = second;
 	int i;
 	int visible;
 	for (i = 0, visible = 0; i < numzbvals[drawptr]; i++) {
 		ZBPoint *p = &zbval[drawptr][i * 9];
-		if (p->tagA == b && p->tagB == c && p->player == a) {
-			int j;
-			int z;
-			register int prev __asm__("$2");
-			register int sq __asm__("$5");
-			int bias;
-			int sign;
-			/* Prime the depth comparison before visiting the rest of the samples. */
-			__asm__("lhu %0,18(%5)\n\tli %1,65535\n\tlhu %2,16(%5)\n\tli %3,-1\n\t"
-				".set push\n\t.set arch=r5900\n\tmult %4,%0,%0\n\t.set pop"
-				: "=r"(z), "=r"(bias), "=r"(prev), "=r"(sign), "=r"(sq) : "r"(p));
-			__asm__("daddu %0,$0,$0" : "=r"(j) : "r"(sq));
-			accumulate: {
-				int diff = z - prev;
-				register int threshold __asm__("$2") = sign < sq ? sq : sq + bias;
-				++j;
-				if (diff < (threshold >> 16)) {
-					visible += p->weight;
-					__asm__("nop" : "+r"(visible));
-				}
+		if (p->tagA == second && p->tagB == c && p->player == id) {
+			int j = 0;
+			while (zbtestAddVisible(p, &visible)) {
+				j++;
 				p++;
-				if (j >= 9 || p->player != a) goto done;
-				sign = -1;
-				
-				z = p->z;
-				prev = p->prevDepth;
-				sq = z * z;
-				goto accumulate;
+				if (j >= 9 || p->player != id) goto done;
 			}
 		}
 	}
