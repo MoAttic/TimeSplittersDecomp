@@ -609,7 +609,6 @@ void bgTileLoadLevel(void) {
     int tileset = -1;
     int numtiles;
     int i, j, k, l, m;
-    register int next __asm__("$11");
     int done;
     unsigned char *p;
 
@@ -685,7 +684,7 @@ void bgTileLoadLevel(void) {
         for (i = 0; i < bgNumPortals - 1; i++) {
             BgPortal *a = levelportals[i + 1];
             if (a->r1 < 0 || a->r2 < 0) {
-                for (j = i + 1; j < bgNumPortals; j = next) {
+                for (j = i + 1; j < bgNumPortals; j++) {
                     BgPortal *b = levelportals[j + 1];
                     if (b->r1 < 0 || b->r2 < 0) {
                         if (a->normal[0]*b->normal[0] + a->normal[1]*b->normal[1] + a->normal[2]*b->normal[2] < -0.99f) {
@@ -786,11 +785,11 @@ void bgTileLoadLevel(void) {
                                 }
                                 done = 0;
                             }
-                            next = j + 1;
-                            continue;
+                            /* Fakematch: nobody reads k after this. It leaves no code and only keeps the end of
+                               the pair test a block of its own, which decides where j + 1 is worked out. */
+                            k = 0;
                         }
                     }
-                    next = j + 1;
                 }
             }
         }
