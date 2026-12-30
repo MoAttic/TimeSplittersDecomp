@@ -677,49 +677,33 @@ typedef struct {
 } WavePoint;
 #include "../../include/memdb.h"
 
-/* The packet carries four textured vertices in triangle strip order. */
 /**
- * Sends one textured cell of the warped background to the graphics hardware.
+ * Sends a textured strip of the warped background to the graphics hardware.
  *
- * @behavior Builds a four vertex triangle strip packet and appends it to the display list, adding
- *     the screen origin to each position.
- * @param v Four vertices of five words each: color, x and y in sixteenths of a pixel, then u and
- *     v.
+ * @behavior Builds a triangle strip packet and appends it to the display list, adding the screen origin to each
+ *     position. It is dlDrawTriangleStrip for textured vertices in whole pixels.
+ * @param v Vertices of five words each: color, x and y in sixteenths of a pixel, then u and v.
+ * @param count Number of vertices, at most 85.
  * @note Outside US 1.1 the texture coordinates are shifted by half a texel.
  */
-static inline void drawWaveQuad(int *v)
+static inline void drawWaveStrip(int *v, int count)
 {
 	unsigned int *out;
-	WaveTag *dma;
+	int words = count * 3;
+	int size = words + 2;
 	int k;
-	out = memdbAlloc(224);
+	out = memdbAlloc(size * 16);
 	gfxtag->id = 48;
-	*out = 0x6c0d8000;
-	dma = gfxtag;
-	dma->next = (unsigned int)out;
-	{
-		register WaveTag *next __asm__("$3") = dma + 1;
-		gfxtag = next;
-	}
+	*out = 0x6c008000 | ((words + 1) << 16);
+	gfxtag->next = (unsigned int)out;
 	out++;
-	{
-		int count = 0x8004;
-		*out++ = count;
-	}
-	{
-		unsigned int format = 0x30ae4000;
-		*out++ = format;
-	}
-	{
-		int prim = 1299;
-		*(volatile unsigned int *)out++ = prim;
-	}
-	{
-		register int size __asm__("$3") = 14;
-		((volatile WaveTag *)dma)->qwc = size;
-	}
+	*out++ = 0x8000 + count;
+	*out++ = 0x30ae4000;
+	*out++ = 1299;
 	*out++ = 0;
-	for (k = 0; k < 4; k++) {
+	gfxtag->qwc = size;
+	gfxtag++;
+	for (k = 0; k < count; k++) {
 		unsigned int c = *v++;
 		float sx = *v++;
 		float sy = *v++;
@@ -749,13 +733,6 @@ static inline void drawWaveQuad(int *v)
 	*out++ = 0x11000000;
 	*out = 0;
 }
-
-/* Keep the lower right index ahead of the spill reload for the upper right. */
-__asm__(".macro div1 args:vararg\n.purgem div1\ndiv1 \\args\n"
-	".macro lw dst,slot\n.purgem lw\n"
-	".macro addu index,col,row\n.purgem addu\n"
-	"addu \\index,\\col,\\row\nlw \\dst,\\slot\n"
-	".endm\n.endm\n.endm\n");
 
 /**
  * Covers the screen with a tiled texture that ripples like water.
@@ -787,8 +764,8 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 	int quad[20];
 	int i, j, old;
 	int col, row;
-	register int cols __asm__("$18") = repeatX;
-	register int rows __asm__("$17") = repeatY;
+	int cols = repeatX;
+	int rows = repeatY;
 	int offset = tex * 40;
 	FrontTexBuf *buf = thistexbuf;
 	FrontTexInfo *base = buf->texs;
@@ -819,12 +796,10 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 
 	for (row = 0; row < 7; row++) {
 		for (col = 0; col < 15; col++) {
-			float x = col % cols;
-			float y = row % rows;
-			int texU0 = (x / cols + scrollX) * width;
-			int rowTop = (y / rows + scrollY) * height;
-			int rowBottom = ((y + 1.0f) / rows + scrollY) * height - 1.0f;
-			int texU1 = ((x + 1.0f) / cols + scrollX) * width - 1.0f;
+			int texU0 = ((float)(col % cols) / cols + scrollX) * width;
+			int rowTop = ((float)(row % rows) / rows + scrollY) * height;
+			int rowBottom = ((row % rows + 1.0f) / rows + scrollY) * height - 1.0f;
+			int texU1 = ((col % cols + 1.0f) / cols + scrollX) * width - 1.0f;
 			int *v = quad;
 			WavePoint *p;
 #define WAVE_VERTEX(index, u, t) { \
@@ -840,7 +815,7 @@ void frontfxWaveyTexture(int tex, unsigned int colour, int repeatX, int repeatY,
 			WAVE_VERTEX(col + 1 + row * 16, texU1, rowTop)
 			WAVE_VERTEX(col + 1 + (row + 1) * 16, texU1, rowBottom)
 #undef WAVE_VERTEX
-			drawWaveQuad(quad);
+			drawWaveStrip(quad, 4);
 		}
 	}
 	dlSetDitherMatrix(old);
