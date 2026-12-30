@@ -51,6 +51,20 @@ typedef struct {
 } MenuList;
 
 /**
+ * Header of a static menu: item count and screen origin. The items follow it directly in memory.
+ * @behavior stdMenumake and menutick read it as the head of a MenusMenu, whose first origin word packs x and y. Page
+ * ticks of the front end and of the pause menus change the origin or the count.
+ */
+typedef struct {
+	/** Number of items behind the header. */
+	int count;
+	/** x: Horizontal origin in pixels. y: Vertical origin in pixels. */
+	unsigned short x, y;
+	/** The other two origin words of MenusMenu. The static menus leave them zero and no code reads them. */
+	int pad[2];
+} MenuHeader;
+
+/**
  * Top level table of a standard menu: item count, origin and items.
  * @behavior Input of stdMenumake, stdMenutick and the item search functions. The tables are not allocated by the code,
  * and no C source in src/ calls stdMenumake or stdMenutick.

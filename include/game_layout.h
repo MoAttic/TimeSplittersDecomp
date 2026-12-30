@@ -105,4 +105,21 @@ typedef struct {
 /** The front end state of one player; gameTick clears flags and numpages to close the menus. */
 typedef FrontDef GameTickFront;
 
+/**
+ * Name and colour of one team.
+ * @behavior Entries of the static teamdata table, indexed by team number minus 1; read only. gameGetTeamName and the
+ * last kill warning read the name, and the map maker summary and the HUD read the colour.
+ */
+typedef struct {
+#ifdef VERSION_US_1_1
+    /** Team name text. */
+    char *name;
+#else
+    /** Language string id of the name. */
+    short textid;
+#endif
+    /** Packed team colour. */
+    int colour;
+} TeamName;
+
 #endif

@@ -1,6 +1,7 @@
 #ifndef SOUNDTOOL_LAYOUT_H
 #define SOUNDTOOL_LAYOUT_H
 
+#include "menus_layout.h"
 #include "types.h"
 #include "front_layout.h"
 #include "zoombox_layout.h"
@@ -12,23 +13,8 @@
 typedef FrontDef SoundtoolFrontState;
 
 /**
- * Header of a sound tool menu: item count and layout origin, followed in memory by the items.
- * @behavior Static data (main_menu, soundselect_menu) read by menutick and by the shared stdMenumake; the items follow
- * at byte 16.
- */
-typedef struct {
-    /** Number of items. */
-    int count;
-    /** X origin of the layout. */
-    u16 x;
-    /** Y origin of the layout; also places the envelope box. */
-    u16 y;
-    int pad[2];
-} SoundtoolMenu;
-
-/**
  * One sound tool menu item: label, position, focus id, behaviour flags, linked data and navigation neighbours.
- * @behavior Static arrays following a SoundtoolMenu. The page ticks rewrite the text pointers that show sound names and
+ * @behavior Static arrays following a MenuHeader. The page ticks rewrite the text pointers that show sound names and
  * numbers.
  * @invariant id 0x8000 marks a back item.
  */

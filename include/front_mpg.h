@@ -3,7 +3,6 @@
 
 #include "front_layout.h"
 #include "front_mpg_layout.h"
-#include "music_layout.h"
 
 void setStates(int s);
 void makemtreeTitle(void);
@@ -244,7 +243,8 @@ extern GameVarUnits gv_dispradar;
 extern GameVarUnits gv_friendfire;
 extern GameVarUnits gv_handicaps;
 extern GameVarUnits gv_killlimit;
-extern MusicGameVar gv_musicvolume;
+extern GameVarUnits gv_musicvolume;
+extern GameVarUnits gv_playmusic;
 extern GameVarUnits gv_oneshotkill;
 extern GameVarUnits gv_scorelimit;
 extern GameVarUnits gv_scoremethod;
@@ -432,7 +432,7 @@ extern char txt[3][9];
 extern char txt[3][32];
 #endif
 
-extern MenuDef mapfile_menu;
+extern MenuHeader mapfile_menu;
 extern FrontMpgMenuItem mi_dirtop;
 extern FrontMpgMenuItem mi_dirfile;
 extern FrontMpgMenuItem mi_dirempty;
@@ -454,9 +454,9 @@ extern GmOptions gmoptions[];
 extern StoryEntry storydata[];
 extern MpgSignonInfo signoninfo[];
 extern GameVarUnits gv_dispx;
-extern MenuDef story_menu;
+extern MenuHeader story_menu;
 extern FrontMpgMenuItem i0440[];
-extern MenuDef challenge_menu;
+extern MenuHeader challenge_menu;
 extern FrontMpgMenuItem i0700[];
 extern const WeaponSetUnlock weaponSetUnlock;
 extern FrontStageCamera *currentplayer;
@@ -466,22 +466,22 @@ extern char duplicateFormat[];
 extern char nameFormat[];
 extern char changedFormat[];
 extern const WeaponColours weaponColours;
-extern MenuDef weapons_menu;
+extern MenuHeader weapons_menu;
 extern FrontMpgMenuItem i0600[];
-extern MenuDef chrsets_menu;
+extern MenuHeader chrsets_menu;
 extern FrontMpgMenuItem i0500[];
 extern GameModeData gamemodedata[];
-extern MenuDef audiovideo_menu;
+extern MenuHeader audiovideo_menu;
 extern FrontMpgMenuItem i04b00[];
 extern CharProp *stageprop[4];
 extern CharProp *gun[4];
 extern CharProp *gun2[4];
-extern MenuDef chrselect_main_menu;
-extern MenuDef chrselect_main_menu_p234;
-extern MenuDef chrselect_handicap_menu;
-extern MenuDef chrselect_team_menu;
-extern MenuDef chrselect_ready_waiting;
-extern MenuDef chrselect_ready_go;
+extern MenuHeader chrselect_main_menu;
+extern MenuHeader chrselect_main_menu_p234;
+extern MenuHeader chrselect_handicap_menu;
+extern MenuHeader chrselect_team_menu;
+extern MenuHeader chrselect_ready_waiting;
+extern MenuHeader chrselect_ready_go;
 extern float theta[4][3];
 extern float phi[4][3];
 extern float lighty[4][3];
@@ -496,19 +496,19 @@ extern FrontMpgMenuItem deathmatch_menuitems[];
 extern FrontMpgMenuItem escort_menuitems[];
 extern FrontMpgMenuItem knockout_menuitems[];
 extern FrontMpgMenuItem laststand_menuitems[];
-extern MenuDef arcadeoptions_menu;
+extern MenuHeader arcadeoptions_menu;
 extern CheatList cheats_list;
-extern MenuDef cheats_menu;
+extern MenuHeader cheats_menu;
 extern FrontMpgMenuItem cheats_mi[15];
 extern CheatDef cheatdefs[];
 extern MapDirectory *mapdir1;
 #if defined(VERSION_US_1_1)
 extern char sampleMaps[];
 #endif
-extern MenuDef arcade_menu1;
+extern MenuHeader arcade_menu1;
 extern FrontMpgMenuItem i0400[];
 extern int setup_tileset[];
-extern MenuDef storychrsel_menu;
+extern MenuHeader storychrsel_menu;
 extern const WeaponSetUnlock storyDiffUnlock;
 #if defined(VERSION_US_1_1)
 extern char scoreLabel[];
@@ -523,9 +523,9 @@ extern char timeFmt[];
 #endif
 extern char countFmt[];
 extern char percentFmt[];
-extern MenuDef statistics_menu;
+extern MenuHeader statistics_menu;
 extern char statsCat1[];
-extern MenuDef gamemode_menu;
+extern MenuHeader gamemode_menu;
 extern FrontMpgMenuItem i0300[];
 extern FrontMpgMenuItem somi[];
 extern FrontMpgMenuItem mi_signon;
@@ -536,12 +536,12 @@ extern u8 signontobedeleted[4];
 extern u8 signonload;
 extern u8 signonsave;
 extern CheatList signon_ready_waiting;
-extern MenuDef signonplr_menu;
+extern MenuHeader signonplr_menu;
 extern char duplicateNameFormat[];
 extern char deleteSlotFormat[];
 extern char deleteLocalFormat[];
 extern FrontMpgMenuItem i0100[];
-extern MenuDef nplayers_menu;
+extern MenuHeader nplayers_menu;
 extern StatsDisplay disp_chrset[];
 extern StatsDisplay disp_wpsets[];
 extern int menuitem_normalfont;

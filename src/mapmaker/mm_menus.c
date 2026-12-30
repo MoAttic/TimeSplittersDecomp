@@ -367,7 +367,7 @@ int menulistmake(IBx *boxes, EditorMenuBlock *m) {
 int menumake(void *boxes, void *m) {
     IBx *b = boxes;
     IBx *start = b;
-    MenuLayout *menu = m;
+    MenuHeader *menu = m;
     IPt p;
     int i;
     IIt *it = (IIt *)(menu + 1);
@@ -1559,7 +1559,7 @@ char mmLimitFormat[32] __attribute__((section(".rodata"))) = "%s %d\n~%s\n`^2 OK
  * @return number of boxes made, 0 when id is not in the menu
  * @hazard While scrolling, the neighbour links of the current item MUST be valid.
  */
-int rollmenumake(IBx *b, MenuLayout *menu, u16 id, int single) {
+int rollmenumake(IBx *b, MenuHeader *menu, u16 id, int single) {
     IBx *start = b;
     IPt p;
     int i;
@@ -1877,7 +1877,7 @@ MenuValue gv_tune = { 0, 0, 23, 0, disp_tunes, 0, 0, 0, -176, 0 };
 /** Page of the modal message box. */
 static MenuPageDef message_page = { (void (*)(EditorPage *))messagePageTick, (void (*)(EditorPage *))messagePageDraw, 0, 0 };
 /** Header of the options menu. */
-MenuLayout settings_menu = { 2, 140, 70 };
+MenuHeader settings_menu = { 2, 140, 70 };
 /** Rows of the options menu: grid intensity and back. */
 EditorMenuEntry m0200[2] = {
     { TEXT(950, gridIntensityName), 0, 0, 1, 0xc, &gv_gridintensity, { 0, 0x8000, 0, 0 } },
@@ -1888,7 +1888,7 @@ MenuPageDef settings_page = { settingsPageTick, pagebackgroundGfx, 1, menuPageDr
 /** Page that edits the map description. */
 MenuPageDef mmenterdesc_page = { mmenterdescPageTick, mmenterdescPageDraw, 0, 0 };
 /** Header of the map settings menu. */
-MenuLayout mapsettings_menu = { 4, 140, 70 };
+MenuHeader mapsettings_menu = { 4, 140, 70 };
 /** Rows of the map settings menu: tile set, music, description and back. */
 EditorMenuEntry m0300[4] = {
     { TEXT(952, tileSetName), 0, 0, 1, 4, &gv_tileset, { 0, 2, 0, 0 } },
@@ -1903,7 +1903,7 @@ MenuValue gv_numbots = { 0, 0, 8, 0, disp_none, 0, 0, 0, 0, 0 };
 /** Game mode number behind each of the four modes of the test map page. */
 u8 gamemodelist[8] __attribute__((section(".data"))) = { 3, 1, 2, 5 };
 /** Header of the test map menu. */
-MenuLayout testmap_menu = { 10, 140, 70 };
+MenuHeader testmap_menu = { 10, 140, 70 };
 /** Rows of the test map menu: title, the four game modes (data holds each mode bit), back and four help slots. */
 EditorMenuEntry m0400[10] = {
     { TEXT(956, gameModesText), 0, 0, 1, 0x100, 0, { 0, 0, 0, 0 } },
@@ -1934,13 +1934,13 @@ static FileItem mi_dirback = { TEXT(963, backHintText), 0, DIR_BACK_Y, 0, 0, 0, 
 /** Back row that also offers deleting. */
 FileItem mi_dirdelback = { TEXT(964, deleteHintText), 0, DIR_BACK_Y, 0, 0, 0, { 0, 0, 0, 0 } };
 /** Header of the load and save list; mapfilePageTick fills the count and the rows after it. */
-static MenuLayout mapfile_menu = { -666, 80, 40 };
+static MenuHeader mapfile_menu = { -666, 80, 40 };
 /** Room for the rows of the load and save list, right after mapfile_menu. */
 static FileItem mfmi[14] = { { 0 } };
 /** Page of the load and save list. */
 MenuPageDef mapfile_page = { mapfilePageTick, mapfilePageDraw, 1, 0 };
 /** Header of the main menu. */
-MenuLayout mmmain_menu = { 11, 120, 50 };
+MenuHeader mmmain_menu = { 11, 120, 50 };
 /** Rows of the main menu. */
 EditorMenuEntry m0100[11] = {
     { TEXT(986, settingsItemText), 0, 0, 1, 1, &mapsettings_page, { 0x8000, 2, 0, 0 } },
@@ -1991,7 +1991,7 @@ MenuValue gv_padactgun = { 1, 1, 5, 0, 0, 0, 0, 294, -110, 0 };
 /** Armour choice of the pad item wheel. */
 MenuValue gv_padactarmour = { 1, 1, 2, 0, disp_padacthealth, 0, 0, 294, -110, 0 };
 /** Header of the pad item wheel. */
-MenuLayout padact_menu = { 8, 74, PADACT_MENU_Y };
+MenuHeader padact_menu = { 8, 74, PADACT_MENU_Y };
 /** Rows of the pad item wheel. */
 EditorMenuEntry m0500[8] = {
     { TEXT(1011, clearText), 0, 0, 1, 0, 0, { 8, 2, 0, 0 } },

@@ -68,10 +68,10 @@ void guiDrawFormattedText(MsgBox *mb, int x, int y, int align, int col, int maxw
 int joyNewBut(int pad);
 int soundStart(int id, int);
 void joyClearAll(int arg);
-FrontMpgMenuItem *menuitem(MenuDef *m, u16 id);
-MenuBox *isinlist(MenuDef *m, u16 id);
+FrontMpgMenuItem *menuitem(MenuHeader *m, u16 id);
+MenuBox *isinlist(MenuHeader *m, u16 id);
 void gvSetValue(FrontMpgGvVal *gv, int val);
-void menuitemSelect(MenuDef *m, u16 id);
+void menuitemSelect(MenuHeader *m, u16 id);
 void pageOut(void);
 void actingsoundStop(int idx);
 void frontfxPreload(void);
@@ -139,7 +139,7 @@ void frontfxTick(int a);
 int storyDifficultyAvail(int lvl, int diff);
 int levelAvailSTORY(int id, int coop);
 void setStates(int s);
-int stdMenumake(void *boxes, MenuDef *m);
+int stdMenumake(void *boxes, MenuHeader *m);
 ChallengeSetup *challengeGetSetupNum(int num);
 int challengeAvail(int num);
 int *settingsGet(void);
@@ -268,7 +268,7 @@ void pageSet(void *title, void *def) {
     mtree[mtreepos].def = def;
     pageSetTitle(title);
 }
-static void menutick(PageInfo *page, MenuDef *m);
+static void menutick(PageInfo *page, MenuHeader *m);
 /**
  * Gives the front end menus their controls: focus movement, value changes, choosing and going
  * back.
@@ -280,7 +280,7 @@ static void menutick(PageInfo *page, MenuDef *m);
  * @param page Page being ticked. Nothing happens while nothing is focused.
  * @param m Menu shown on the page.
  */
-static void menutick(PageInfo *page, MenuDef *m) {
+static void menutick(PageInfo *page, MenuHeader *m) {
     FrontMpgMenuItem *mi;
     MenuBox *box;
     int dir;
@@ -3176,7 +3176,7 @@ void frontmpgStartGame(void);
  * @param page Pane page.
  */
 void chrplayerPageTick(PageInfo *page) {
-    MenuDef *m = 0;
+    MenuHeader *m = 0;
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     int i, team;
     fxSelectCharTick(0);
@@ -4671,7 +4671,7 @@ void frontmpgStartGame(void);
  * @param page Pane page.
  */
 void storychrselPageTick(PageInfo *page) {
-    MenuDef *m = 0;
+    MenuHeader *m = 0;
     int *prefs = signonarray[signonGet(front->activePlayer)].prefs;
     int i;
     fxSelectCharTick(1);
@@ -5036,7 +5036,7 @@ void challengechrPageDraw(PageInfo *page) {
  * @param page Challenge character page.
  */
 void challengechrPageTick(PageInfo *page) {
-    MenuDef *m = 0;
+    MenuHeader *m = 0;
     pageSet(0, &challengechr_page);
     allowedcheats = 0;
     frontfxTick(2);
@@ -5780,7 +5780,7 @@ int signonNew(const char *name);
  * @param page Pane page.
  */
 void signonplrPageTick(PageInfo *page) {
-    MenuDef *menu = 0;
+    MenuHeader *menu = 0;
     FrontMpgMenuItem *item;
     int i;
 
@@ -5853,7 +5853,7 @@ void signonplrPageTick(PageInfo *page) {
                     soundStart(140, 0);
                     signonSet(front->activePlayer, signonids[page->cur - 1]);
                     state[front->activePlayer] = 5;
-                    menu = (MenuDef *)&signon_ready_waiting;
+                    menu = (MenuHeader *)&signon_ready_waiting;
                     break;
                 } else if (page->cur == 2000) {
                     if (signonCount() < 144) {
@@ -5906,7 +5906,7 @@ play:
             joyClearButs(front->activePlayer, 16);
             soundStart(142, 0);
         }
-        menu = (MenuDef *)&signon_ready_waiting;
+        menu = (MenuHeader *)&signon_ready_waiting;
         break;
     }
     if (menu) {
@@ -7932,13 +7932,9 @@ GameVarUnits gv_playmusic __attribute__((section(".data"))) = {
  *     change handler.
  */
 GameVarUnits gv_playsound __attribute__((section(".data"))) = { 1, 0, 1, 0, disp_onoff, 0, 0, 480, -64, 0 };
-/**
- * Music volume option, read by the music code.
- * @note The record is a GameVarUnits; the words after val, its range and change handler, are the pad
- *     words of the MusicGameVar view the music code reads.
- */
-MusicGameVar gv_musicvolume __attribute__((section(".data"))) = {
-    16, { 0, 16, 1, 0, (int)musicVolumeOnChange, 0, 480, -64, 0 }
+/** Music volume option, read by the music code. */
+GameVarUnits gv_musicvolume __attribute__((section(".data"))) = {
+    16, 0, 16, 1, 0, (void (*)(int *))musicVolumeOnChange, 0, 480, -64, 0
 };
 /**
  * Sound effects volume option.
@@ -8059,7 +8055,7 @@ int gunzpack[6] __attribute__((section(".data"))) = { -1, -1, -1, -1, -1, 0 };
  * Header of the menu of the weapon set page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef weapons_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
+MenuHeader weapons_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
 /**
  * Items of weapons_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8079,7 +8075,7 @@ FrontMpgPageDef weapons_page __attribute__((section(".data"))) = { weaponsPageTi
  * Header of the menu of the bot set page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrsets_menu __attribute__((section(".data"))) = { 5, 64, BY_REGION(32, 38) };
+MenuHeader chrsets_menu __attribute__((section(".data"))) = { 5, 64, BY_REGION(32, 38) };
 /**
  * Items of chrsets_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8100,7 +8096,7 @@ FrontMpgPageDef chrsets_page __attribute__((section(".data"))) = { chrsetsPageTi
  * Header of the menu of the audio and video options page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef audiovideo_menu __attribute__((section(".data"))) = { 6, 64, BY_REGION(32, 38) };
+MenuHeader audiovideo_menu __attribute__((section(".data"))) = { 6, 64, BY_REGION(32, 38) };
 /**
  * Items of audiovideo_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8122,7 +8118,7 @@ FrontMpgPageDef audiovideo_page __attribute__((section(".data"))) = { audiovideo
  * Header of the menu of the ready prompt while others still choose.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_ready_waiting __attribute__((section(".data"))) = { 2, 64, 0 };
+MenuHeader chrselect_ready_waiting __attribute__((section(".data"))) = { 2, 64, 0 };
 /**
  * Items of chrselect_ready_waiting, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8135,7 +8131,7 @@ static FrontMpgMenuItem i0903[2] __attribute__((section(".data"))) = {
  * Header of the menu of the ready prompt once everyone has chosen.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_ready_go __attribute__((section(".data"))) = { 2, 64, 0 };
+MenuHeader chrselect_ready_go __attribute__((section(".data"))) = { 2, 64, 0 };
 /**
  * Items of chrselect_ready_go, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8148,7 +8144,7 @@ static FrontMpgMenuItem i0903b[2] __attribute__((section(".data"))) = {
  * Header of the menu of the character select of the first player.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_main_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+MenuHeader chrselect_main_menu __attribute__((section(".data"))) = { 2, 0, 0 };
 /**
  * Items of chrselect_main_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8161,7 +8157,7 @@ static FrontMpgMenuItem i0901[2] __attribute__((section(".data"))) = {
  * Header of the menu of the character select of the other players.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_main_menu_p234 __attribute__((section(".data"))) = { 2, 0, 0 };
+MenuHeader chrselect_main_menu_p234 __attribute__((section(".data"))) = { 2, 0, 0 };
 /**
  * Items of chrselect_main_menu_p234, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8174,7 +8170,7 @@ static FrontMpgMenuItem i0901b[2] __attribute__((section(".data"))) = {
  * Header of the menu of the handicap choice in character select.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_handicap_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+MenuHeader chrselect_handicap_menu __attribute__((section(".data"))) = { 2, 0, 0 };
 /**
  * Items of chrselect_handicap_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8187,7 +8183,7 @@ static FrontMpgMenuItem i0905[2] __attribute__((section(".data"))) = {
  * Header of the menu of the team choice in character select.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef chrselect_team_menu __attribute__((section(".data"))) = { 2, 0, 0 };
+MenuHeader chrselect_team_menu __attribute__((section(".data"))) = { 2, 0, 0 };
 /**
  * Items of chrselect_team_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8217,7 +8213,7 @@ FrontMpgMenuItem null_menuitem __attribute__((section(".data"))) = { 0 };
  * Header of the menu of the arcade options page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef arcadeoptions_menu __attribute__((section(".data"))) = { 16, 64, BY_REGION(32, 38) };
+MenuHeader arcadeoptions_menu __attribute__((section(".data"))) = { 16, 64, BY_REGION(32, 38) };
 /**
  * Items of arcadeoptions_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8341,7 +8337,7 @@ FrontMpgMenuItem cheats_mi[15] __attribute__((section(".data"))) = { { 0 } };
  * Header of the menu of the cheats page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef cheats_menu __attribute__((section(".data"))) = { 2, 64, BY_REGION(32, 38) };
+MenuHeader cheats_menu __attribute__((section(".data"))) = { 2, 64, BY_REGION(32, 38) };
 /**
  * Items of cheats_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8359,7 +8355,7 @@ FrontMpgPageDef cheats_page __attribute__((section(".data"))) = { cheatsPageTick
  * Header of the menu of the map file browser.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef mapfile_menu __attribute__((section(".data"))) = { -666, 80, 40 };
+MenuHeader mapfile_menu __attribute__((section(".data"))) = { -666, 80, 40 };
 /**
  * Items of mapfile_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8420,7 +8416,7 @@ static GameVarUnits gv_tileset __attribute__((section(".data"))) = {
  * Header of the menu of the arcade page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef arcade_menu1 __attribute__((section(".data"))) = { 11, 64, BY_REGION(32, 38) };
+MenuHeader arcade_menu1 __attribute__((section(".data"))) = { 11, 64, BY_REGION(32, 38) };
 /**
  * Items of arcade_menu1, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8447,7 +8443,7 @@ FrontMpgPageDef arcade_page __attribute__((section(".data"))) = { arcadePageTick
  * Header of the menu of the story character select pane.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef storychrsel_menu __attribute__((section(".data"))) = { 2, 64, 0 };
+MenuHeader storychrsel_menu __attribute__((section(".data"))) = { 2, 64, 0 };
 /**
  * Items of storychrsel_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8470,7 +8466,7 @@ FrontMpgPageDef storychr_page __attribute__((section(".data"))) = { storychrPage
  * Header of the menu of the story level select page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef story_menu __attribute__((section(".data"))) = { 7, 64, BY_REGION(32, 38) };
+MenuHeader story_menu __attribute__((section(".data"))) = { 7, 64, BY_REGION(32, 38) };
 /**
  * Items of story_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8500,7 +8496,7 @@ FrontMpgPageDef challengechr_page __attribute__((section(".data"))) = {
  * Header of the menu of the challenge select page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef challenge_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
+MenuHeader challenge_menu __attribute__((section(".data"))) = { 4, 64, BY_REGION(32, 38) };
 /**
  * Items of challenge_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8535,7 +8531,7 @@ StatsOption gv_statscat __attribute__((section(".data"))) = { 0, 0, 1, 0, disp_s
  * Header of the menu of the statistics page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef statistics_menu __attribute__((section(".data"))) = { 4, 32, BY_REGION(32, 38) };
+MenuHeader statistics_menu __attribute__((section(".data"))) = { 4, 32, BY_REGION(32, 38) };
 /**
  * Items of statistics_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8555,7 +8551,7 @@ FrontMpgPageDef statistics_page __attribute__((section(".data"))) = { statistics
  * Header of the menu of the main menu.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef gamemode_menu __attribute__((section(".data"))) = { 8, 64, BY_REGION(32, 38) };
+MenuHeader gamemode_menu __attribute__((section(".data"))) = { 8, 64, BY_REGION(32, 38) };
 /**
  * Items of gamemode_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8621,7 +8617,7 @@ FrontMpgMenuItem mi_signonload __attribute__((section(".data"))) = {
  * Header of the menu of the sign on pane.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef signonplr_menu __attribute__((section(".data"))) = { 1, 64, 0 };
+MenuHeader signonplr_menu __attribute__((section(".data"))) = { 1, 64, 0 };
 /**
  * Items of signonplr_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.
@@ -8645,7 +8641,7 @@ FrontMpgPageDef signon_page __attribute__((section(".data"))) = {
  * Header of the menu of the number of players page.
  * @behavior Its items follow it directly, and page ticks pass it to menutick and stdMenumake.
  */
-MenuDef nplayers_menu __attribute__((section(".data"))) = { 4, 0, BY_REGION(186, 220) };
+MenuHeader nplayers_menu __attribute__((section(".data"))) = { 4, 0, BY_REGION(186, 220) };
 /**
  * Items of nplayers_menu, which they follow in memory.
  * @behavior stdMenumake turns each row into a box.

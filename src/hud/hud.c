@@ -767,7 +767,7 @@ void hudBagIconGfx(int y) {
         int x = window.x0 + (32 >> window.xwide);
         NewPickupData *bd = (NewPickupData *)bag->door;
         int prevdither = dlSetDitherMatrix(2);
-        u32 col = (curgameparms[20] & 1) ? (teamdata - 1)[bd->team].col : 0x7f7f7f80U;
+        u32 col = (curgameparms[20] & 1) ? (teamdata - 1)[bd->team].colour : 0x7f7f7f80U;
         u32 w;
         int h;
         col = (col & 0xffffff00U) | flashalpha;
@@ -997,7 +997,7 @@ int hudRadarGfx(void)
             if (curgameparms[20] & 1)
                 spots[count].colour = chrinfo[count].colour;
             else
-                spots[count].colour = teamdata[0].col;
+                spots[count].colour = teamdata[0].colour;
         }
         count++;
     } while (count < lvnumplayers + numactivechars);
@@ -1306,9 +1306,9 @@ void hudGfx(void)
                     x = (32 >> window.xwide) + 62;
                 top = window.y0 + (window.ywide ? 14 : 26);
 #ifdef VERSION_US_1_1
-                drawTitleBox((int)escortText, x, top, -1, 9, teamdata[0].col);
+                drawTitleBox((int)escortText, x, top, -1, 9, teamdata[0].colour);
 #else
-                drawTitleBox((int)languages[cur_language][808], x, top, -1, 9, teamdata[0].col);
+                drawTitleBox((int)languages[cur_language][808], x, top, -1, 9, teamdata[0].colour);
 #endif
                 hudAmountBarGfx(x, top + 9, 140, 8, escort[0]->scale);
             }

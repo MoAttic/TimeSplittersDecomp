@@ -1,6 +1,7 @@
 #ifndef MM_MENUS_LAYOUT_H
 #define MM_MENUS_LAYOUT_H
 
+#include "menus_layout.h"
 #include "types.h"
 #include "credits_layout.h"
 #include "game_layout.h"
@@ -317,20 +318,6 @@ typedef struct {
 } EditorMenuBlock;
 
 /**
- * The 16 byte header of a static map editor menu: item count and origin, followed by the item definitions.
- * @behavior menumake expands the items into boxes each frame, and rollmenumake walks them to enable only the focused
- * one (used for the pad action menu).
- */
-typedef struct {
-    /** Number of item definitions after the header. */
-    int count;
-    /** x: Horizontal origin of the menu. y: Vertical origin of the menu. */
-    u16 x, y;
-    /** No map editor code reads these words and the static headers leave them zero; their meaning is unknown. */
-    int pad[2];
-} MenuLayout;
-
-/**
  * A 12 byte block used to copy the default map name by structure assignment.
  * @behavior Used once: mmenterdescPageTick copies mmUnnamedMap over mapname when the map has no name.
  */
@@ -347,7 +334,7 @@ typedef struct {
  * @behavior mapfilePageTick rebuilds the entries and count when the list changes; the draw code reads x and y as
  * signed to place the frame, which runs from x - 20 to x + 510, and the arrows.
  */
-typedef MenuLayout MapFileMenu;
+typedef MenuHeader MapFileMenu;
 
 /**
  * A file list box, read to place highlights and time stamps; mapfilePageDraw steps through consecutive boxes, one per

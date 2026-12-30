@@ -75,8 +75,6 @@ typedef struct {
 	void (*init)(void *);
 	/** Box id focused when the page is installed. */
 	unsigned short firstbox;
-	/** Halfword not read through this type. */
-	unsigned short unused;
 	/** Called by frontGfx after the boxes are drawn; may be null. */
 	void (*draw)(void *);
 } PageDef;

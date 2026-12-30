@@ -1,5 +1,4 @@
 #include "../../include/music.h" /* TimeSplitters (USA) v2.00, sound/music.c. */
-#include "../../include/music_layout.h"
 #include "../../include/front_mpg.h"
 #include "../../include/lv.h"
 #include "../../include/streamrpc.h"
@@ -179,8 +178,8 @@ void musicSetVol(int vol, int immediate)
  */
 void musicSetFrontEndVolume(void)
 {
-	int vol = (gv_musicvolume.val * 0x3fff) >> 4;
-	if (!gv_playmusic.val) {
+	int vol = (gv_musicvolume.value * 0x3fff) >> 4;
+	if (!gv_playmusic.value) {
 		vol = 0;
 	}
 	if (lvlevelnum == 0x66) {
@@ -214,7 +213,7 @@ void musicMake(void)
 void musicRestart(void)
 {
 	tunenum = lvGetTuneNum();
-	if (!gv_playmusic.val) {
+	if (!gv_playmusic.value) {
 		tunenum = 0;
 	}
 	if (tunenum) {

@@ -58,13 +58,13 @@ extern SndToolState snd __attribute__((section(".sdata")));
 extern SoundtoolGvVal gv_volume;
 #endif
 #if defined(VERSION_US_1_1)
-extern SoundtoolMenu main_menu;
+extern MenuHeader main_menu;
 #endif
 #if defined(VERSION_US_1_1)
 extern SoundtoolMenuItem i0000[12];
 #endif
 #if defined(VERSION_US_1_1)
-extern SoundtoolMenu soundselect_menu;
+extern MenuHeader soundselect_menu;
 #endif
 #if defined(VERSION_US_1_1)
 extern SoundtoolMenuItem soundselect_menuitems[21];

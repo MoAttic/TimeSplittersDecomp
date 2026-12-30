@@ -6,23 +6,6 @@
 #include "game_layout.h"
 
 /**
- * Name and colour of one team.
- * @behavior Entries of the static teamdata table, indexed by team number minus 1; read only. gameGetTeamName and the
- * last kill warning read the name, and the map maker summary reads the colour.
- */
-typedef struct {
-#ifdef VERSION_US_1_1
-    /** Team name text. */
-    char *name;
-#else
-    /** Language string id of the name. */
-    short textid;
-#endif
-    /** Packed team colour. */
-    int colour;
-} TeamName;
-
-/**
  * One bag prop placed in the level and the pad recorded for it.
  * @behavior The six-entry bagspawn array is cleared and appended to by enemy.c; the knockout tick, AI and radar read
  * the props. The props are not owned here.

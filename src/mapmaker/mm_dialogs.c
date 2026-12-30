@@ -49,13 +49,13 @@ NtInfo nt_editmodeon __attribute__((section(".data"))) = { 3, 0x7f7f7f80, 0x3c3c
 NtInfo nt_editmodeoff __attribute__((section(".data"))) = { 3, 0x30303080, 0x1e1e2880 };
 NtInfo nt_nextpage __attribute__((section(".data"))) = { 1, 0x64646480, 0x1e1e2880 };
 PageDef mapmakercolour_page __attribute__((section(".data"))) = {
-    (void (*)(void *))mapmakercolourPageTick, (void (*)(void *))mapmakercolourPageDraw, 0, 0, 0
+    (void (*)(void *))mapmakercolourPageTick, (void (*)(void *))mapmakercolourPageDraw, 0, 0
 };
 PageDef mapmakermain_page __attribute__((section(".data"))) = {
-    (void (*)(void *))mapmakermainPageTick, mapmakermainPageDraw, 0, 0, mapmakermainPageDrawAfter
+    (void (*)(void *))mapmakermainPageTick, mapmakermainPageDraw, 0, mapmakermainPageDrawAfter
 };
 PageDef zoomtile_page __attribute__((section(".data"))) = {
-    (void (*)(void *))zoomtilePageTick, zoomtilePageDraw, 1, 0, 0
+    (void (*)(void *))zoomtilePageTick, zoomtilePageDraw, 1, 0
 };
 int pagemargins[4] __attribute__((section(".data"))) = { 0 };
 void *tileprops[21] __attribute__((section(".data"))) = { 0 };

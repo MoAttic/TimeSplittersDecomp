@@ -711,7 +711,7 @@ GameVar gv_lookahead __attribute__((section(".data"))) = {
 #endif
 
 /** Header of the control setup menu. */
-SetupMenu setup_menu __attribute__((section(".data"))) = {
+MenuHeader setup_menu __attribute__((section(".data"))) = {
     6, 0xfd66, SETUP_MENU_Y
 };
 /** Rows of the control setup menu and its back item. */
@@ -759,7 +759,7 @@ GameVar gv_vibmode __attribute__((section(".data"))) = {
     0, 1, 3, 0, disp_vibmode, (void (*)(GameVar *))vibModeOnChange
 };
 /** Header of the preferences menu. */
-SetupMenu prefs_menu __attribute__((section(".data"))) = {
+MenuHeader prefs_menu __attribute__((section(".data"))) = {
     5, 0xfd66, 0x58
 };
 /** Rows of the preferences menu and its back item. */
@@ -1198,7 +1198,7 @@ void setupPageTick(MenuPage *page) {
         inPage(*currentplayer, setupcontrols_page);
         savecustomcontrols[*currentplayer] = *(SavedControls *)&((IgmPlayer *)currentplayer)->prefs->controls;
     }
-    setup_menu.scale = (window.w >= 500 ? 128 : 24) << window.xwide;
+    setup_menu.x = (window.w >= 500 ? 128 : 24) << window.xwide;
     if (ilinkGetNumLocalPlayers() >= 3) {
         step = 16 >> window.xwide;
         gv_config.step = step;
@@ -1327,7 +1327,7 @@ void prefsPageTick(MenuPage *page) {
     int step;
 
     prefsVars();
-    prefs_menu.scale = (window.w >= 500 ? 128 : 24) << window.xwide;
+    prefs_menu.x = (window.w >= 500 ? 128 : 24) << window.xwide;
     prefsmenu_items[3].flags = (prefsmenu_items[3].flags & 0xffbf) | ((((IgmPlayer *)currentplayer)->prefs->flags & 0x10) ? 0 : 0x40);
     if (window.xwide != 0) {
         step = 16 >> window.xwide;

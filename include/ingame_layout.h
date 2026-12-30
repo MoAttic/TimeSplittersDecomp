@@ -1,6 +1,7 @@
 #ifndef INGAME_LAYOUT_H
 #define INGAME_LAYOUT_H
 
+#include "menus_layout.h"
 #include "chr_layout.h"
 #include "credits_layout.h"
 #include "front_layout.h"
@@ -164,25 +165,6 @@ typedef struct {
  * viewer's count for i.
  */
 typedef CnChr RankChr;
-
-/**
- * Header of a standard menu (item count and layout origin) used for the in game setup and preferences menus.
- * @behavior Static data (setup_menu, prefs_menu) with the menu items following at byte 16, consumed by ingameMenutick
- * and stdMenumake. The page ticks rewrite the x origin each frame.
- */
-typedef struct {
-    /** Number of menu items following the header. */
-    int count;
-    /**
-     * Despite the name, the x origin of the menu: 128 or 24 pixels shifted left by the window x shift so that layout
-     * shifts it back.
-     */
-    u16 scale;
-    /** Y origin of the menu in pixels. */
-    u16 y;
-    /** The second and third words of the MenusMenu origin, which no code reads. */
-    int pad8[2];
-} SetupMenu;
 
 /**
  * A challenge definition, from which the in game challenge page reads its title and description.

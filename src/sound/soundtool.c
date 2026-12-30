@@ -58,9 +58,9 @@ double pow(double x, double y);
 int dlSetBlend(int mode);
 int joyNewBut(int pad);
 int soundStart(int s, int flag);
-SoundtoolMenuItem *menuitem(SoundtoolMenu *m, int id);
-MenuBox *isinlist(SoundtoolMenu *m, int id);
-void menuitemSelect(SoundtoolMenu *m, int id);
+SoundtoolMenuItem *menuitem(MenuHeader *m, int id);
+MenuBox *isinlist(MenuHeader *m, int id);
+void menuitemSelect(MenuHeader *m, int id);
 void gvSetValue(SoundtoolGvVal *gv, int val);
 void frontPageSet(int idx, SoundtoolPageDef *p);
 void calcPitches(void);
@@ -73,9 +73,9 @@ int textWidth(const char *s);
 char *vafmt(const char *fmt, ...);
 SoundtoolFrontBox *frontGetBox(SoundtoolPageInfo *p, int id);
 void makebox(void *box, short x, short y, short w, short h, int col, int flag, void *fn);
-int stdMenumake(void *boxes, SoundtoolMenu *m);
+int stdMenumake(void *boxes, MenuHeader *m);
 
-static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m);
+static void menutick(SoundtoolPageInfo *page, MenuHeader *m);
 void pagedrawbg(SoundtoolPageInfo *page, char *title);
 void soundselectPageDraw(SoundtoolPageInfo *page);
 void soundselectPageTick(SoundtoolPageInfo *page);
@@ -288,7 +288,7 @@ void sounddataSave(void)
  * @param page page whose highlighted item changes; nothing happens when its `cur` is 0
  * @param m menu shown on the page
  */
-static void menutick(SoundtoolPageInfo *page, SoundtoolMenu *m) {
+static void menutick(SoundtoolPageInfo *page, MenuHeader *m) {
     SoundtoolMenuItem *mi;
     MenuBox *box;
     int dir;
@@ -416,7 +416,7 @@ void pagedrawbg(SoundtoolPageInfo *page, char *title)
 int first_sound __attribute__((section(".sdata"))) = 0;
 
 /** Header of the sound selection menu: 21 items, the title text and ten rows of number and name. */
-SoundtoolMenu soundselect_menu __attribute__((section(".data"))) = {
+MenuHeader soundselect_menu __attribute__((section(".data"))) = {
     21, 0x0080, 0x0016, 0, 0
 };
 
@@ -637,7 +637,7 @@ SoundtoolGvVal gv_volume __attribute__((section(".data"))) = {
 };
 
 /** Header of the sound editor menu and its 12 items. */
-SoundtoolMenu main_menu __attribute__((section(".data"))) = {
+MenuHeader main_menu __attribute__((section(".data"))) = {
     12, 0x0040, 0x002c, 0, 0
 };
 

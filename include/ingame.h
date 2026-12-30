@@ -148,9 +148,9 @@ extern IgmItem mainsetup_page[];
 extern ControlItem mainsetupmenu_items[];
 extern IgmItem pause_page[];
 extern int pauseplayer;
-extern SetupMenu prefs_menu;
+extern MenuHeader prefs_menu;
 extern IgmItem scores_page[];
-extern SetupMenu setup_menu;
+extern MenuHeader setup_menu;
 extern IgmItem setup_page[];
 extern IgmItem setupcontrols_page[];
 

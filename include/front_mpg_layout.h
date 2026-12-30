@@ -1,6 +1,7 @@
 #ifndef FRONT_MPG_LAYOUT_H
 #define FRONT_MPG_LAYOUT_H
 
+#include "menus_layout.h"
 #include "cam_layout.h"
 #include "chr_layout.h"
 #include "credits_layout.h"
@@ -436,7 +437,7 @@ extern GunCombo guncombos[];
 
 /**
  * One item of a multiplayer menu, a view of MenusMenuItem.
- * @behavior Static data following a MenuDef header or a list header. Page ticks patch text, position and flags at run
+ * @behavior Static data following a MenuHeader header or a list header. Page ticks patch text, position and flags at run
  * time; stdMenumake turns items into boxes.
  */
 typedef struct {
@@ -460,24 +461,6 @@ typedef struct {
     /** Last two words of the item (MenusMenuItem::extra). The static menus leave them zero and no code reads them. */
     int extra[2];
 } FrontMpgMenuItem;
-
-/**
- * Header of a multiplayer menu: item count and screen origin.
- * @behavior Static data immediately followed by its items. Page ticks pass it to menutick and stdMenumake; some change
- * count or y first.
- */
-typedef struct {
-    /** Number of items following the header. */
-    int count;
-    /** X origin in pixels. */
-    u16 x;
-    /** Y origin in pixels. */
-    u16 y;
-    /**
-     * Last two header words (MenusMenu::origin[1] and [2]). The static menus leave them zero and no code reads them.
-     */
-    int pad8[2];
-} MenuDef;
 
 /**
  * Value and range part of a menu option variable, as edited by menu items.
