@@ -183,9 +183,8 @@ ExplosionDef explosiondefs[6] __attribute__((section(".data"))) = {
     { 0x0028ff28, 400.0f },
 };
 
-/* The particle pool, and the distance limit of the explosion lighting search. */
+/* The particle pool. */
 void *pgroups __attribute__((section(".sdata"))) = 0;
-float explosionMaxDistance __attribute__((section(".sdata.p1"))) = 3.40282347e+38f;
 
 /* Head of the free slot list and the texture numbers particleRestart looks up. */
 ParticleList *freepgroups __attribute__((section(".sbss"))) = 0;
@@ -3442,14 +3441,12 @@ void particleGfx(void)
 
 #define EXPLOSION_COLOUR(g) ((unsigned int)explosiondefs[((TickGroup *)(g))->data.explosion.kind].colour)
 
-/* Fakematch: adds to a light sum. The empty loops add no code. They only raise the weight of the sum in the register
- * allocation, and stand for an original form that is not known. */
-#define EXPLOSION_FADE(sum, value) \
-    do { do { do { do { sum += value; } while (0); } while (0); } while (0); } while (0)
+/** FLT_MAX, the start distance of the explosion lighting search. */
+#define EXPLOSION_MAX_DISTANCE 3.40282347e+38f
 
 /**
  * Finds the explosion that lights a point the most among the two nearest.
- * @behavior Considers explosions within explosionMaxDistance and weights their sprite brightness by distance. The
+ * @behavior Considers explosions within EXPLOSION_MAX_DISTANCE and weights their sprite brightness by distance. The
  * outputs are written only when one is found.
  * @bug In US 1.1 the previous nearest explosion is not kept as second when a nearer one is found.
  * @param point Point to light.
@@ -3462,9 +3459,9 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
 {
     ParticleList *p;
     ExplosionGroup *first = 0;
-    float d1 = explosionMaxDistance;
+    float d1 = EXPLOSION_MAX_DISTANCE;
     ExplosionGroup *second = 0;
-    float d2 = explosionMaxDistance;
+    float d2 = EXPLOSION_MAX_DISTANCE;
     float light1, light2;
     float range1, range2, weight1, weight2;
     int i;
@@ -3490,10 +3487,8 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
         if (d < d1) {
 #ifndef VERSION_US_1_1
             if (d1 < d2) {
-                do {
-                    d2 = d1;
-                    second = first;
-                } while (0);
+                d2 = d1;
+                second = first;
             }
 #endif
             d1 = d;
@@ -3504,22 +3499,20 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
         }
     }
 
-    if (d1 < explosionMaxDistance || d2 < explosionMaxDistance) {
+    if (d1 < EXPLOSION_MAX_DISTANCE || d2 < EXPLOSION_MAX_DISTANCE) {
         light1 = 0;
         light2 = 0;
-        range1 = explosionMaxDistance;
-        range2 = explosionMaxDistance;
-        weight1 = explosionMaxDistance;
-        weight2 = explosionMaxDistance;
+        range1 = EXPLOSION_MAX_DISTANCE;
+        range2 = EXPLOSION_MAX_DISTANCE;
+        weight1 = EXPLOSION_MAX_DISTANCE;
+        weight2 = EXPLOSION_MAX_DISTANCE;
 
-        if (d1 < explosionMaxDistance) {
+        if (d1 < EXPLOSION_MAX_DISTANCE) {
             for (i = 0; i < EXPLOSION_PARTICLES; i++) {
                 float age = (first->time - first->scale[i]) * 2;
                 if (age > 0 && age <= 1) {
                     if (age > 0.5f)
-                        do {
-                            EXPLOSION_FADE(light1, (1 - age) * 2);
-                        } while (0);
+                        light1 += (1 - age) * 2;
                     else
                         light1 += 1;
                 }
@@ -3532,12 +3525,12 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
             weight1 = range1 * 0.5f <= 2 ? 1 : 1 / (range1 * 0.5f - 1);
 #endif
         }
-        if (d2 < explosionMaxDistance) {
+        if (d2 < EXPLOSION_MAX_DISTANCE) {
             for (i = 0; i < EXPLOSION_PARTICLES; i++) {
                 float age = (second->time - second->scale[i]) * 2;
                 if (age > 0 && age <= 1) {
                     if (age > 0.5f)
-                        EXPLOSION_FADE(light2, (1 - age) * 2);
+                        light2 += (1 - age) * 2;
                     else
                         light2 += 1;
                 }
@@ -3551,7 +3544,7 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
 #endif
         }
 
-        if (d2 < explosionMaxDistance && light2 * weight2 > light1 * weight1) {
+        if (d2 < EXPLOSION_MAX_DISTANCE && light2 * weight2 > light1 * weight1) {
             pos[0] = second->origin[0];
             pos[1] = second->origin[1];
             pos[2] = second->origin[2];
@@ -3580,4 +3573,4 @@ int particleGetClosestExplosion(float *point, float *pos, float *dist, float *rg
     return 0;
 }
 #undef EXPLOSION_COLOUR
-#undef EXPLOSION_FADE
+#undef EXPLOSION_MAX_DISTANCE
