@@ -577,17 +577,11 @@ void setWindow(int player, int players, int draw) {
     int bounds[8];
     switch (players) {
     case 1:
-        {
-            /* Keep the bounds in registers across the stores. */
-            register int bottom __asm__("$3") = height - 1;
-            __asm__("" : "+r"(bottom));
-            __asm__("" : : "r"(bottom), "r"(top), "r"(639));
-            bounds[0] = 0;
-            bounds[1] = top;
-            bounds[2] = 639;
-            bounds[3] = bottom;
-            windowSet(bounds[0], bounds[1], bounds[2], bounds[3]);
-        }
+        bounds[0] = 0;
+        bounds[1] = top;
+        bounds[2] = 639;
+        bounds[3] = bounds[1] + height - top - 1;
+        windowSet(bounds[0], bounds[1], bounds[2], bounds[3]);
         if (draw) windowGfx();
         break;
     case 2:
@@ -635,11 +629,10 @@ void setWindow(int player, int players, int draw) {
         windowSet(bounds[0], bounds[1], bounds[2], bounds[3]);
         break;
     case 3: case 4: {
-        int half;
         int space = height - top;
-        register int left __asm__("$3") = player & 1 ? 322 : 0;
-        half = space >> 1;
-        bounds[0] = left;
+        int left = player & 1 ? 322 : 0;
+        int half = space >> 1;
+        bounds[0] = (short)left;
         bounds[1] = top + (player & 2 ? 1 + half : 0);
         bounds[2] = bounds[0] + (player & 1 ? 319 : 317);
         bounds[3] = bounds[1] + half - (player & 2 ? 0 : 1);
