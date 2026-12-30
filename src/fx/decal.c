@@ -203,18 +203,6 @@ int obInstLineTest(void *, float *, float *, int, int, int);
         used++;                                                               \
     }
 
-/* The EE compiler spills these loop temporaries in a different order.
-   Keep each reload paired with its store, as in particle.c. */
-#define DECAL_SLOT(from, to) \
-    ".ifc \\addr," #from "($sp)\n\\op \\reg," #to "($sp)\n" \
-    "decalSlots \\op\n.exitm\n.endif\n"
-#define DECAL_SLOTS(map) \
-    __asm__(".macro decalSlots op\n" \
-            ".macro \\op reg,addr\n.purgem \\op\n" map \
-            "\\op \\reg,\\addr\ndecalSlots \\op\n.endm\n.endm\n" \
-            "decalSlots sw\ndecalSlots lw")
-#define END_DECAL_SLOTS __asm__(".purgem sw\n.purgem lw\n.purgem decalSlots")
-
 /* On entering the polygon, calculate the next output offset while the
    intersection's Z component is in flight. */
 #define DECAL_PIN(op, args) ".macro " #op " " #args "\n.purgem " #op "\n"
@@ -923,13 +911,6 @@ void decalSetAlphaScale(int idx, float alpha) {
         total++;                                       \
     }
 
-/* Pair the loop temporaries with their original frame slots. */
-#ifdef VERSION_US_1_1
-DECAL_SLOTS(DECAL_SLOT(728, 732) DECAL_SLOT(732, 728));
-#else
-DECAL_SLOTS(DECAL_SLOT(732, 736) DECAL_SLOT(736, 732));
-#endif
-
 /**
  * Builds the marks of the oldest queued request.
  *
@@ -991,7 +972,7 @@ void decalTick(void) {
     /* Follow clipped edges onto adjacent faces of the model. */
     while (read < total) {
         ObGeometry *currentMesh;
-        int e, i, j, n, m;
+        int e;
         p = hits[read].part;
         f = hits[read].face;
         k = hits[read].index;
@@ -1022,6 +1003,7 @@ void decalTick(void) {
         while (e < 8 && edges[e].from >= 0 && total < 10) {
             float *a = vertices[face->polys[k].indices[edges[e].from]];
             float *b = vertices[face->polys[k].indices[edges[e].to]];
+            int i, j, n, m;
             e++;
             DIFF3(side, a, b);
             BOUNDS(0);
@@ -1124,10 +1106,6 @@ void decalTick(void) {
         }
     }
 }
-END_DECAL_SLOTS;
-#undef DECAL_SLOT
-#undef DECAL_SLOTS
-#undef END_DECAL_SLOTS
 #undef ADD_HIT
 #undef PARALLEL
 #undef ABSVAL
