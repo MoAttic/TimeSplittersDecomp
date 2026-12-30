@@ -834,19 +834,19 @@ void gsMain(void) {
         WaitSema(gsstart_sid);
 #ifdef VERSION_US_1_1
         logevent(4);
-        {
-            register float start __asm__("$f1") = gfxstarttime;
-            register float end __asm__("$f2") = gfxendtime;
-            gsdone = 0;
-            li6 = 2;
-            lastgfxstarttime = start;
-            lastgfxendtime = end;
-        }
-#else
+#endif
         gsdone = 0;
+#ifdef VERSION_US_1_1
+        li6 = 2;
+#endif
         lastgfxstarttime = gfxstarttime;
         lastgfxendtime = gfxendtime;
-#endif
+        {
+            /* Fakematch: nobody reads length after this test. It leaves no code and only steers the register choice on us-1.1. */
+            float length = gfxendtime - gfxstarttime;
+            if (length < 0)
+                length += 128.0f;
+        }
         {
             float t = timeGet();
 #ifdef VERSION_US_1_1
