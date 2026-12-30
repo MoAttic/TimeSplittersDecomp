@@ -3035,24 +3035,13 @@ void drawCharName(PageInfo *page, u16 id, char *name, int selected) {
         int y = window.y0 + box->y;
         u32 color;
         int flags;
-        if (selected) {
+        if (selected)
             drawSelectCharArrows(y, name);
-            {
-                register u32 rgb __asm__("$16");
-                register u32 selectedColor;
-                register u32 phase __asm__("$3");
-                /* Match the EE compiler's ordering of the color immediates. */
-                __asm__ volatile("lui %0,0x7f7f\n\t"
-                                 "lw %2,%3\n\t"
-                                 "lui %1,0x4078\n\t"
-                                 "ori %0,%0,0x7f80\n\t"
-                                 "ori %1,%1,0x7880\n\t"
-                                 "andi %2,%2,0x20\n\t"
-                                 "movn %0,%1,%2"
-                                 : "=&r"(rgb), "=&r"(selectedColor), "=&r"(phase)
-                                 : "m"(tickframenum));
-                color = rgb;
-            }
+        if (selected) {
+            if (tickframenum & 32)
+                color = 0x40787880;
+            else
+                color = 0x7f7f7f80;
             flags = 20608;
         } else {
             color = menuitem_fgcol;
