@@ -251,7 +251,7 @@ Parameters:
 
 Returns: The x offset in pixels.
 
-Note: The keyframe search of the slide in still uses inline assembly: every plain C loop tried assigns other registers to the index and the table address.
+Note: The search returns from inside the while, whose body runs once. Every for or do search tried gives other code, because the compiler then walks the two tables with pointers.
 
 ### creditsTextGfx
 

@@ -8,23 +8,6 @@ Source: `src/menu/ingame.c`
 
 ## Data
 
-### struct IgmRankEntry
-
-```c
-struct IgmRankEntry
-```
-
-One row of the in game scoreboard.
-
-Behavior:
-
-- drawRankingsTable fills one per character or team and bubbleSort orders pointers to them from the highest score down.
-
-Invariants:
-
-- `score` is the sort key: a kill count on tabs 1 and 2, or the team score on tab 3.
-- `chr` is the character shown, on tab 3 the first one found on the team. It MUST NOT be null in a drawn row.
-
 ### struct ControlBox
 
 ```c
@@ -140,11 +123,13 @@ Behavior:
 
 - Tab 1 counts each character's kills of this player, tab 2 this player's kills of each, both skipping zeros, and tab 3 ranks scores. Shows at most 8 rows, 10 in eu, fewer with several players, keeping this player's tab 3 row in view. Tab 3 has one row for each team that chrinfo names. Versions other than us-1.1 give equal scores the same rank number. Selects a font by player count and restores the previous one.
 
+Invariants:
+
+- `key` of a row is a kill count on tabs 1 and 2 or the team score on tab 3. `payload` holds the address of the character shown, on tab 3 the first one found on the team.
+
 Parameters:
 
 - `cur`: Tab being shown, 1 through 3.
-
-Note: Quirk: register pins and inline statements remain in the two fill loops. Plain C changes the order of the pointer add and score store of the tab 3 loop, and merges the two kill lookups of the other loop into one load.
 
 ### controlOnChange
 
@@ -920,6 +905,6 @@ Behavior:
 
 ## Related
 
-- Uses: [include/enemy](../../include/enemy.md), [include/ingame](../../include/ingame.md), [ingame_layout](../../include/ingame_layout.md)
+- Uses: [include/enemy](../../include/enemy.md), [include/ingame](../../include/ingame.md), [ingame_layout](../../include/ingame_layout.md), [misc_layout](../../include/misc_layout.md)
 - Used By: none
 - Related Blobs: none

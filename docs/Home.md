@@ -208,7 +208,7 @@
   - [memdb](src/mem/memdb.md): 0 types, 5 functions
 - menu
   - [debugmenu](src/menu/debugmenu.md): 0 types, 55 functions
-  - [ingame](src/menu/ingame.md): 2 types, 61 functions
+  - [ingame](src/menu/ingame.md): 1 type, 61 functions
   - [menu](src/menu/menu.md): 0 types, 17 functions
 - move
   - [move](src/move/move.md): 0 types, 12 functions

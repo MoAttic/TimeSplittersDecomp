@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 99.8267,
+    "fuzzy_match_percent": 99.8509,
     "total_code": "978924",
-    "matched_code": "916872",
-    "complete_code": "569044",
-    "matched_code_percent": 93.6612,
-    "complete_code_percent": 58.1295,
+    "matched_code": "922680",
+    "complete_code": "630092",
+    "matched_code_percent": 94.2545,
+    "complete_code_percent": 64.3658,
     "total_data": "789700",
-    "matched_data": "592236",
-    "complete_data": "592236",
-    "matched_data_percent": 74.9951,
-    "complete_data_percent": 74.9951,
+    "matched_data": "616832",
+    "complete_data": "616832",
+    "matched_data_percent": 78.1097,
+    "complete_data_percent": 78.1097,
     "total_functions": 2669,
-    "matched_functions": 2589,
-    "matched_functions_percent": 97.0026,
+    "matched_functions": 2592,
+    "matched_functions_percent": 97.115,
     "total_units": 297,
-    "complete_units": 262
+    "complete_units": 265
   },
   "units": [
     {
@@ -2718,22 +2718,22 @@
     {
       "name": "menu/ingame.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.3997,
+        "fuzzy_match_percent": 100.0,
         "total_code": "20656",
-        "matched_code": "18884",
-        "complete_code": "0",
-        "matched_code_percent": 91.4214,
-        "complete_code_percent": 0.0,
+        "matched_code": "20656",
+        "complete_code": "20656",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "2632",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "2632",
+        "complete_data": "2632",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 60,
-        "matched_functions": 59,
-        "matched_functions_percent": 98.3333,
+        "matched_functions": 60,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -2779,7 +2779,7 @@
         {
           "name": "drawRankingsTable",
           "size": "1648",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2155936"
           }
@@ -3218,7 +3218,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -13512,22 +13512,22 @@
     {
       "name": "gun/gun.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.7288,
+        "fuzzy_match_percent": 100.0,
         "total_code": "32448",
-        "matched_code": "28972",
-        "complete_code": "0",
-        "matched_code_percent": 89.2875,
-        "complete_code_percent": 0.0,
+        "matched_code": "32448",
+        "complete_code": "32448",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "13644",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "13644",
+        "complete_data": "13644",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 51,
-        "matched_functions": 50,
-        "matched_functions_percent": 98.0392,
+        "matched_functions": 51,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -13653,7 +13653,7 @@
         {
           "name": "gunChrFire",
           "size": "3388",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2683600"
           }
@@ -13940,7 +13940,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -15658,22 +15658,22 @@
     {
       "name": "fx/credits.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.6979,
+        "fuzzy_match_percent": 100.0,
         "total_code": "7944",
-        "matched_code": "7384",
-        "complete_code": "0",
-        "matched_code_percent": 92.9507,
-        "complete_code_percent": 0.0,
+        "matched_code": "7944",
+        "complete_code": "7944",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "8320",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "8320",
+        "complete_data": "8320",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 17,
-        "matched_functions": 16,
-        "matched_functions_percent": 94.1176,
+        "matched_functions": 17,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -15799,7 +15799,7 @@
         {
           "name": "creditsCalcTextWave",
           "size": "536",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2818280"
           }
@@ -15814,7 +15814,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 99.815,
+        "fuzzy_match_percent": 99.843,
         "total_code": "843280",
-        "matched_code": "795184",
-        "complete_code": "450632",
-        "matched_code_percent": 94.2966,
-        "complete_code_percent": 53.438,
+        "matched_code": "800992",
+        "complete_code": "511680",
+        "matched_code_percent": 94.9853,
+        "complete_code_percent": 60.6774,
         "total_data": "776836",
-        "matched_data": "580748",
-        "complete_data": "580748",
-        "matched_data_percent": 74.7581,
-        "complete_data_percent": 74.7581,
+        "matched_data": "605344",
+        "complete_data": "605344",
+        "matched_data_percent": 77.9243,
+        "complete_data_percent": 77.9243,
         "total_functions": 1989,
-        "matched_functions": 1955,
-        "matched_functions_percent": 98.2906,
+        "matched_functions": 1958,
+        "matched_functions_percent": 98.4414,
         "total_units": 138,
-        "complete_units": 115
+        "complete_units": 118
       }
     },
     {
