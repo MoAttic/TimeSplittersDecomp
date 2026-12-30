@@ -580,7 +580,7 @@ void setWindow(int player, int players, int draw) {
         bounds[0] = 0;
         bounds[1] = top;
         bounds[2] = 639;
-        bounds[3] = bounds[1] + height - top - 1;
+        bounds[3] = bounds[1] + (height - top - 1);
         windowSet(bounds[0], bounds[1], bounds[2], bounds[3]);
         if (draw) windowGfx();
         break;
