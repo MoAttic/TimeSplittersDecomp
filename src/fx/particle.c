@@ -1722,18 +1722,6 @@ static __inline__ void spriteRef(void *next, int count)
     spriteRef(vif_entry_pass, 1); \
 }
 
-#define HOLD(op, name) \
-    ".macro " #op " " #name ":vararg\n.purgem " #op "\n" \
-    ".macro " #name "\n.purgem " #name "\n" #op " \\" #name "\n.endm\n"
-#define END4 ".endm\n.endm\n.endm\n.endm\n"
-#ifdef VERSION_US_1_1
-/* The US 1.1 program loads the count before it spills the colour and starts the gravity products. */
-__asm__(HOLD(sw, spillColour)
-        HOLD(add.s, tailAge)
-        HOLD(mul.s, fallGravity)
-        ".macro lw count,slot\n.purgem lw\nlw \\count,\\slot\ntailAge\nspillColour\nfallGravity\n"
-        END4);
-#endif
 /**
  * Draws a spark group as streaks.
  * @behavior Computes both ends of each streak from the group age with gravity, clips them and queues the visible quads
@@ -1749,18 +1737,13 @@ void particleSparkGroupGfx(Spark *g, int colour, float offset, float width, floa
     float from[4], to[4], u[4], v[4], a[4], b[4], c[4], d[4];
     float age = g->time;
     float tail = age + offset;
-#ifdef VERSION_US_1_1
     float fall = -2.5f * age * age;
-#else
-    float fall = -2.5f * age * age;
-#endif
     float drop = -2.5f * tail * tail;
-#ifndef VERSION_US_1_1
-    unsigned int alpha = (int)((0.4f - age) / 0.4f * 127) & 255;
-#endif
 #ifdef VERSION_US_1_1
+    int rgb = colour;
     unsigned int *header;
 #else
+    unsigned int alpha = (int)((0.4f - age) / 0.4f * 127) & 255;
     unsigned int *header = 0;
 #endif
     int count = 0, i;
@@ -1829,7 +1812,12 @@ void particleSparkGroupGfx(Spark *g, int colour, float offset, float width, floa
                 unsigned int *p;
                 p = memdbAlloc(144);
                 gfxtag->id = 48;
+#ifdef VERSION_US_1_1
+                colour = rgb | (alpha << 24);
+                *p = colour;
+#else
                 *p = colour | (alpha << 24);
+#endif
                 gfxtag->next = p;
                 p++;
                 { int amount = 9; gfxtag->qwc = amount; }
@@ -1856,14 +1844,6 @@ void particleSparkGroupGfx(Spark *g, int colour, float offset, float width, floa
         SPRITE_FLUSH(count);
 }
 
-#ifdef VERSION_US_1_1
-/* The US 1.1 program loads the count before it spills the colour and starts the gravity products. */
-__asm__(HOLD(sw, spillColour)
-        HOLD(add.s, tailAge)
-        HOLD(mul.s, fallGravity)
-        ".macro lw count,slot\n.purgem lw\nlw \\count,\\slot\ntailAge\nspillColour\nfallGravity\n"
-        END4);
-#endif
 /**
  * Draws a gun spark group as streaks.
  * @behavior Works as particleSparkGroupGfx with weaker gravity and a 0.3 s fade, and sends one packet per streak.
@@ -1880,7 +1860,9 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
     float tail = age + offset;
     float fall = -1.5f * age * age;
     float drop = -1.5f * tail * tail;
-#ifndef VERSION_US_1_1
+#ifdef VERSION_US_1_1
+    int rgb = colour;
+#else
     unsigned int alpha = (int)((0.3f - age) / 0.3f * 127) & 255;
 #endif
     int i;
@@ -1940,7 +1922,7 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
 #endif
                 unsigned int *p = memdbAlloc(176);
 #ifdef VERSION_US_1_1
-                register unsigned int format = 14;
+                unsigned int format = 14;
                 { unsigned int id = 48; gfxtag->id = id; }
                 { unsigned int cmd = 0x6c0a8000; *p = cmd; }
                 {
@@ -1954,7 +1936,8 @@ void particleGunSparkGroupGfx(Spark *g, int colour, float offset, float width, f
                 *p++ = 0x90ae4000;
                 *p++ = 0xeeeeeeee;
                 *p++ = format;
-                *p++ = colour | (alpha << 24);
+                colour = rgb | (alpha << 24);
+                *p++ = colour;
                 *p++ = 0x3f800000;
 #else
                 unsigned int tag = 0x8001;
@@ -2934,8 +2917,6 @@ void particleManualGfx(ManualGroup *g, float *matrix)
     if (count)
         SPRITE_FLUSH(count);
 }
-#undef END4
-#undef HOLD
 #undef SPRITE_FLUSH
 #undef PARTICLE_XYZ
 #undef PARTICLE_VERTEX
