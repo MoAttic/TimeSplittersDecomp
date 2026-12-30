@@ -164,6 +164,18 @@ void sceTtyHandler(int event, int param, void *arg)
 }
 
 /**
+ * Tells whether a send to the host terminal is still under way.
+ * @behavior Reads the busy flag, which the DECI2 handler clears once the text has gone out.
+ * @return 1 while the send is busy, else 0
+ */
+static inline int sendPending(void)
+{
+	if (!TTY_INFO->state[2])
+		return 0;
+	return 1;
+}
+
+/**
  * Sends text to the host terminal and waits until it has gone out.
  * @behavior Copies data into the uncached write packet, adding a carriage
  *   return before each newline, and stops once the text reaches 256 bytes.
@@ -208,8 +220,7 @@ int sceTtyWrite(const char *data, int len)
 		restoreInterrupts(1);
 		return -1;
 	}
-	/* Fakematch: the empty loop in the condition does nothing. It only keeps the compiler from copying the test. */
-	while (({ int busy; do { busy = TTY_INFO->state[2]; } while (0); busy; }))
+	while (sendPending())
 		sceDeci2Poll(*(volatile int *)&TTY_INFO->handle);
 	restoreInterrupts(1);
 	return consumed;
