@@ -3,9 +3,9 @@
   "measures": {
     "fuzzy_match_percent": 99.9195,
     "total_code": "978924",
-    "matched_code": "953132",
+    "matched_code": "953336",
     "complete_code": "809188",
-    "matched_code_percent": 97.3653,
+    "matched_code_percent": 97.3861,
     "complete_code_percent": 82.661,
     "total_data": "789700",
     "matched_data": "635916",
@@ -13,8 +13,8 @@
     "matched_data_percent": 80.5263,
     "complete_data_percent": 80.5263,
     "total_functions": 2669,
-    "matched_functions": 2623,
-    "matched_functions_percent": 98.2765,
+    "matched_functions": 2626,
+    "matched_functions_percent": 98.3889,
     "total_units": 297,
     "complete_units": 277
   },
@@ -22506,9 +22506,9 @@
       "measures": {
         "fuzzy_match_percent": 97.4057,
         "total_code": "3392",
-        "matched_code": "1596",
+        "matched_code": "1800",
         "complete_code": "0",
-        "matched_code_percent": 47.0519,
+        "matched_code_percent": 53.066,
         "complete_code_percent": 0.0,
         "total_data": "48",
         "matched_data": "0",
@@ -22516,8 +22516,8 @@
         "matched_data_percent": 0.0,
         "complete_data_percent": 0.0,
         "total_functions": 42,
-        "matched_functions": 19,
-        "matched_functions_percent": 45.2381,
+        "matched_functions": 22,
+        "matched_functions_percent": 52.381,
         "total_units": 1,
         "complete_units": 0
       },
@@ -22549,7 +22549,7 @@
         {
           "name": "sceVu0InnerProduct",
           "size": "36",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2973440"
           }
@@ -22829,7 +22829,7 @@
         {
           "name": "sceVu0ClipScreen",
           "size": "72",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2976272"
           }
@@ -22837,7 +22837,7 @@
         {
           "name": "sceVu0ClipScreen3",
           "size": "96",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2976344"
           }
@@ -30257,9 +30257,9 @@
       "measures": {
         "fuzzy_match_percent": 99.9056,
         "total_code": "135644",
-        "matched_code": "126500",
+        "matched_code": "126704",
         "complete_code": "122948",
-        "matched_code_percent": 93.2588,
+        "matched_code_percent": 93.4092,
         "complete_code_percent": 90.6402,
         "total_data": "12864",
         "matched_data": "11696",
@@ -30267,8 +30267,8 @@
         "matched_data_percent": 90.9204,
         "complete_data_percent": 90.9204,
         "total_functions": 680,
-        "matched_functions": 648,
-        "matched_functions_percent": 95.2941,
+        "matched_functions": 651,
+        "matched_functions_percent": 95.7353,
         "total_units": 159,
         "complete_units": 149
       }
