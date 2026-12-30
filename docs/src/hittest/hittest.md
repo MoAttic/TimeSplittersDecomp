@@ -229,7 +229,7 @@ Parameters:
 
 Returns: 1 on a hit, 0 otherwise.
 
-Note: Quirk: one register pin on the z term of the projection keeps the original registers for the two products. len keeps the direction length while inv holds its reciprocal, and ez is reused for the distance to the closest approach. The four identical hit blocks are merged by cross jumping.
+Note: Quirk: len keeps the direction length while inv holds its reciprocal, and ez is reused for the distance to the closest approach. The four identical hit blocks are merged by cross jumping.
 
 ### hitTestLineCylinder
 
