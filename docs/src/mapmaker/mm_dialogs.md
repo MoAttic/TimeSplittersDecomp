@@ -460,8 +460,6 @@ Parameters:
 
 Returns: number of boxes written
 
-Note: The assembler macros above keep the original instruction schedule.
-
 ### mapmakermainPageDraw
 
 ```c
