@@ -683,6 +683,40 @@ Parameters:
 
 - `g`: Head slot of a glass group, with its three child slots.
 
+### particleSeeRooms
+
+```c
+static inline void particleSeeRooms(TickGroup *g, int player, int flag);
+```
+
+Marks a group as visible to one local player.
+
+Behavior:
+
+- Sets the flag when the player sees any room of the group. It never clears it.
+
+Parameters:
+
+- `g`: Group to mark.
+- `player`: Local player, 0 to 3.
+- `flag`: Visibility bit of that player in the group flags.
+
+### particleEndDelay
+
+```c
+static inline void particleEndDelay(TickGroup *g);
+```
+
+Ends the start delay of a group once it has passed.
+
+Behavior:
+
+- Takes the delay off the age, so the group starts at the time that is left over.
+
+Parameters:
+
+- `g`: Group to start.
+
 ### particleTick
 
 ```c
@@ -694,6 +728,8 @@ Ages every particle group and runs its per-type update.
 Behavior:
 
 - Ends start delays, frees expired groups of types that do not respawn, refreshes the room visibility flags and calls the tick of each type. It MUST run once per game frame.
+
+Note: The compiler orders the switch table and the type table by its label count over the whole file, so a function above that gains or loses a branch can trade their registers on EU.
 
 ### particleSparkGroupGfx
 
