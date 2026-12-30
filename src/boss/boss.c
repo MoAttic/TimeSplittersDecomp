@@ -1,3 +1,4 @@
+#include "../../include/eesync.h"
 #include "../../include/boss.h"
 #include "../../include/boss_globals.h"
 #include "../../include/ps2regs.h"
@@ -1083,7 +1084,8 @@ int vblIntHandler(void) {
     } else {
         framedropcount = 30;
     }
-    __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
+    EE_SYNC();
+    EE_EI();
     return 1;
 }
 /**
@@ -1099,7 +1101,8 @@ int gsIntHandler(void) {
 #endif
     *(volatile unsigned long long *)EE_GS_CSR = 1;
     iSignalSema(gsdone_sid);
-    __asm__ volatile(".set push\n\t.set arch=r5900\n\tsync\n\tei\n\t.set pop");
+    EE_SYNC();
+    EE_EI();
     return 1;
 }
 #ifndef VERSION_US_1_1
