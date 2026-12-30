@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.9257,
+    "fuzzy_match_percent": 97.9278,
     "total_code": "979820",
-    "matched_code": "875552",
-    "complete_code": "439500",
-    "matched_code_percent": 89.3585,
-    "complete_code_percent": 44.8552,
+    "matched_code": "875908",
+    "complete_code": "440796",
+    "matched_code_percent": 89.3948,
+    "complete_code_percent": 44.9874,
     "total_data": "895924",
-    "matched_data": "598216",
-    "complete_data": "598216",
-    "matched_data_percent": 66.7708,
-    "complete_data_percent": 66.7708,
+    "matched_data": "598336",
+    "complete_data": "598336",
+    "matched_data_percent": 66.7842,
+    "complete_data_percent": 66.7842,
     "total_functions": 2669,
-    "matched_functions": 2563,
-    "matched_functions_percent": 96.0285,
+    "matched_functions": 2564,
+    "matched_functions_percent": 96.0659,
     "total_units": 297,
-    "complete_units": 252
+    "complete_units": 253
   },
   "units": [
     {
@@ -21104,22 +21104,22 @@
     {
       "name": "lib/sce/tty.c.0",
       "measures": {
-        "fuzzy_match_percent": 98.4568,
+        "fuzzy_match_percent": 100.0,
         "total_code": "1296",
-        "matched_code": "940",
-        "complete_code": "0",
-        "matched_code_percent": 72.5309,
-        "complete_code_percent": 0.0,
+        "matched_code": "1296",
+        "complete_code": "1296",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "120",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "120",
+        "complete_data": "120",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 7,
-        "matched_functions": 6,
-        "matched_functions_percent": 85.7143,
+        "matched_functions": 7,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -21157,7 +21157,7 @@
         {
           "name": "sceTtyWrite",
           "size": "336",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2954336"
           }
@@ -21180,7 +21180,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "sdk"
         ],
@@ -30255,22 +30255,22 @@
       "id": "sdk",
       "name": "SDK",
       "measures": {
-        "fuzzy_match_percent": 99.885,
+        "fuzzy_match_percent": 99.8998,
         "total_code": "135668",
-        "matched_code": "121356",
-        "complete_code": "117140",
-        "matched_code_percent": 89.4507,
-        "complete_code_percent": 86.3431,
+        "matched_code": "121712",
+        "complete_code": "118436",
+        "matched_code_percent": 89.7131,
+        "complete_code_percent": 87.2984,
         "total_data": "12864",
-        "matched_data": "11352",
-        "complete_data": "11352",
-        "matched_data_percent": 88.2463,
-        "complete_data_percent": 88.2463,
+        "matched_data": "11472",
+        "complete_data": "11472",
+        "matched_data_percent": 89.1791,
+        "complete_data_percent": 89.1791,
         "total_functions": 680,
-        "matched_functions": 633,
-        "matched_functions_percent": 93.0882,
+        "matched_functions": 634,
+        "matched_functions_percent": 93.2353,
         "total_units": 159,
-        "complete_units": 146
+        "complete_units": 147
       }
     }
   ]
