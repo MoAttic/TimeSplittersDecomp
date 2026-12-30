@@ -2225,7 +2225,8 @@ int chrSwipeTestChr(ChrHitProp *prop, float *start, float *a, float *b, float *p
                 }
             }
             SWIPE_WEDGE(q, p0, d);
-            do { /* The loop level is needed to match. */
+            /* Fakematch: the loop runs once and adds no code. It only raises the weight of the square in the register choice. */
+            do {
                 if (dist * dist < best) {
                     best = dist * dist;
                     HIT_COPY(point, q);
