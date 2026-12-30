@@ -4765,7 +4765,7 @@ void corpsePropTick(Prop *p) {
 void gunPropTick(void) {
 }
 
-DropPadProp *enemyGetPadProp(void);
+DropPadProp *enemyGetPadProp(int pad);
 void propDropBagOnDrop(void *chr, void *pad, Prop *p);
 
 /**
@@ -4779,7 +4779,6 @@ void droppingPickupPropTick(Prop *p) {
     NewPickupData *data = (NewPickupData *)p->door;
     DropPadProp *padProp;
     int state;
-    register int mode __asm__("$3");
 
     if (p->attached != 0 || p->attachUnk2 != 0 || data == 0) {
         return;
@@ -4790,8 +4789,7 @@ void droppingPickupPropTick(Prop *p) {
     }
     data->flightFrames -= updateframesi;
     if (data->flightFrames <= 0) {
-        mode = data->type;
-        if (mode == state) {
+        if (data->type == state) {
             soundStart(196, p->pos);
             if (curgameparms[18] != 7) {
                 p->fading = 1;
@@ -4803,30 +4801,19 @@ void droppingPickupPropTick(Prop *p) {
             }
             p->pitch = 0;
             p->rollOffset = 90.0f;
-            mode = data->type;
-        } else if (mode == 1) {
+        } else if (data->type == 1) {
             p->pitch = 0;
             p->rollOffset = 0;
         }
         p->pos[0] = data->target[0];
-        data->state = 1;
-        {
-            register float restY __asm__("$f1") = data->target[1];
-
-            p->pos[1] = restY;
-        }
-        data->lastPadnum = data->padnum;
-        /* Keep the mode test's 1 in $2 below the state store so both share one load. */
-        __asm__ volatile ("");
+        p->pos[1] = data->target[1];
         p->pos[2] = data->target[2];
-        {
-            register int one __asm__("$2") = 1;
-
-            if (mode != one) {
-                return;
-            }
+        data->state = 1;
+        data->lastPadnum = data->padnum;
+        if (data->type != 1) {
+            return;
         }
-        padProp = enemyGetPadProp();
+        padProp = enemyGetPadProp(data->lastPadnum);
         if (padProp == 0) {
             return;
         }
