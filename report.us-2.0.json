@@ -1,22 +1,22 @@
 {
   "version": 2,
   "measures": {
-    "fuzzy_match_percent": 97.9263,
+    "fuzzy_match_percent": 97.9308,
     "total_code": "978924",
-    "matched_code": "875740",
-    "complete_code": "441492",
-    "matched_code_percent": 89.4594,
-    "complete_code_percent": 45.0997,
+    "matched_code": "877404",
+    "complete_code": "449236",
+    "matched_code_percent": 89.6294,
+    "complete_code_percent": 45.8908,
     "total_data": "789700",
-    "matched_data": "492296",
-    "complete_data": "492296",
-    "matched_data_percent": 62.3396,
-    "complete_data_percent": 62.3396,
+    "matched_data": "495072",
+    "complete_data": "495072",
+    "matched_data_percent": 62.6911,
+    "complete_data_percent": 62.6911,
     "total_functions": 2669,
-    "matched_functions": 2565,
-    "matched_functions_percent": 96.1034,
+    "matched_functions": 2566,
+    "matched_functions_percent": 96.1409,
     "total_units": 297,
-    "complete_units": 254
+    "complete_units": 255
   },
   "units": [
     {
@@ -5576,22 +5576,22 @@
     {
       "name": "front/frontfx.c.0",
       "measures": {
-        "fuzzy_match_percent": 99.4318,
+        "fuzzy_match_percent": 100.0,
         "total_code": "7744",
-        "matched_code": "6080",
-        "complete_code": "0",
-        "matched_code_percent": 78.5124,
-        "complete_code_percent": 0.0,
+        "matched_code": "7744",
+        "complete_code": "7744",
+        "matched_code_percent": 100.0,
+        "complete_code_percent": 100.0,
         "total_data": "2776",
-        "matched_data": "0",
-        "complete_data": "0",
-        "matched_data_percent": 0.0,
-        "complete_data_percent": 0.0,
+        "matched_data": "2776",
+        "complete_data": "2776",
+        "matched_data_percent": 100.0,
+        "complete_data_percent": 100.0,
         "total_functions": 15,
-        "matched_functions": 14,
-        "matched_functions_percent": 93.3333,
+        "matched_functions": 15,
+        "matched_functions_percent": 100.0,
         "total_units": 1,
-        "complete_units": 0
+        "complete_units": 1
       },
       "functions": [
         {
@@ -5677,7 +5677,7 @@
         {
           "name": "frontfxWaveyTexture",
           "size": "1620",
-          "fuzzy_match_percent": 99.99,
+          "fuzzy_match_percent": 100.0,
           "metadata": {
             "virtual_address": "2275000"
           }
@@ -5716,7 +5716,7 @@
         }
       ],
       "metadata": {
-        "complete": false,
+        "complete": true,
         "progress_categories": [
           "game"
         ],
@@ -30233,22 +30233,22 @@
       "id": "game",
       "name": "Game",
       "measures": {
-        "fuzzy_match_percent": 97.6089,
+        "fuzzy_match_percent": 97.6141,
         "total_code": "843280",
-        "matched_code": "754052",
-        "complete_code": "323080",
-        "matched_code_percent": 89.4189,
-        "complete_code_percent": 38.3123,
+        "matched_code": "755716",
+        "complete_code": "330824",
+        "matched_code_percent": 89.6163,
+        "complete_code_percent": 39.2306,
         "total_data": "776836",
-        "matched_data": "480808",
-        "complete_data": "480808",
-        "matched_data_percent": 61.8931,
-        "complete_data_percent": 61.8931,
+        "matched_data": "483584",
+        "complete_data": "483584",
+        "matched_data_percent": 62.2505,
+        "complete_data_percent": 62.2505,
         "total_functions": 1989,
-        "matched_functions": 1931,
-        "matched_functions_percent": 97.084,
+        "matched_functions": 1932,
+        "matched_functions_percent": 97.1342,
         "total_units": 138,
-        "complete_units": 107
+        "complete_units": 108
       }
     },
     {

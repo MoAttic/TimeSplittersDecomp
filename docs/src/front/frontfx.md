@@ -178,21 +178,22 @@ Behavior:
 
 - Scrolls both wavy layers downward with wrapping, advances `frontbgtime` by one frame time, sets the first layer's horizontal offset to 0.2 and updates the third offsets, which fall to -1 except on US 1.1, where they keep rising. On US 1.1, button bit 0x8 of pad 0 also calls `frontfxPageIn`.
 
-### drawWaveQuad
+### drawWaveStrip
 
 ```c
-static inline void drawWaveQuad(int *v);
+static inline void drawWaveStrip(int *v, int count);
 ```
 
-Sends one textured cell of the warped background to the graphics hardware.
+Sends a textured strip of the warped background to the graphics hardware.
 
 Behavior:
 
-- Builds a four vertex triangle strip packet and appends it to the display list, adding the screen origin to each position.
+- Builds a triangle strip packet and appends it to the display list, adding the screen origin to each position. It is dlDrawTriangleStrip for textured vertices in whole pixels.
 
 Parameters:
 
-- `v`: Four vertices of five words each: color, x and y in sixteenths of a pixel, then u and v.
+- `v`: Vertices of five words each: color, x and y in sixteenths of a pixel, then u and v.
+- `count`: Number of vertices, at most 85.
 
 Note: Outside US 1.1 the texture coordinates are shifted by half a texel.
 
