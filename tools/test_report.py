@@ -1,6 +1,7 @@
 """Regression checks for partial C matches in the progress report."""
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -571,7 +572,9 @@ class ReadmeCards(unittest.TestCase):
         for i in heads:
             self.assertEqual(lines[i - 1], "")
             self.assertEqual(lines[i + 1], "|---|")
-            self.assertRegex(lines[i + 2], r"^\| <pre><code>code .*<code>blobs .*</code></pre> \|$")
+            labels = re.findall(r"<code>(\S+) ", lines[i + 2])
+            self.assertEqual(labels, ["code", "data", "functions", "linking"])
+        self.assertNotIn("n/a", block.lower())
 
         committed = (repo / "README.md").read_text()
         self.assertIn(block, committed)
