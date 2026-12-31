@@ -87,6 +87,5 @@ jobs:
           make phase
           printf '%s\n' "$out" | grep -q '^ratchet: 0 touched function smells new since '
   report:
-    needs: check
     if: github.server_url == 'https://github.com'
     uses: MoAttic/CakeUnbake/.github/workflows/report.yml@dc59bafe90766fb0abb601430c82614b09cbb2ff
