@@ -21,7 +21,11 @@ reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
 Every byte of the program is code, data, blobs or container. The VU microcode of .vutext is code. The container holds the
 ELF and program headers, every byte outside code and data (section table, symbol, string, debug and overlay tables and the
 zero fill between sections, each read by a decoder of cakeunbake) and the proven alignment fill between the functions of
-.text (tools/alignment.py, zero in the dump), which leaves the code. Nothing is a blob.
+.text (tools/alignment.py, zero in the dump), which leaves the code. No byte of the program is a blob.
+
+progress.json and the README then count the whole disc: tools/disc.py grows the cart of the program with the other
+programs, the blobs and the container of versions/<v>/disc.tsv. The map, the overview and report.<v>.json stay those of
+the program.
 
 report.<v>.json is the objdiff report.proto report of the same walk, one unit per source object. Its matched
 figures count exact bytes and functions, and fuzzy_match_percent counts exact and fuzzy code together.
@@ -43,6 +47,7 @@ from cakeunbake_ps2.blobs import decode as decode_blobs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from alignment import version_fill  # noqa: E402
+from disc import whole_disc  # noqa: E402
 from project import dump, load, read_rows, unit_kind, unit_rows, versions  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
@@ -714,10 +719,17 @@ def main():
     project = load(root)
     known = versions(project)
     chosen = sys.argv[2:] if len(sys.argv) > 2 else list(known)
-    carts = [report_version(root, project, ver) for ver in chosen]
+    cake = load_project(Path(root))
+    carts = []
+    for ver in chosen:
+        boot = Elf.read(dump(root, project, ver)).data
+        cart = whole_disc(cake, ver, boot, report_version(root, project, ver))
+        print("report (%s): disc %d, blobs %d, container %d" % (
+            ver, cart["rom_size"], cart["blobs"]["total"], cart["container"]["total"]))
+        carts.append(cart)
     write_progress(root, carts)
     readme = Path(root) / "README.md"
-    if not update_readme(readme, readme_block_from_carts(load_project(Path(root)), carts)):
+    if not update_readme(readme, readme_block_from_carts(cake, carts)):
         raise SystemExit("report: %s holds no progress markers" % readme)
 
 

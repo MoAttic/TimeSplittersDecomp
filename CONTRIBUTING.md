@@ -8,9 +8,7 @@ You need x86_64 Linux, GNU Make, Python 3.12 or later, MIPS binutils (`mips-linu
 bin/dev-setup
 ```
 
-Extracting from a `.chd` also requires `chdman`.
-
-Place one or more supported disc dumps in `roms/` (`.chd`, `.bin`/`.cue`, `.iso`, or the ELF itself):
+Place one or more supported disc dumps in `roms/` or `roms/<version>/` (`.chd`, `.bin`, `.iso`, or the ELF itself). The setup writes the raw disc to `roms/<version>/disc.bin`, which the report reads to count the whole disc. Without it the report reads the tracked `versions/<version>/disc.tsv`:
 
 - `SLUS_200.90` (USA v2.00, `us-2.0`)
 - `SLUS_200.90` (USA v1.10, `us-1.1`)

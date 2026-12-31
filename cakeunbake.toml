@@ -115,8 +115,17 @@ map_version = "us-2.0"
 map_link = "https://itsmo.me/attic/cake-unbake/slus-20090/"
 map_repo = "timesplitters-decomp"
 
+# The report counts every byte of the disc. The five filler files hold the text `SJE!` and nothing else, and the blob
+# kinds are the ones tools/disc.py gives the files of the packs.
+[disc]
+media = "cd"
+filler = ["1.", "2.", "3.", "4.", "ZDATA1."]
+blob_kinds = ["music", "models", "levels", "textures", "sounds", "animations", "records"]
+
 [[version]]
 name = "us-2.0"
+disc = "roms/us-2.0/disc.bin"
+disc_hash = "e845ad76532dfaf890def246ee8a9cd0e96afe7ed14531580213f3a5d298b3d3"
 dump = "roms/us-2.0/SLUS_200.90"
 program = "SLUS_200.90"
 hash = "19f3adca55a338d75ec7acbf56a808ec1a3e62eb567971867a7d38e1e39938c2"
@@ -127,6 +136,8 @@ description = "NTSC release, v2.00."
 
 [[version]]
 name = "us-1.1"
+disc = "roms/us-1.1/disc.bin"
+disc_hash = "99402ef8f034f4c0c9d469d554adf2938301008a97fc8fcf98cf833dfd9acf4d"
 dump = "roms/us-1.1/SLUS_200.90"
 program = "SLUS_200.90"
 hash = "68f6497d79d9aa6e03843d6d2cd79925fa59d038a8a831f92772b50c2f966aa8"
@@ -137,6 +148,8 @@ description = "NTSC release, v1.10."
 
 [[version]]
 name = "eu"
+disc = "roms/eu/disc.bin"
+disc_hash = "0841252f2e93823b482a6052a909fdc33e65a662a73cde3e83bcac20d9a2cf05"
 dump = "roms/eu/SLES_500.78"
 program = "SLES_500.78"
 hash = "4f7733232ce5ce2d69a4892180b2879cb48fd0e10b48c2d78063168b354493eb"

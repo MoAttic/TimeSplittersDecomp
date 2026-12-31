@@ -58,6 +58,7 @@ check:
 	$(Q)$(PYTHON) tools/test_project.py
 	$(Q)$(PYTHON) tools/test_split.py
 	$(Q)$(PYTHON) tools/test_report.py
+	$(Q)$(PYTHON) tools/test_disc.py
 	$(Q)$(PYTHON) tools/test_alignment.py
 	$(Q)$(PYTHON) tools/test_cc.py
 else

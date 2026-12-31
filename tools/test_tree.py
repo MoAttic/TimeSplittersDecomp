@@ -6,10 +6,15 @@ Fails when a file of a version's unit table is missing from src/ (a path whose p
 names, when two objects claim one address, when the pieces of a section do not tile it, when a unit's kind is
 not the kind of its region, or when a stub names another object's assembly.
 """
+import collections
 import json
 import os
 import re
 import sys
+from pathlib import Path
+
+from cakeunbake.phase1 import disc, disccart
+from cakeunbake.project import load as load_project
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import load, read_rows, unit_kind, versions  # noqa: E402
@@ -114,6 +119,31 @@ def check_version(root, ver, on_disk):
     return errors, paths, objects
 
 
+def disc_faults(project, version, cart):
+    """What the tracked disc.tsv of a version does not prove without the disc: that its rows tile the disc of record
+    and that progress.json counts them."""
+    rows = disc.read(project.version_dir(version.name) / disccart.TABLE)
+    disc.check(rows, version.fact("disc_hash"))
+    held = cart["container"]
+    total = collections.Counter()
+    kinds = collections.defaultdict(collections.Counter)
+    for row in rows[disc.HEADER_ROWS:]:
+        total[row.bucket] += row.size
+        kinds[row.bucket][row.kind] += row.size
+    kinds[disc.CONTAINER][disc.FRAMING] = rows[disc.HEADER_ROWS - 1].size
+    faults = []
+    if (cart["rom_size"], cart["sha256"]) != (rows[0].size, rows[0].sha256):
+        faults.append("is not of the disc of record")
+    for bucket in (disc.CODE, disc.DATA):
+        if total[bucket] != cart[bucket]["total"] + held["alignment"][bucket] + held["slack"][bucket]:
+            faults.append("counts other %s bytes than disc.tsv" % bucket)
+    if dict(kinds[disc.BLOBS]) != {k: v["total"] for k, v in cart["blobs"]["kinds"].items()}:
+        faults.append("counts other blob bytes than disc.tsv")
+    if {k: v for k, v in held["kinds"].items() if v} != dict(kinds[disc.CONTAINER]):
+        faults.append("counts other container bytes than disc.tsv")
+    return faults + disccart.problems(cart)
+
+
 def main():
     root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else "."
     names = list(versions(load(root)))
@@ -142,7 +172,11 @@ def main():
         for ver in names:
             if ver not in got_vers:
                 errors.append("progress.json lacks version %s" % ver)
+        cake = load_project(Path(root))
+        by_name = {v.name: v for v in cake.versions}
         for c in carts:
+            ver = c.get("version")
+            errors.extend("progress.json %s %s" % (ver, fault) for fault in disc_faults(cake, by_name[ver], c))
             for k in ("code", "functions"):
                 if c[k]["asm"] > c[k]["matched"]:
                     errors.append("progress.json %s %s asm exceeds matched" % (c.get("version"), k))
