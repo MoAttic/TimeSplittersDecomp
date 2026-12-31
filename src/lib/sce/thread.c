@@ -18,6 +18,7 @@
  */
 static inline int currentThread(void)
 {
+	/* Hand-written assembly: system call -47 takes its number in $3 and answers in $2. */
 	register int id __asm__("$2");
 
 	__asm__ volatile("li $3,-47\n\tsyscall\n\tdaddu %0,$2,$0" : "=r"(id) : : "$3", "memory");

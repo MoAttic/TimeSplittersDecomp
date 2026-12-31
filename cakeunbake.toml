@@ -112,6 +112,8 @@ hand_written = [
     "src/fx/roomlight.c:vtxlistcolour",
     "src/lib/sce/graphdev.c:sceGsResetPath",
     "src/lib/sce/sifcmd.c:sceSifWriteBackDCache",
+    # currentThread is the inlined system call of iWakeupThread and has no bytes of its own.
+    "src/lib/sce/thread.c:currentThread",
     "src/lib/sce/thread.c:iWakeupThread",
     "src/util/rnd.c:newrnd2",
     "src/util/rtc.c:getOsdConfigParam2",
