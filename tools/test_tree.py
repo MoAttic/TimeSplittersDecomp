@@ -13,13 +13,12 @@ import re
 import sys
 from pathlib import Path
 
-from cakeunbake.phase1 import disc, disccart
+from cakeunbake.phase1 import disc, disccart, discmodules
 from cakeunbake.project import load as load_project
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from disc import count_modules  # noqa: E402
 from project import load, read_rows, unit_kind, versions  # noqa: E402
-from report import dump_data_paths  # noqa: E402
+from judge import dump_data_paths  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 
@@ -144,7 +143,8 @@ def disc_faults(project, version, cart):
         faults.append("counts other container bytes than disc.tsv")
     _, funcs = read_symbols(project.version_dir(version.name) / "symbols.tsv")
     boot = {"programs": cart["programs"], "functions": {"total": len(funcs)}}
-    if cart["functions"]["total"] != count_modules(project, version.name, boot)["functions"]["total"]:
+    modules = project.version_dir(version.name) / discmodules.TABLE
+    if cart["functions"]["total"] != discmodules.counted(modules, boot)["functions"]["total"]:
         faults.append("counts other functions than symbols.tsv and modules.tsv")
     return faults + disccart.problems(cart)
 

@@ -3,7 +3,7 @@
 # Set CAKEUNBAKE_SRC to a framework checkout to install from it instead of the pin.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-pin=a52bda9b55101d4d10d10bfdbcce97f79f86586a
+pin=62712c6118e4728dddbf2989e37160dd603dccdc
 if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
     echo "dev-setup: Python 3.12 or newer is required" >&2
     exit 1

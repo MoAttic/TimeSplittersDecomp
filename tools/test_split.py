@@ -12,7 +12,7 @@ from cakeunbake.project import Version
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cc import compare_nops, ee_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
-from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
+from judge import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from setup import program_of  # noqa: E402
 from symbols import read_symbols, source_names  # noqa: E402
 from split import Splitter, code_words, data_asm, function_asm, vu_words  # noqa: E402

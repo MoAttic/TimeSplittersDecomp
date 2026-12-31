@@ -25,7 +25,7 @@ from cakeunbake.binary.elf import Elf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project import dump, load, read_rows  # noqa: E402
-from report import active_source, dump_data_paths, dump_data_unit  # noqa: E402
+from judge import active_source, dump_data_paths, dump_data_unit  # noqa: E402
 from symbols import read_symbols, source_names  # noqa: E402
 
 OBJDUMP = os.environ.get("OBJDUMP", "mips-linux-gnu-objdump")

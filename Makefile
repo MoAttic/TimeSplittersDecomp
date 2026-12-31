@@ -11,8 +11,8 @@
 # make check-all      builds and verifies every version of cakeunbake.toml (us-2.0, us-1.1, eu).
 # make check CHECK=tree
 #                     checks only the committed tree: every unit stands, no game byte is tracked, the docs mirror.
-# make report         writes progress.json, docs/Artifacts/report-<v>.json, docs/Artifacts/overview-<v>.svg, docs/Artifacts/map-<v>.json, the README block and
-#                     build/<v>/functions.tsv.
+# make report         judges every build into build/<v>/functions.tsv and data-exact.json, then cakeunbake report
+#                     writes progress.json, the README block and, under docs/Artifacts, the reports and maps.
 # make toolchain      downloads the EE compiler into toolchain/ (needed once a unit holds C).
 #
 # cakeunbake phases, over every version:
@@ -57,9 +57,8 @@ check:
 	$(Q)$(PYTHON) tools/test_tree.py .
 	$(Q)$(PYTHON) tools/test_project.py
 	$(Q)$(PYTHON) tools/test_split.py
-	$(Q)$(PYTHON) tools/test_report.py
+	$(Q)$(PYTHON) tools/test_judge.py
 	$(Q)$(PYTHON) tools/test_disc.py
-	$(Q)$(PYTHON) tools/test_alignment.py
 	$(Q)$(PYTHON) tools/test_cc.py
 else
 check: $(B)/$(PROGRAM)
@@ -77,7 +76,7 @@ setup:
 $(ROM):
 	$(Q)$(PYTHON) tools/setup.py . $(VERSION)
 
-$(B)/units.mk: $(shell find src -type f) $(ROM) cakeunbake.toml tools/split.py tools/project.py tools/report.py tools/symbols.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbols.tsv $(wildcard versions/$(VERSION)/asm_fallback.txt)
+$(B)/units.mk: $(shell find src -type f) $(ROM) cakeunbake.toml tools/split.py tools/project.py tools/judge.py tools/symbols.py versions/$(VERSION)/units.tsv versions/$(VERSION)/symbols.tsv $(wildcard versions/$(VERSION)/asm_fallback.txt)
 	$(Q)$(PYTHON) tools/split.py . $(VERSION)
 
 split:
@@ -140,7 +139,9 @@ $(B)/$(PROGRAM): $(B)/link.elf tools/pack.py $(ROM)
 	$(Q)$(PYTHON) tools/pack.py $(ROM) $(B)/link.elf $@
 
 report: check-all
-	$(Q)$(PYTHON) tools/report.py .
+	$(Q)$(PYTHON) tools/judge.py .
+	$(Q)$(PYTHON) tools/disc.py .
+	$(Q)$(CAKEUNBAKE) report
 
 dig:
 	$(Q)$(CAKEUNBAKE) dig

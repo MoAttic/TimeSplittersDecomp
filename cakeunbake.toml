@@ -86,6 +86,36 @@ hardware_asm = [
     "vmaddz.xyz", "vmr32.xyzw", "vmul.xyz", "vmul.xyzw", "vmulax.xyz", "vmulax.xyzw", "vmulq.xyz", "vnop",
     "vopmsub.xyz", "vopmula.xyz", "vsqrt", "vsub.w", "vsub.xy", "vsub.xyw", "vsub.xyzw", "vwaitq",
 ]
+# Routines that are hand-written assembly in the original. Each body says why in a comment that starts
+# `Hand-written assembly:`.
+hand_written = [
+    "src/lib/sce/libvu0.c:sceVu0MulMatrix",
+    "src/lib/sce/libvu0.c:sceVu0TransposeMatrix",
+    "src/lib/sce/libvu0.c:sceVu0InversMatrix",
+    "src/lib/sce/libvu0.c:sceVu0DivVector",
+    "src/lib/sce/libvu0.c:sceVu0DivVectorXYZ",
+    "src/lib/sce/libvu0.c:sceVu0InterVector",
+    "src/lib/sce/libvu0.c:sceVu0ScaleVector",
+    "src/lib/sce/libvu0.c:sceVu0TransMatrix",
+    "src/lib/sce/libvu0.c:sceVu0CopyVector",
+    "src/lib/sce/libvu0.c:sceVu0CopyMatrix",
+    "src/lib/sce/libvu0.c:_sceVu0ecossin",
+    "src/lib/sce/libvu0.c:sceVu0RotMatrixZ",
+    "src/lib/sce/libvu0.c:sceVu0RotMatrixX",
+    "src/lib/sce/libvu0.c:sceVu0RotMatrixY",
+    "src/lib/sce/libvu0.c:sceVu0ClampVector",
+    "src/lib/sce/libvu0.c:sceVu0RotTransPersN",
+    "src/lib/sce/libvu0.c:sceVu0InterVectorXYZ",
+    "src/lib/sce/libvu0.c:sceVu0ScaleVectorXYZ",
+    "src/lib/sce/libvu0.c:sceVu0ClipAll",
+    "src/lib/sce/libvu0.c:sceVpu0Reset",
+    "src/fx/roomlight.c:vtxlistcolour",
+    "src/lib/sce/graphdev.c:sceGsResetPath",
+    "src/lib/sce/sifcmd.c:sceSifWriteBackDCache",
+    "src/lib/sce/thread.c:iWakeupThread",
+    "src/util/rnd.c:newrnd2",
+    "src/util/rtc.c:getOsdConfigParam2",
+]
 
 # Legacy budgets at the measured counts of docs/GuardrailsBaseline.md. A count above its budget fails the lint,
 # so each one only goes down. A cheat takes no budget.
