@@ -18,6 +18,11 @@ inline assembly and includes dump data counts as fuzzy data.
 It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
 reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
 
+Every byte of the program is code, data, blobs or container. The VU microcode of .vutext is code. The container holds the
+ELF and program headers, every byte outside code and data (section table, symbol, string, debug and overlay tables and the
+zero fill between sections, each read by a decoder of cakeunbake) and the proven alignment fill between the functions of
+.text (tools/alignment.py, zero in the dump), which leaves the code. Nothing is a blob.
+
 report.<v>.json is the objdiff report.proto report of the same walk, one unit per source object. Its matched
 figures count exact bytes and functions, and fuzzy_match_percent counts exact and fuzzy code together.
 """
@@ -31,17 +36,19 @@ from pathlib import Path
 from cakeunbake.binary.elf import Elf
 from cakeunbake.guard.hardware import hardware_defines
 from cakeunbake.guard.lint import hardware_asm
+from cakeunbake.phase1.padding import ImagePadding, Padding, container_bucket
 from cakeunbake.phase1.report import readme_block_from_carts, update_readme
 from cakeunbake.project import load as load_project
 from cakeunbake_ps2.blobs import decode as decode_blobs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alignment import version_fill  # noqa: E402
 from project import dump, load, read_rows, unit_kind, unit_rows, versions  # noqa: E402
 from symbols import read_symbols  # noqa: E402
 
 HAND = (".s", ".S", ".vsm", ".dsm")
-CODE = {".text"}
-DATA = {".vutext", ".data", ".rodata", ".lit4", ".sdata"}
+CODE = {".text", ".vutext"}
+DATA = {".data", ".rodata", ".lit4", ".sdata"}
 # A function that uses a macro of this header counts as C. Each holds one instruction of `guard.hardware_asm`, read by
 # the rule of cakeunbake.
 HARDWARE_HEADER = os.path.join("include", "eesync.h")
@@ -111,12 +118,31 @@ def dump_data_unit(root, path, data_paths):
     return True
 
 
-def require_blob_total(version, spans, total):
-    """The decoded blob bytes, which must be every blob byte of the image."""
+def require_container(version, spans, outside):
+    """The decoded bytes outside code and data, which must be every such byte of the image past the headers."""
     done = sum(s.end - s.start for s in spans)
-    if done != total:
-        raise SystemExit("report (%s): the blob decoders cover %d of %d blob bytes" % (version, done, total))
+    if done != outside:
+        raise SystemExit("report (%s): the decoders cover %d of %d bytes outside code and data" % (version, done, outside))
     return done
+
+
+def text_fill(version, holes, units, elf):
+    """The proven fill holes of .text as the bytes each object loses, and their spans by file offset. Every hole must
+    lie in .text units and be zero in the dump."""
+    text = elf.section(".text")
+    by_object = collections.Counter()
+    spans = []
+    for start, end in holes:
+        inside = 0
+        for p, o, sec, a, b in units:
+            if sec == ".text" and max(a, start) < min(b, end):
+                by_object[p, o] += min(b, end) - max(a, start)
+                inside += min(b, end) - max(a, start)
+        offset = start - text.addr + text.offset
+        if inside != end - start or any(elf.data[offset:offset + end - start]):
+            raise SystemExit("report (%s): the fill at 0x%08x is not zero bytes of .text units" % (version, start))
+        spans.append((offset, offset + end - start))
+    return by_object, spans
 
 
 OBJDIFF_PERCENT = {"exact": 100.0, "fuzzy": 99.99, "unmatched": 0.0}
@@ -144,11 +170,12 @@ def objdiff_measures(n):
     return out
 
 
-def objdiff_unit(root, key, pieces, functions, done, exact_data):
+def objdiff_unit(root, key, pieces, functions, done, exact_data, fill):
     """The report.proto ReportUnit of one source object and its counts. functions holds (label, address, size,
-    state), where state is exact, fuzzy or unmatched."""
+    state), where state is exact, fuzzy or unmatched.
+    fill is the proven alignment fill of the object, which is container and no code."""
     path = key[0]
-    code = sum(size for sec, size in pieces if sec in CODE)
+    code = sum(size for sec, size in pieces if sec in CODE) - fill
     data = sum(size for sec, size in pieces if sec in DATA)
     fuzzy = sum(size for _label, _address, size, state in functions if state == "fuzzy")
     matched_code = code if done else sum(size for _l, _a, size, state in functions if state == "exact")
@@ -181,7 +208,7 @@ def require_unit_sums(cart, n):
         raise SystemExit("report (%s): the units sum to %s and progress.json holds %s" % (cart["version"], summed, held))
 
 
-def objdiff_report(root, units, functions, done_objs, data_objs, cart):
+def objdiff_report(root, units, functions, done_objs, data_objs, fill, cart):
     """The report.proto Report of one version. functions holds (owner, label, address, size, state)."""
     spans = collections.OrderedDict()
     for p, o, sec, a, b in units:
@@ -193,7 +220,7 @@ def objdiff_report(root, units, functions, done_objs, data_objs, cart):
     categories = {"game": collections.Counter(), "sdk": collections.Counter()}
     out = []
     for key, pieces in spans.items():
-        unit, n = objdiff_unit(root, key, pieces, owned[key], key in done_objs, key in data_objs)
+        unit, n = objdiff_unit(root, key, pieces, owned[key], key in done_objs, key in data_objs, fill[key])
         out.append(unit)
         total.update(n)
         categories[unit["metadata"]["progress_categories"][0]].update(n)
@@ -514,9 +541,12 @@ def report_version(root, project, version):
         raise SystemExit("report: a listed hand-written routine names no function: %s" % sorted(stale))
     hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for _, a, s, label in funcs if label in fn_c]
+    fill, fill_spans = text_fill(version, version_fill(root, version), units, elf)
+    fill_total = sum(fill.values())
     hand_code = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in CODE) + sum(
-        s for _, a, s, label in funcs if label in fn_c)
-    code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
+        s for _, a, s, label in funcs if label in fn_c) - sum(n for key, n in fill.items() if key in done_objs)
+    code_bytes = sum(b - a for _p, _o, s, a, b in units if s in CODE)
+    code_total = code_bytes - fill_total
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
     data_hand = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in DATA)
     # The data of a whole object that includes dump data is fuzzy, never exact.
@@ -540,18 +570,16 @@ def report_version(root, project, version):
     data_objs = (done_objs - fuzzy_data_objs) | by_object
     fuzzy_code = sum(s for _, _, s, label in funcs if label in fuzzy)
     hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
-    asm_code = sum(b - a for a, b in hand_only)
+    asm_code = sum(b - a for a, b in hand_only) - sum(n for (p, _o), n in fill.items() if p.endswith(HAND))
     asm_fn = sum(1 for _n, a, _s, _label in funcs if any(x <= a < y for x, y in hand_only))
     assert asm_code <= hand_code and asm_fn <= len(funcs)
     header = 52 + 32 * len(elf.segments)
-    blobs_total = rom_size - header - code_total - data_total
-    blob_spans = decode_blobs(elf.data)
-    blobs_done = require_blob_total(version, blob_spans, blobs_total)
-    # @PersistentWrite: build/<v>/blobs-decoded.json is the span list cakeunbake report reads
-    os.makedirs(os.path.join(root, "build", version), exist_ok=True)
-    with open(os.path.join(root, "build", version, "blobs-decoded.json"), "w") as f:
-        json.dump([s.as_json() for s in blob_spans], f, indent=1)
-        f.write("\n")
+    format_spans = decode_blobs(elf.data)
+    outside = require_container(version, format_spans, rom_size - header - code_bytes - data_total)
+    container = container_bucket(header + outside, ImagePadding(code=Padding(alignment=fill_spans)))
+    parts = code_total + data_total + container["total"]
+    if parts != rom_size:
+        raise SystemExit("report (%s): code, data and container take %d of %d image bytes" % (version, parts, rom_size))
     fn_hand = sum(1 for _n, a, _s, _label in funcs if in_hand(a))
     disc = v["program"].replace("_", "-").replace(".", "")
     release = v.get("release", "2.00")
@@ -563,7 +591,8 @@ def report_version(root, project, version):
                          packed={"exact": 0, "total": 0}),
         "packed_rom": {"exact": 0, "fuzzy": 0, "total": 0},
         "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
-        "blobs": {"decoded": blobs_done, "estimate": 0, "total": blobs_total},
+        "blobs": {"decoded": 0, "estimate": 0, "total": 0},
+        "container": container,
         "sha256": v["hash"], "region": v["country"], "description": v["description"],
         "header": {"kind": "elf", "bytes": header, "entry_point": elf.entry, "name": "TIMESPLITTERS",
                    "game_id": disc, "country": v["country"], "release": release, "sections": len(elf.sections),
@@ -607,8 +636,7 @@ def report_version(root, project, version):
     os.makedirs(os.path.join(root, "docs", "Artifacts"), exist_ok=True)
     # @PersistentWrite: the map json is committed and read by the site and the next report run
     with open(os.path.join(root, "docs", "Artifacts", "map-%s.json" % version), "w") as f:
-        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns,
-                   "blobs": [[s.name, s.start, s.end - s.start, s.kind] for s in blob_spans],
+        json.dump({"schema": 1, "version": version, "rom_size": rom_size, "fns": fns, "blobs": [],
                    "spans": {"data": merged, "platform": [[0, header]]}}, f)
         f.write("\n")
 
@@ -617,12 +645,16 @@ def report_version(root, project, version):
     cover = [0.0] * (rows * cells)
     spans = [(a - text.addr + text.offset, b - text.addr + text.offset) for a, b in hand_ranges
              if text.addr <= a < text.addr + text.size]
+    for p, o, us, a, b in units:
+        if us == ".vutext" and (p, o) in done_objs:
+            s = elf.section(us)
+            spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
     for sec in DATA:
         s = elf.section(sec)
         for p, o, us, a, b in units:
             if us == sec and (p, o) in done_objs | by_object:
                 spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
-    spans += [(s.start, s.end) for s in blob_spans]
+    spans += [(s.start, s.end) for s in format_spans] + fill_spans
     for a, b in spans:
         c = int(a // per)
         while c * per < b and c < len(cover):
@@ -647,12 +679,12 @@ def report_version(root, project, version):
 
     # @PersistentWrite: the report json is committed and read by the progress trackers
     with open(os.path.join(root, "report.%s.json" % version), "w") as f:
-        json.dump(objdiff_report(root, units, functions, done_objs, data_objs, cart), f, indent=2)
+        json.dump(objdiff_report(root, units, functions, done_objs, data_objs, fill, cart), f, indent=2)
         f.write("\n")
 
     summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])
                         for key in ("code", "data", "functions"))
-    print("report (%s): %s, blobs %d of %d, rom %d" % (version, summary, blobs_done, blobs_total, rom_size))
+    print("report (%s): %s, container %d, rom %d" % (version, summary, container["total"], rom_size))
     return cart
 
 

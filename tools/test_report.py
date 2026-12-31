@@ -22,7 +22,7 @@ import report as report_module  # noqa: E402
 
 # These fixtures are not ELF images: the framework tests its blob decoders.
 report_module.decode_blobs = lambda _data: []
-report_module.require_blob_total = lambda _version, _spans, _total: 0
+report_module.require_container = lambda _version, _spans, outside: outside
 
 UNITS_HEAD ="path\tobject\tbinary_name\tregion\tstart\tend\tkind\n"
 SYMBOLS_HEAD = "name\taddress\tsize\tkind\tunit\tbinding\n"
@@ -361,7 +361,7 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             cart, = result["carts"]
             self.assertEqual(set(cart), {"id", "version", "kind", "rom_size", "header", "blobs",
                                          "code", "functions", "data", "packed_rom", "sha256", "region",
-                                         "description"})
+                                         "description", "container"})
             self.assertEqual(cart["packed_rom"], dict(exact=0, fuzzy=0, total=0))
             self.assertEqual(cart["functions"], dict(matched=6, exact=2, fuzzy=4, asm=1, total=7))
             self.assertEqual(cart["code"], dict(matched=112, exact=48, fuzzy=64, asm=16, total=128,
@@ -499,7 +499,9 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
             self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40,
                                                 packed=dict(exact=0, fuzzy=0, total=0)))
             function_map = json.loads((root / "docs" / "Artifacts" / f"map-{version}.json").read_text())
-            self.assertEqual(function_map["blobs"], [["padding", 0, 4, "padding"]])
+            self.assertEqual(function_map["blobs"], [])
+            self.assertEqual(cart["blobs"], dict(decoded=0, estimate=0, total=0))
+            self.assertEqual(cart["container"]["total"], 0x100 - cart["code"]["total"] - cart["data"]["total"])
             self.assertEqual(function_map["fns"], [
                 ["StatsGetMax__00000100", 0x80, 0x20, 100.0, "src/stats.c", 2],
                 ["StatsGet", 0xA0, 0x10, 0.0, None, None],
@@ -511,6 +513,50 @@ __asm__(".include \"asm/fn/StatsGet.s\"");
                 "StatsGet\t0x00000120\t16\tstats.c\tunmatched\t0.0\t\n"
                 "StatsGetMax__00000130\t0x00000130\t16\tother.c\tunmatched\t0.0\t\n"
             ))
+
+
+class Container(unittest.TestCase):
+    def cart(self, rom, units, symbols, sources):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
+            root = Path(scratch)
+            write_hardware_header(root)
+            (root / "versions/eu").mkdir(parents=True)
+            (root / "versions/eu/units.tsv").write_text(UNITS_HEAD + units)
+            (root / "versions/eu/symbols.tsv").write_text(SYMBOLS_HEAD + symbols)
+            (root / "src").mkdir()
+            for name, text in sources.items():
+                (root / "src" / name).write_text(text)
+            (root / "program").touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x30)
+            sections[".vutext"] = SimpleNamespace(addr=0x300, offset=0xC0, size=0x10)
+            elf = program(sections, 0x100)
+            elf.data = rom
+            project = {"version": [{"name": "eu", "program": "TEST_000.00", "country": "EU",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
+            with patch("report.dump", return_value=root / "program"), patch("report.Elf", reader(elf)), \
+                    patch("report.HAND_WRITTEN", frozenset()), patch("sys.stdout", io.StringIO()):
+                cart = report_version(root, project, "eu")
+            return cart, json.loads((root / "report.eu.json").read_text())
+
+    FIXTURE = ("a.c\t0\ta\t.text\t100\t130\tcode\nvu.vsm\t0\tvu\t.vutext\t300\t310\tcode\n",
+               "one\t0x100\t12\tfunc\ta.c\tglobal\ntwo\t0x110\t32\tfunc\ta.c\tglobal\n",
+               {"a.c": "void one(void) {\n}\nvoid two(void) {\n}\n", "vu.vsm": ""})
+
+    def test_fill_leaves_the_code_and_vu_microcode_is_code(self):
+        cart, objdiff = self.cart(bytes(0x100), *self.FIXTURE)
+        # 12 and 32 function bytes, a 4 byte hole between them and 16 bytes of microcode.
+        self.assertEqual(cart["code"]["total"], 0x30 - 4 + 0x10)
+        self.assertEqual(cart["code"]["exact"], cart["code"]["total"])
+        self.assertEqual(cart["container"]["alignment"], dict(code=4, data=0))
+        self.assertEqual(cart["code"]["total"] + cart["data"]["total"] + cart["container"]["total"], 0x100)
+        self.assertEqual(objdiff["measures"]["matched_code"], str(cart["code"]["total"]))
+
+    def test_fill_that_is_not_zero_stops_the_report(self):
+        rom = bytearray(0x100)
+        rom[0x80 + 12] = 1
+        with self.assertRaisesRegex(SystemExit, "not zero bytes"):
+            self.cart(bytes(rom), *self.FIXTURE)
 
 
 class ReadmeCards(unittest.TestCase):
