@@ -6,13 +6,16 @@ CakeUnbake names every byte of the disc that the game does not: the volume, the 
 This names the bytes of each P4CK pack in `build/<v>/disc-splits.json`: each stored file is a blob of its kind, and
 the header, the directory and the zero gaps are the pack format itself. src/file/file.c holds the layout of a pack.
 Each music stream is a blob of its own.
-A machine without the disc reads the tracked `disc.tsv`.
+`versions/<v>/modules.tsv` holds the functions of each IOP module, which the functions bar counts as unmatched.
+A module has no symbol for most of its functions, so a function is one `jr $ra` of its code that is not the stub of
+an import table. A machine without the disc reads the tracked `disc.tsv` and `modules.tsv`.
 """
 import json
 import struct
 import sys
 from pathlib import Path
 
+from cakeunbake import tsv
 from cakeunbake.binary.iso9660 import FILE, Iso9660
 from cakeunbake.phase1 import disc, disccart, discpart
 from cakeunbake.phase1.report import Measured
@@ -37,6 +40,15 @@ KINDS = {
     "mapmaker": "records",
     "propsetup": "records",
 }
+MODULES = "modules.tsv"
+MODULE_COLUMNS = ("path", "sha256", "functions")
+IOP = "r3000"
+JR_RA = 0x03E00008
+# An import table is this word, a link, a version and a name of 8 bytes, then one stub of `jr $ra` and
+# `li $zero, number` for each function, and two zero words.
+IMPORT_MAGIC = 0x41E00000
+IMPORT_HEAD = 5
+LOAD_ZERO = 0x2400
 
 
 def stored_files(data, where):
@@ -102,6 +114,57 @@ def splits(volume):
     return out
 
 
+def function_count(code, where):
+    """The functions of one code region of an IOP module: its `jr $ra` words less its import stubs."""
+    if len(code) % 4:
+        raise SystemExit("disc: %s: the code is not made of words" % where)
+    words = struct.unpack("<%dI" % (len(code) // 4), code)
+    stubs = 0
+    for start, word in enumerate(words):
+        if word != IMPORT_MAGIC:
+            continue
+        at = start + IMPORT_HEAD
+        while at + 1 < len(words) and words[at] == JR_RA and words[at + 1] >> 16 == LOAD_ZERO:
+            stubs += 1
+            at += 2
+        if words[at:at + 2] != (0, 0):
+            raise SystemExit("disc: %s: the import table at byte %d has no end" % (where, start * 4))
+    return words.count(JR_RA) - stubs
+
+
+def module_rows(programs):
+    """The row of modules.tsv of each program after the boot program. Each one is an IOP module."""
+    rows = []
+    for program in programs[1:]:
+        if program.processor != IOP:
+            raise SystemExit("disc: %s is no IOP module, so its functions have no count" % program.name)
+        count = sum(function_count(program.data[r.offset:r.offset + r.size], program.name)
+                    for r in program.code_regions())
+        rows.append((program.name, disc.digest(program.data), count))
+    return rows
+
+
+def write_modules(project, name, programs):
+    """Write the tracked modules.tsv of one version from the programs of its disc."""
+    # @PersistentWrite: modules.tsv is committed and read by the report on a machine with no disc
+    tsv.write(project.version_dir(name) / MODULES, MODULE_COLUMNS, module_rows(programs))
+
+
+def count_modules(project, name, cart):
+    """The cart with the functions of its IOP modules in the functions total. modules.tsv names exactly the
+    programs of the disc after the boot program."""
+    path = project.version_dir(name) / MODULES
+    if tsv.columns(path) != list(MODULE_COLUMNS):
+        raise SystemExit("disc: %s is not a table of %s" % (path, ", ".join(MODULE_COLUMNS)))
+    rows = tsv.read(path)
+    held = sorted((row["path"], row["sha256"]) for row in rows)
+    if held != sorted((p["path"], p["sha256"]) for p in cart["programs"][1:]):
+        raise SystemExit("disc: %s does not list the modules of disc.tsv" % path)
+    functions = cart["functions"]
+    total = functions["total"] + sum(int(row["functions"]) for row in rows)
+    return {**cart, "functions": {**functions, "total": total}}
+
+
 def version_of(project, name):
     found = next((v for v in project.versions if v.name == name), None)
     if found is None:
@@ -125,7 +188,7 @@ def write_splits(project, version, volume):
 
 
 def emit(project, name):
-    """The pack splits and the tracked disc.tsv of one version, from its disc image."""
+    """The pack splits and the tracked disc.tsv and modules.tsv of one version, from its disc image."""
     version = version_of(project, name)
     image = image_of(project, version)
     if not image.is_file():
@@ -134,7 +197,8 @@ def emit(project, name):
     volume = disc.volume_of(raw)
     packs = write_splits(project, version, volume)
     programs = ps2.programs(volume, version)
-    rows = discpart.partition(raw, discpart.Inputs(project.disc, programs, packs, []))
+    write_modules(project, name, programs)
+    rows =discpart.partition(raw, discpart.Inputs(project.disc, programs, packs, []))
     disc.check(rows, version.fact("disc_hash"))
     disc.write(project.version_dir(name) / disccart.TABLE, rows)
     print("disc (%s): %d rows, %d bytes" % (name, len(rows), rows[0].size))
@@ -142,17 +206,20 @@ def emit(project, name):
 
 def whole_disc(project, name, boot, cart):
     """The cart of the whole disc from the cart of the boot program, whose bytes are boot. A machine with the disc
-    writes disc.tsv again, and one without reads the tracked file. A project with no [disc] table tracks no disc."""
+    writes disc.tsv and modules.tsv again, and one without reads the tracked files. A project with no [disc] table
+    tracks no disc."""
     if project.disc is None:
         return cart
     version = version_of(project, name)
     image = image_of(project, version)
     if image.is_file():
-        write_splits(project, version, disc.volume_of(disc.read_raw(image)))
+        volume = disc.volume_of(disc.read_raw(image))
+        write_splits(project, version, volume)
+        write_modules(project, name, ps2.programs(volume, version))
     program = ps2.unpack(boot, version)
     measured = Measured(cart=cart, functions=[], blobs=[], spans={}, data_spans=[], unit_functions=[],
                         unit_paths=[], image_size=len(boot))
-    return disccart.track(project, ps2, version, program, measured).cart
+    return count_modules(project, name, disccart.track(project, ps2, version, program, measured).cart)
 
 
 def main():
