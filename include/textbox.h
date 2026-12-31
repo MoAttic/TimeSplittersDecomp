@@ -70,7 +70,7 @@ extern unsigned int menuitem_bgcol;
 extern char editDelete[];
 extern char editSpace[];
 extern char editCapsOn[];
-extern char editCapsOff[] __asm__("textbox_help-16");
+#define editCapsOff (textbox_help - 16)
 extern char editOK[];
 #endif
 

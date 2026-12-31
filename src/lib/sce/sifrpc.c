@@ -163,7 +163,7 @@ struct packet *_sceRpcGetPacket(struct packet_pool *pool)
 
 	disableInterrupts();
 	packet = (struct packet *)pool->packets;
-	for (i = 0; i < pool->count; i++, packet = (struct packet *)((char *)packet + 64)) {
+	for (i = 0; i < pool->count; i++, packet = (struct packet *)((union packet_slot *)packet + 1)) {
 		if (!(packet->flags & 1)) {
 			packet->flags = (i << 16) | 5;
 			if (++pool->serial == 1) {

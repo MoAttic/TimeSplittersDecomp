@@ -12,6 +12,14 @@ struct queue;
 struct request;
 struct rpc_client;
 
+/**
+ * Space of one request packet buffer.
+ * @behavior A packet of any kind fills at most these 64 bytes.
+ */
+union packet_slot {
+	char bytes[64];
+};
+
 void sceSifInitRpc(int mode);
 int sceSifExitRpc(void);
 struct packet *_sceRpcGetPacket(struct packet_pool *pool);

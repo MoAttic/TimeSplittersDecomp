@@ -1913,29 +1913,29 @@ void chrsetsPageDraw(PageInfo *page) {
         }
         switch (chrsel[i].skill) {
         case 0:
-            drawBotImage(MID, 17, y + 3 + SHIFT, 0x80502880);
+            guiDrawImage(MID, y + 3 + SHIFT, 17, 0x80502880);
             break;
         case 1:
-            drawBotImage(LEFT + 1, 17, y + 3 + SHIFT, 0x60504080);
-            drawBotImage(RIGHT, 17, y + 3 + SHIFT, 0x60504080);
+            guiDrawImage(LEFT + 1, y + 3 + SHIFT, 17, 0x60504080);
+            guiDrawImage(RIGHT, y + 3 + SHIFT, 17, 0x60504080);
             break;
         case 2:
-            drawBotImage(LEFT, 17, y + 1 + SHIFT, 0x60606080);
-            drawBotImage(MID, 17, y + 3 + SHIFT, 0x60606080);
-            drawBotImage(RIGHT + 1, 17, y + 6 + SHIFT, 0x60606080);
+            guiDrawImage(LEFT, y + 1 + SHIFT, 17, 0x60606080);
+            guiDrawImage(MID, y + 3 + SHIFT, 17, 0x60606080);
+            guiDrawImage(RIGHT + 1, y + 6 + SHIFT, 17, 0x60606080);
             break;
         case 3:
-            drawBotImage(LEFT, 17, y + 1 + SHIFT, 0x80804080);
-            drawBotImage(LEFT, 17, y + 6 + SHIFT, 0x80804080);
-            drawBotImage(RIGHT, 17, y + 1 + SHIFT, 0x80804080);
-            drawBotImage(RIGHT, 17, y + 6 + SHIFT, 0x80804080);
+            guiDrawImage(LEFT, y + 1 + SHIFT, 17, 0x80804080);
+            guiDrawImage(LEFT, y + 6 + SHIFT, 17, 0x80804080);
+            guiDrawImage(RIGHT, y + 1 + SHIFT, 17, 0x80804080);
+            guiDrawImage(RIGHT, y + 6 + SHIFT, 17, 0x80804080);
             break;
         case 4:
-            drawBotImage(LEFT, 17, y + 1 + SHIFT, 0x80802080);
-            drawBotImage(LEFT, 17, y + 6 + SHIFT, 0x80802080);
-            drawBotImage(RIGHT, 17, y + 1 + SHIFT, 0x80802080);
-            drawBotImage(RIGHT, 17, y + 6 + SHIFT, 0x80802080);
-            drawBotImage(MID, 17, y + 3 + SHIFT, 0x80802080);
+            guiDrawImage(LEFT, y + 1 + SHIFT, 17, 0x80802080);
+            guiDrawImage(LEFT, y + 6 + SHIFT, 17, 0x80802080);
+            guiDrawImage(RIGHT, y + 1 + SHIFT, 17, 0x80802080);
+            guiDrawImage(RIGHT, y + 6 + SHIFT, 17, 0x80802080);
+            guiDrawImage(MID, y + 3 + SHIFT, 17, 0x80802080);
             break;
         }
         x = ACTIVE;

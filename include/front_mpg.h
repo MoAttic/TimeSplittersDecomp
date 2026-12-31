@@ -357,7 +357,6 @@ extern void drawCharName(PageInfo *page, u16 id, char *name, int selected);
 extern u8 flashalpha;
 extern int joybutton[4];
 extern unsigned int mcseq_flags;
-extern void drawBotImage(float x, int image, float y, u32 colour) __asm__("guiDrawImage");
 extern u8 quickflash;
 extern void drawSelectCharArrows(int y, char *text);
 #if defined(VERSION_US_1_1)
