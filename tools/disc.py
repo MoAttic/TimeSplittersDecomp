@@ -129,7 +129,9 @@ def emit(project, name):
 
 def whole_disc(project, name, boot, cart):
     """The cart of the whole disc from the cart of the boot program, whose bytes are boot. A machine with the disc
-    writes disc.tsv again, and one without reads the tracked file."""
+    writes disc.tsv again, and one without reads the tracked file. A project with no [disc] table tracks no disc."""
+    if project.disc is None:
+        return cart
     version = version_of(project, name)
     image = image_of(project, version)
     if image.is_file():

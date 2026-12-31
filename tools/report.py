@@ -724,7 +724,7 @@ def main():
     for ver in chosen:
         boot = Elf.read(dump(root, project, ver)).data
         cart = whole_disc(cake, ver, boot, report_version(root, project, ver))
-        print("report (%s): disc %d, blobs %d, container %d" % (
+        print("report (%s): measured %d, blobs %d, container %d" % (
             ver, cart["rom_size"], cart["blobs"]["total"], cart["container"]["total"]))
         carts.append(cart)
     write_progress(root, carts)
