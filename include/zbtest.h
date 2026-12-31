@@ -15,6 +15,16 @@ void zbtestAdvanceTestPtr(void);
 void zbtestAdvanceDrawPtr(void);
 void zbtestCopyZB(void);
 void zbtestDoTest(void);
+#ifdef VERSION_US_1_1
+void zbtestStartAddGlow(void);
+#else
+int zbtestStartAddGlow(void);
+#endif
+void zbtestEndAddGlow(void);
+void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag);
+int zbtestGetVisibleBias(int id, int second, int c);
+void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2);
+void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col);
 
 extern int CurrentAddIndex;
 extern int addptr;

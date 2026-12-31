@@ -234,7 +234,7 @@ Behavior:
 Parameters:
 
 - `x`: Left edge in pixels.
-- `in_y`: Top edge in pixels.
+- `y`: Top edge in pixels.
 - `w`: Full width in pixels.
 - `h`: Height in pixels.
 - `amount`: Fill fraction, 0 to 1. Not clamped.

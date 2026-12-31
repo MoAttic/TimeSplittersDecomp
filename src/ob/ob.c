@@ -10,6 +10,8 @@
 #include "../../include/hittest.h"
 #include "../../include/lv.h"
 #include "../../include/timer.h"
+#include "../../include/roomlight.h"
+#include "../../include/zbtest.h"
 
 void *memAlloc(int size, int align);
 Preload *preloadGetOb(int id);
@@ -2276,17 +2278,6 @@ void matrixroll(float m[4][4], float *axis, float angle);
 void matrixVec3Mul4Aligned(float m[4][4], float v[4], float out[4]);
 void sceVu0CopyMatrix(ObMatrix *destination, const ObMatrix *source);
 int ilinkGetNumLocalPlayers(void);
-int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity);
-#ifdef VERSION_US_1_1
-void zbtestStartAddGlow(void);
-#else
-int zbtestStartAddGlow(void);
-#endif
-void zbtestEndAddGlow(void);
-void zbtestAddPoint(int a, int b, int c, int x, int y, int depth, int flag);
-int zbtestGetVisibleBias(int id, int second, int c);
-void zbtestDrawFlareFx(int u0, int u1, float *pos, int u2);
-void zbtestDrawGlow(int u0, int u1, float x, float y, int sz, unsigned int col);
 
 /**
  * Append one DMA tag that calls a finished list.

@@ -479,7 +479,7 @@ void hudBaseGfx(void) {
  *   (full) and the rest dark. At 40/128 or less the fill alternates with grey on tickframenum bit
  *   16.
  * @param x Left edge in pixels.
- * @param in_y Top edge in pixels.
+ * @param y Top edge in pixels.
  * @param w Full width in pixels.
  * @param h Height in pixels.
  * @param amount Fill fraction, 0 to 1. Not clamped.

@@ -7,6 +7,7 @@ void roomlightRestart(void);
 void roomlightReset(void);
 void roomlightEnd(void);
 void roomlightTick(void);
+int roomlightGetRoomColourIntensity(int room, unsigned int *col, unsigned int *intensity);
 
 extern RoomProp **roomprops;
 #endif

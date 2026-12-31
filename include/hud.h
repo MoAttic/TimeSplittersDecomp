@@ -15,7 +15,7 @@ void hudMessageDraw(int player);
 void hudTick(void);
 void hudShowScore(int player, int val);
 void hudBaseGfx(void);
-void hudAmountBarGfx(int x, int in_y, int w, int h, float amount);
+void hudAmountBarGfx(int x, int y, int w, int h, float amount);
 int hudScoreWidth(void);
 void hudScoreGfx(int *input, int y, int xoff);
 void hudChallengeTimeLeftGfx(int y);
