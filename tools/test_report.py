@@ -581,7 +581,7 @@ class ReadmeCards(unittest.TestCase):
             self.assertEqual(lines[i - 1], "")
             self.assertEqual(lines[i + 1], "|---|")
             labels = re.findall(r"<code>(\S+) ", lines[i + 2])
-            self.assertEqual(labels, ["code", "data", "functions", "linking"])
+            self.assertEqual(labels, ["code", "data", "functions", "blobs", "linking"])
         self.assertNotIn("n/a", block.lower())
 
         committed = (repo / "README.md").read_text()
