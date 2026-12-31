@@ -6,6 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from cakeunbake.plugin import PluginError
+from cakeunbake.project import Version
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cc import compare_nops, ee_la, hazards, lis_slots, lui_constant, r5900_hilo_div, r5900_mfc1_mult, r5900_mult, r5900_sqrt  # noqa: E402
 from project import dump, load, versions  # noqa: E402
@@ -210,15 +213,12 @@ class MultiVersionHelpers(unittest.TestCase):
         disc[2048 * 16 + 156:2048 * 16 + 190] = root
         disc[2048 * 18:2048 * 18 + len(record)] = record
         disc[2048 * 19:2048 * 19 + len(program)] = program
-        with tempfile.TemporaryDirectory() as tmp:
-            image = os.path.join(tmp, "disc.iso")
-            with open(image, "wb") as f:
-                f.write(disc)
-            self.assertEqual(program_of(image, "us-2.0", "SLUS_200.90"), bytes(program))
-            self.assertIsNone(program_of(image, "eu", "SLES_500.78"))
-            with open(image, "wb") as f:
-                f.write(bytes(2048 * 20))
-            self.assertIsNone(program_of(image, "us-2.0", "SLUS_200.90"))
+        us = Version(name="us-2.0", dump=Path("disc"), program="SLUS_200.90")
+        eu = Version(name="eu", dump=Path("disc"), program="SLES_500.78")
+        self.assertEqual(program_of(bytes(disc), us), bytes(program))
+        self.assertIsNone(program_of(bytes(disc), eu))
+        with self.assertRaises(PluginError):
+            program_of(bytes(2048 * 20), us)
 
     def test_active_source_filters_version_ifdefs(self):
         src = (
