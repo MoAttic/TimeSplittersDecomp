@@ -178,7 +178,7 @@ class DataByObject(unittest.TestCase):
             cart, = json.loads((root / "progress.json").read_text())["carts"]
             self.assertEqual(cart["data"], dict(matched=16, exact=16, fuzzy=0, total=48,
                                                 packed=dict(exact=0, total=0)))
-            units = json.loads((root / "report.eu.json").read_text())["units"]
+            units = json.loads((root / "docs/Artifacts/report-eu.json").read_text())["units"]
             self.assertEqual({u["name"]: u["measures"]["matched_data"] for u in units},
                              {"pinned.c.0": "16", "dumped.c.0": "0", "held.c.0": "0"})
 
@@ -546,7 +546,7 @@ class Container(unittest.TestCase):
             with patch("report.dump", return_value=root / "program"), patch("report.Elf", reader(elf)), \
                     patch("report.HAND_WRITTEN", frozenset()), patch("sys.stdout", io.StringIO()):
                 cart = report_version(root, project, "eu")
-            return cart, json.loads((root / "report.eu.json").read_text())
+            return cart, json.loads((root / "docs/Artifacts/report-eu.json").read_text())
 
     FIXTURE = ("a.c\t0\ta\t.text\t100\t130\tcode\nvu.vsm\t0\tvu\t.vutext\t300\t310\tcode\n",
                "one\t0x100\t12\tfunc\ta.c\tglobal\ntwo\t0x110\t32\tfunc\ta.c\tglobal\n",
@@ -640,7 +640,7 @@ class ObjdiffReport(unittest.TestCase):
                   patch.object(sys, "argv", ["report", scratch, "eu"]),
                   patch("sys.stdout", new_callable=io.StringIO)):
                 main()
-            report = json.loads((root / "report.eu.json").read_text())
+            report = json.loads((root / "docs/Artifacts/report-eu.json").read_text())
             cart, = json.loads((root / "progress.json").read_text())["carts"]
 
             self.assertEqual(report["version"], 2)

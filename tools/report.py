@@ -1,4 +1,4 @@
-"""Write progress.json, report.<v>.json, the overview svg and map json under docs/Artifacts and the README block.
+"""Write progress.json, the README block and, under docs/Artifacts, report-<v>.json, the overview svg and map json.
 
     python3 -I tools/report.py ROOT [VERSION ...]
 
@@ -24,10 +24,10 @@ zero fill between sections, each read by a decoder of cakeunbake) and the proven
 .text (tools/alignment.py, zero in the dump), which leaves the code. No byte of the program is a blob.
 
 progress.json and the README then count the whole disc: tools/disc.py grows the cart of the program with the other
-programs, the blobs and the container of versions/<v>/disc.tsv. The map, the overview and report.<v>.json stay those of
+programs, the blobs and the container of versions/<v>/disc.tsv. The map, the overview and report-<v>.json stay those of
 the program.
 
-report.<v>.json is the objdiff report.proto report of the same walk, one unit per source object. Its matched
+report-<v>.json is the objdiff report.proto report of the same walk, one unit per source object. Its matched
 figures count exact bytes and functions, and fuzzy_match_percent counts exact and fuzzy code together.
 """
 import collections
@@ -683,7 +683,7 @@ def report_version(root, project, version):
         f.write("\n".join(out) + "\n")
 
     # @PersistentWrite: the report json is committed and read by the progress trackers
-    with open(os.path.join(root, "report.%s.json" % version), "w") as f:
+    with open(os.path.join(root, "docs", "Artifacts", "report-%s.json" % version), "w") as f:
         json.dump(objdiff_report(root, units, functions, done_objs, data_objs, fill, cart), f, indent=2)
         f.write("\n")
 
