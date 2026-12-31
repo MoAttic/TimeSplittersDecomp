@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from disc import ENTRY, HEADER, MAGIC, pack_parts  # noqa: E402
+from disc import ENTRY, HEADER, MAGIC, file_parts, pack_parts  # noqa: E402
 
 
 def pack(files, gap=b"\0\0\0\0"):
@@ -33,6 +33,12 @@ class PackParts(unittest.TestCase):
     def test_a_folder_of_no_kind_is_refused(self):
         with self.assertRaisesRegex(SystemExit, "folder of no kind"):
             pack_parts(pack([("movie/a.pss", b"abc")]), "p")
+
+
+class FileParts(unittest.TestCase):
+    def test_a_music_stream_is_one_blob_of_music_and_another_file_has_no_parts(self):
+        self.assertEqual(file_parts("MUSIC/1001.MSC", b"abcd"), [{"start": 0, "size": 4, "kind": "music"}])
+        self.assertIsNone(file_parts("SYSTEM.CNF", b"abcd"))
 
 
 if __name__ == "__main__":

@@ -1,10 +1,11 @@
-"""Split the packs of a disc and write the tracked `versions/<v>/disc.tsv`.
+"""Split the packs and music of a disc and write the tracked `versions/<v>/disc.tsv`.
 
     python3 -I tools/disc.py ROOT [VERSION ...]
 
 CakeUnbake names every byte of the disc that the game does not: the volume, the programs, filler, slack and the tail.
 This names the bytes of each P4CK pack in `build/<v>/disc-splits.json`: each stored file is a blob of its kind, and
 the header, the directory and the zero gaps are the pack format itself. src/file/file.c holds the layout of a pack.
+Each music stream is a blob of its own.
 A machine without the disc reads the tracked `disc.tsv`.
 """
 import json
@@ -80,12 +81,24 @@ def pack_parts(data, where):
     return parts
 
 
+def file_parts(path, data):
+    """The parts of one file of the disc, or None for a file that is neither a pack nor a music stream."""
+    if data.startswith(MAGIC):
+        return pack_parts(data, path)
+    if path.startswith("MUSIC/") and path.endswith(".MSC"):
+        return [{"start": 0, "size": len(data), "kind": "music"}]
+    return None
+
+
 def splits(volume):
-    """The parts of every pack of a volume, by the path CakeUnbake gives the file."""
+    """The parts of every pack and music stream of a volume, by the path CakeUnbake gives the file."""
     out = {}
     for span in Iso9660(volume).spans():
-        if span.kind == FILE and volume[span.start:span.start + len(MAGIC)] == MAGIC:
-            out[span.path] = pack_parts(volume[span.start:span.start + span.size], span.path)
+        if span.kind != FILE:
+            continue
+        parts = file_parts(span.path, volume[span.start:span.start + span.size])
+        if parts is not None:
+            out[span.path] = parts
     return out
 
 
