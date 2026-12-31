@@ -3942,11 +3942,7 @@ void spawn(Enemy *e) {
             else c->miss = value;
         }
     }
-    {
-        float delay = c->slowness;
-        register float total __asm__("$f0") = delay + 0.25f;
-        c->spread *= total;
-    }
+    c->spread *= c->slowness + 0.25f;
     from[0] = e->pos[0];
     from[1] = e->pos[1];
     from[2] = e->pos[2];
