@@ -8,6 +8,7 @@ when the build gives its bytes back for that version. Nothing here is guessed.
 
 C that holds inline assembly counts as fuzzy, not exact: asm or __asm__, register pins included, or a macro
 or inline function that reaches either. The hardware macros of include/eesync.h are the one exception.
+The data of such a file counts as fuzzy data once no function of it is unmatched.
 
 It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
 reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
@@ -447,6 +448,18 @@ def report_version(root, project, version):
                        if s in DATA and (p, o) in done_objs and not p.endswith(HAND)
                        and DATA_INCLUDE.search(stub(p, o))}
     fuzzy_data = sum(b - a for p, o, s, a, b in units if s in DATA and (p, o) in fuzzy_data_objs)
+    in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
+
+    # A C source that the whole-file rule refuses still gives its data as reach, never as exact, when every function
+    # of it is matched, no object of it includes dump data and none stands on the fallback list.
+    def has_c(p):
+        return p.endswith(".c") and not dump_data_unit(root, p, data_paths)
+
+    blocked = {p for p, o, *_ in units if has_c(p) and (is_fb(p, o) or DATA_INCLUDE.search(stub(p, o)))}
+    blocked |= {p for _n, a, _s, _label in funcs if not in_hand(a)
+                for p, _o, sec, x, y in units if sec in CODE and x <= a < y}
+    reach_data = sum(b - a for p, o, s, a, b in units
+                     if s in DATA and (p, o) not in done_objs and has_c(p) and p not in blocked)
     fuzzy_code = sum(s for _, _, s, label in funcs if label in fuzzy)
     hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
     asm_code = sum(b - a for a, b in hand_only)
@@ -461,7 +474,6 @@ def report_version(root, project, version):
     with open(os.path.join(root, "build", version, "blobs-decoded.json"), "w") as f:
         json.dump([s.as_json() for s in blob_spans], f, indent=1)
         f.write("\n")
-    in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
     fn_hand = sum(1 for _n, a, _s, _label in funcs if in_hand(a))
     disc = v["program"].replace("_", "-").replace(".", "")
     release = v.get("release", "2.00")
@@ -469,7 +481,8 @@ def report_version(root, project, version):
         "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
         "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code,
                          packed={"exact": 0, "fuzzy": 0, "total": 0}),
-        "data": progress(data_hand, data_total, fuzzy_data, packed={"exact": 0, "total": 0}),
+        "data": progress(data_hand + reach_data, data_total, fuzzy_data + reach_data,
+                         packed={"exact": 0, "total": 0}),
         "packed_rom": {"exact": 0, "fuzzy": 0, "total": 0},
         "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
         "blobs": {"decoded": blobs_done, "estimate": 0, "total": blobs_total},

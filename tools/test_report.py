@@ -97,7 +97,42 @@ class HardwareMacros(unittest.TestCase):
             with patch("report.dump", return_value=rom), patch("report.Elf", reader(program(sections, 0x100))):
                 cart = report_version(root, project, "eu")
             self.assertEqual(cart["functions"], dict(matched=2, exact=1, fuzzy=1, asm=0, total=2))
-            self.assertEqual(cart["data"], dict(matched=16, exact=16, fuzzy=0, total=48,
+            self.assertEqual(cart["data"], dict(matched=48, exact=16, fuzzy=32, total=48,
+                                                packed=dict(exact=0, total=0)))
+
+
+class DataReach(unittest.TestCase):
+    def test_file_with_an_unmatched_function_gets_no_data_reach(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
+            root = Path(scratch)
+            write_hardware_header(root)
+            version_dir = root / "versions" / "eu"
+            version_dir.mkdir(parents=True)
+            (version_dir / "units.tsv").write_text(
+                UNITS_HEAD +
+                "pinned.c\t0\tpinned\t.text\t100\t110\tcode\n"
+                "stubbed.c\t0\tstubbed\t.text\t110\t130\tcode\n"
+                "pinned.c\t0\tpinned\t.data\t200\t210\tdata\n"
+                "stubbed.c\t0\tstubbed\t.data\t210\t230\tdata\n")
+            (version_dir / "symbols.tsv").write_text(
+                SYMBOLS_HEAD +
+                "pinned\t0x100\t16\tfunc\tpinned.c\tglobal\n"
+                "other\t0x110\t16\tfunc\tstubbed.c\tglobal\n"
+                "missing\t0x120\t16\tfunc\tstubbed.c\tglobal\n")
+            (root / "src").mkdir()
+            (root / "src" / "pinned.c").write_text('void pinned(void) {\n    __asm__("");\n}\n')
+            (root / "src" / "stubbed.c").write_text(
+                'void other(void) {\n    __asm__("");\n}\n__asm__(".include \\"asm/fn/missing.s\\"");\n')
+            (root / "program").touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x30)
+            sections[".data"] = SimpleNamespace(addr=0x200, offset=0xB0, size=0x30)
+            project = {"version": [{"name": "eu", "program": "TEST_000.00", "country": "EU",
+                                    "hash": "0" * 64, "description": "Test disc."}]}
+            with patch("report.dump", return_value=root / "program"), \
+                    patch("report.Elf", reader(program(sections, 0x100))), patch("sys.stdout", io.StringIO()):
+                cart = report_version(root, project, "eu")
+            self.assertEqual(cart["data"], dict(matched=16, exact=0, fuzzy=16, total=48,
                                                 packed=dict(exact=0, total=0)))
 
 
