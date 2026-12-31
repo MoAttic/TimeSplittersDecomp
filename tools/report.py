@@ -7,8 +7,13 @@ stands as hand-written assembly in the original (.s, .S, .vsm, .dsm); a unit who
 when the build gives its bytes back for that version. Nothing here is guessed.
 
 C that holds inline assembly counts as fuzzy, not exact: asm or __asm__, register pins included, or a macro
-or inline function that reaches either. The hardware macros of include/eesync.h are the one exception.
-The data of such a file counts as fuzzy data once no function of it is unmatched.
+or inline function that reaches either. The hardware macros of include/eesync.h are one exception. The other is a
+routine of HAND_WRITTEN, which counts as exact while its body holds a comment that starts "Hand-written assembly:"
+and says why.
+
+Data counts as exact by object: the data of a C file counts once no function of it is unmatched, even when one is
+fuzzy, unless an object of it includes dump data or stands on the fallback list. The data of an object that holds no
+inline assembly and includes dump data counts as fuzzy data.
 
 It also writes build/<v>/functions.tsv, each function as exact, fuzzy or unmatched in the columns cakeunbake
 reads, so `cakeunbake phase` measures Phase 1 and Phase 4 from this build.
@@ -53,6 +58,37 @@ FAKEMATCHES = frozenset({
     ("pad/pad.c", "padSetRoomNums"),  # a test that sets a local nobody reads again
     ("sound/sound.c", "soundCalcVol"),  # a clamp of a local nobody reads again
 })
+# Routines proven to be hand-written assembly, by unit and name. Each counts as exact, and only while its body holds
+# the evidence comment: a fixed register ABI, a trapping addi loop or an instruction only the hardware has.
+HAND_WRITTEN = frozenset({
+    ("lib/sce/libvu0.c", "sceVu0MulMatrix"),
+    ("lib/sce/libvu0.c", "sceVu0TransposeMatrix"),
+    ("lib/sce/libvu0.c", "sceVu0InversMatrix"),
+    ("lib/sce/libvu0.c", "sceVu0DivVector"),
+    ("lib/sce/libvu0.c", "sceVu0DivVectorXYZ"),
+    ("lib/sce/libvu0.c", "sceVu0InterVector"),
+    ("lib/sce/libvu0.c", "sceVu0ScaleVector"),
+    ("lib/sce/libvu0.c", "sceVu0TransMatrix"),
+    ("lib/sce/libvu0.c", "sceVu0CopyVector"),
+    ("lib/sce/libvu0.c", "sceVu0CopyMatrix"),
+    ("lib/sce/libvu0.c", "_sceVu0ecossin"),
+    ("lib/sce/libvu0.c", "sceVu0RotMatrixZ"),
+    ("lib/sce/libvu0.c", "sceVu0RotMatrixX"),
+    ("lib/sce/libvu0.c", "sceVu0RotMatrixY"),
+    ("lib/sce/libvu0.c", "sceVu0ClampVector"),
+    ("lib/sce/libvu0.c", "sceVu0RotTransPersN"),
+    ("lib/sce/libvu0.c", "sceVu0InterVectorXYZ"),
+    ("lib/sce/libvu0.c", "sceVu0ScaleVectorXYZ"),
+    ("lib/sce/libvu0.c", "sceVu0ClipAll"),
+    ("lib/sce/libvu0.c", "sceVpu0Reset"),
+    ("fx/roomlight.c", "vtxlistcolour"),
+    ("lib/sce/graphdev.c", "sceGsResetPath"),
+    ("lib/sce/sifcmd.c", "sceSifWriteBackDCache"),
+    ("lib/sce/thread.c", "iWakeupThread"),
+    ("util/rnd.c", "newrnd2"),
+    ("util/rtc.c", "getOsdConfigParam2"),
+})
+EVIDENCE = re.compile(r"(?://|/\*)\s*Hand-written assembly:\s*(?!\*/)\S")
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 
@@ -108,7 +144,7 @@ def objdiff_measures(n):
     return out
 
 
-def objdiff_unit(root, key, pieces, functions, done, fuzzy_data):
+def objdiff_unit(root, key, pieces, functions, done, exact_data):
     """The report.proto ReportUnit of one source object and its counts. functions holds (label, address, size,
     state), where state is exact, fuzzy or unmatched."""
     path = key[0]
@@ -118,7 +154,7 @@ def objdiff_unit(root, key, pieces, functions, done, fuzzy_data):
     matched_code = code if done else sum(size for _l, _a, size, state in functions if state == "exact")
     n = collections.Counter(
         total_code=code, reach_code=matched_code + fuzzy, matched_code=matched_code, total_data=data,
-        matched_data=data if done and not fuzzy_data else 0, total_functions=len(functions),
+        matched_data=data if exact_data else 0, total_functions=len(functions),
         matched_functions=sum(1 for *_, state in functions if state == "exact"), total_units=1)
     source = "src/" + path if os.path.exists(os.path.join(root, "src", path)) else None
     complete = source is not None and all(n["matched_" + k] == n["total_" + k]
@@ -145,7 +181,7 @@ def require_unit_sums(cart, n):
         raise SystemExit("report (%s): the units sum to %s and progress.json holds %s" % (cart["version"], summed, held))
 
 
-def objdiff_report(root, units, functions, done_objs, fuzzy_data_objs, cart):
+def objdiff_report(root, units, functions, done_objs, data_objs, cart):
     """The report.proto Report of one version. functions holds (owner, label, address, size, state)."""
     spans = collections.OrderedDict()
     for p, o, sec, a, b in units:
@@ -157,7 +193,7 @@ def objdiff_report(root, units, functions, done_objs, fuzzy_data_objs, cart):
     categories = {"game": collections.Counter(), "sdk": collections.Counter()}
     out = []
     for key, pieces in spans.items():
-        unit, n = objdiff_unit(root, key, pieces, owned[key], key in done_objs, key in fuzzy_data_objs)
+        unit, n = objdiff_unit(root, key, pieces, owned[key], key in done_objs, key in data_objs)
         out.append(unit)
         total.update(n)
         categories[unit["metadata"]["progress_categories"][0]].update(n)
@@ -328,14 +364,38 @@ WORD = re.compile(r"\w+")
 BRACE = re.compile(r"[{}]")
 
 
-def body_words(source, start):
-    """The words of the body that opens just before start, in C stripped of comments and literals."""
+def body_end(source, start):
+    """Where the body that opens just before start closes, in C stripped of comments and literals."""
     depth = 1
     for brace in BRACE.finditer(source, start):
         depth += 1 if brace[0] == "{" else -1
         if not depth:
-            return set(WORD.findall(source, start, brace.start()))
+            return brace.start()
     raise ValueError("Unclosed C function body at offset %d" % start)
+
+
+def body_words(source, start):
+    """The words of the body that opens just before start, in C stripped of comments and literals."""
+    return set(WORD.findall(source, start, body_end(source, start)))
+
+
+def blank_non_code(text):
+    """text with each comment and literal turned to spaces, so every offset and line stays where it was."""
+    return NON_CODE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
+
+
+def definition_of(name):
+    """The pattern of the definition of name. It starts at the declaration so a call inside a condition cannot
+    match."""
+    return re.compile(r"^[ \t]*(?!(?:else|return)\b)[A-Za-z_][\w\s*]*[\s*]%s\s*\([^;{]*\)\s*{" % re.escape(name),
+                      re.M)
+
+
+def require_evidence(path, name, body):
+    """A listed routine counts only while its own body says why it is assembly."""
+    if not any(EVIDENCE.match(found[0]) for found in NON_CODE.finditer(body)):
+        raise SystemExit("report: %s lists %s as hand-written and its body holds no 'Hand-written assembly:' comment"
+                         % (path, name))
 
 
 def asm_names(root, path, text, version, ordinal):
@@ -415,27 +475,43 @@ def report_version(root, project, version):
     part = {}
     for p, o, sec, a, b in units:
         if (p, o) not in done_objs and not is_fb(p, o) and sec in CODE and "asm/%s.%d.s" % (p, o) not in stub(p, o):
-            part[p, o] = NON_CODE.sub(" ", stub(p, o))
+            part[p, o] = blank_non_code(stub(p, o))
     fn_c = set()
     fuzzy = set()
     declared = set()
+    proven = set()
+    held = set()
     for n, a, _s, label in funcs:
-        # Start at the declaration so a call inside a condition cannot match.
-        definition = r"^[ \t]*(?!(?:else|return)\b)[A-Za-z_][\w\s*]*[\s*]%s\s*\([^;{]*\)\s*{" % re.escape(n)
+        definition = definition_of(n)
         for p, o, sec, x, y in units:
+            if sec in CODE and x <= a < y:
+                held.add((p, n))
             if (p, o) in part and sec in CODE and x <= a < y:
                 source = part[p, o]
-                match = re.search(definition, source, re.MULTILINE)
+                match = definition.search(source)
                 if match:
                     fn_c.add(label)
                     if (p, n) in FAKEMATCHES:
                         declared.add((p, n))
                         fuzzy.add(label)
+                    elif (p, n) in HAND_WRITTEN:
+                        require_evidence(p, n, stub(p, o)[match.end():body_end(source, match.end())])
+                        proven.add((p, n))
                     elif not names(p, o).isdisjoint(body_words(source, match.end())):
                         fuzzy.add(label)
     stale = {(p, n) for p, n in FAKEMATCHES if any(p == unit for unit, *_ in units)} - declared
     if stale:
         raise SystemExit("report: a declared fakematch names no function: %s" % sorted(stale))
+
+    def defined(p, n):
+        with open(os.path.join(root, "src", p)) as f:
+            return definition_of(n).search(blank_non_code(f.read()))
+
+    # A version may leave a listed routine out of its source, so only one it holds or one no source defines is stale.
+    stale = {(p, n) for p, n in HAND_WRITTEN - proven
+             if any(p == unit for unit, *_ in units) and ((p, n) in held or not defined(p, n))}
+    if stale:
+        raise SystemExit("report: a listed hand-written routine names no function: %s" % sorted(stale))
     hand_ranges = [(a, b) for p, o, sec, a, b in units if (p, o) in done_objs]
     hand_ranges += [(a, a + s) for _, a, s, label in funcs if label in fn_c]
     hand_code = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in CODE) + sum(
@@ -443,23 +519,25 @@ def report_version(root, project, version):
     code_total = sum(b - a for _p, _o, s, a, b in units if s in CODE)
     data_total = sum(b - a for _p, _o, s, a, b in units if s in DATA)
     data_hand = sum(b - a for p, o, s, a, b in units if (p, o) in done_objs and s in DATA)
-    # Partial and fallback data remain unmatched. Only split the existing whole-unit credit.
+    # The data of a whole object that includes dump data is fuzzy, never exact.
     fuzzy_data_objs = {(p, o) for p, o, s, _a, _b in units
                        if s in DATA and (p, o) in done_objs and not p.endswith(HAND)
                        and DATA_INCLUDE.search(stub(p, o))}
     fuzzy_data = sum(b - a for p, o, s, a, b in units if s in DATA and (p, o) in fuzzy_data_objs)
     in_hand = lambda addr: any(a <= addr < b for a, b in hand_ranges)  # noqa: E731
 
-    # A C source that the whole-file rule refuses still gives its data as reach, never as exact, when every function
-    # of it is matched, no object of it includes dump data and none stands on the fallback list.
+    # A C source that the whole-file rule refuses still has exact data, which the build gives back byte for byte,
+    # when every function of it is matched, no object of it includes dump data and none stands on the fallback list.
     def has_c(p):
         return p.endswith(".c") and not dump_data_unit(root, p, data_paths)
 
     blocked = {p for p, o, *_ in units if has_c(p) and (is_fb(p, o) or DATA_INCLUDE.search(stub(p, o)))}
     blocked |= {p for _n, a, _s, _label in funcs if not in_hand(a)
                 for p, _o, sec, x, y in units if sec in CODE and x <= a < y}
-    reach_data = sum(b - a for p, o, s, a, b in units
-                     if s in DATA and (p, o) not in done_objs and has_c(p) and p not in blocked)
+    by_object = {(p, o) for p, o, s, _a, _b in units
+                 if s in DATA and (p, o) not in done_objs and has_c(p) and p not in blocked}
+    object_data = sum(b - a for p, o, s, a, b in units if s in DATA and (p, o) in by_object)
+    data_objs = (done_objs - fuzzy_data_objs) | by_object
     fuzzy_code = sum(s for _, _, s, label in funcs if label in fuzzy)
     hand_only = [(a, b) for p, _o, sec, a, b in units if p.endswith(HAND) and sec in CODE]
     asm_code = sum(b - a for a, b in hand_only)
@@ -481,7 +559,7 @@ def report_version(root, project, version):
         "id": disc, "version": version, "kind": "disc", "rom_size": rom_size,
         "code": progress(hand_code, code_total, fuzzy_code, asm=asm_code,
                          packed={"exact": 0, "fuzzy": 0, "total": 0}),
-        "data": progress(data_hand + reach_data, data_total, fuzzy_data + reach_data,
+        "data": progress(data_hand + object_data, data_total, fuzzy_data,
                          packed={"exact": 0, "total": 0}),
         "packed_rom": {"exact": 0, "fuzzy": 0, "total": 0},
         "functions": progress(fn_hand, len(funcs), len(fuzzy), asm=asm_fn),
@@ -542,7 +620,7 @@ def report_version(root, project, version):
     for sec in DATA:
         s = elf.section(sec)
         for p, o, us, a, b in units:
-            if us == sec and (p, o) in done_objs:
+            if us == sec and (p, o) in done_objs | by_object:
                 spans.append((a - s.addr + s.offset, b - s.addr + s.offset))
     spans += [(s.start, s.end) for s in blob_spans]
     for a, b in spans:
@@ -569,7 +647,7 @@ def report_version(root, project, version):
 
     # @PersistentWrite: the report json is committed and read by the progress trackers
     with open(os.path.join(root, "report.%s.json" % version), "w") as f:
-        json.dump(objdiff_report(root, units, functions, done_objs, fuzzy_data_objs, cart), f, indent=2)
+        json.dump(objdiff_report(root, units, functions, done_objs, data_objs, cart), f, indent=2)
         f.write("\n")
 
     summary = ", ".join((key + " {matched} of {total} (exact {exact}, fuzzy {fuzzy})").format(**cart[key])

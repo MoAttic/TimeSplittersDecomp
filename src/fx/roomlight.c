@@ -93,6 +93,7 @@ void roomlightEnd(void)
  */
 void vtxlistcolour(unsigned *src, unsigned *dst, int count, unsigned col, unsigned fac)
 {
+    /* Hand-written assembly: EE parallel byte instructions in fixed registers, in a trapping addi loop. */
     /* EE parallel byte arithmetic has no C form. */
     __asm__ __volatile__(
         ".set noreorder\n\t"

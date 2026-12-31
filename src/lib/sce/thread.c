@@ -34,6 +34,7 @@ static inline int currentThread(void)
  */
 int iWakeupThread(int thread)
 {
+	/* Hand-written assembly: the inlined system call -47 takes its number in $3 and answers in $2. */
 	struct thread_status status;
 	int priority;
 

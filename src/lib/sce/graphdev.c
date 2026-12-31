@@ -105,6 +105,7 @@ struct gs_params *sceGsGetGParam(void)
  */
 void sceGsResetPath(void)
 {
+	/* Hand-written assembly: sync, cfc2 and ctc2 of vi28 and sync.p, on a value pinned to $4. */
 	register unsigned int control __asm__("$4") = 0;
 	/* Two VIF codes packets that clear the VIF1 registers. */
 	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {

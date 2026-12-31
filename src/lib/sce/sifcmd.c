@@ -447,6 +447,7 @@ int _sceSifCmdIntrHdlr(void)
  */
 void sceSifWriteBackDCache(void *address, int size)
 {
+	/* Hand-written assembly: cache 0x18 between syncs, in fixed registers, with its own jr $31. */
 	register unsigned int line __asm__("$8");
 	register int rem __asm__("$9");
 	register int groups __asm__("$10");

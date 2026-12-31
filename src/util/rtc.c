@@ -111,6 +111,7 @@ void getHoursMinutesSeconds(int *h, int *m, int *s)
  */
 void getOsdConfigParam2(unsigned char *param, int size, int offset)
 {
+	/* Hand-written assembly: system call 111 takes its number in $3 and the arguments where they arrived. */
 	__asm__ volatile("li $3,111\n\tsyscall");
 }
 #endif

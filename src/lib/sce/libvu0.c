@@ -97,6 +97,7 @@ void sceVu0ApplyMatrix(Vector out, Matrix matrix, const Vector in)
  */
 void sceVu0MulMatrix(Matrix out, Matrix a, Matrix b)
 {
+	/* Hand-written assembly: the row loop counts down in $7 with the trapping addi. */
 	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%2")
 		"li $7,4\n\t1:\n\t" TRANSFORM("%1") STORE("$vf9") "\n\t"
 		NEXT_ROW("$7", "%1", "%0") ".set reorder"
@@ -179,6 +180,7 @@ void sceVu0Normalize(Vector out, const Vector in)
  */
 void sceVu0TransposeMatrix(Matrix out, Matrix in)
 {
+	/* Hand-written assembly: 128 bit rows stay in $8 to $15 for pextlw, pextuw, pcpyld and pcpyud. */
 	/* Interleave words in each row pair, then combine their doublewords. */
 	__asm__ volatile(
 		"lq $8,0(%1)\n\tlq $9,16(%1)\n\tlq $10,32(%1)\n\tlq $11,48(%1)\n\t"
@@ -198,6 +200,7 @@ void sceVu0TransposeMatrix(Matrix out, Matrix in)
  */
 void sceVu0InversMatrix(Matrix out, Matrix in)
 {
+	/* Hand-written assembly: 128 bit rows stay in $8 to $15 for the EE interleave and the moves to VU0. */
 	/* Transpose the orthonormal basis and apply it to the negated translation. */
 	__asm__ volatile(
 		"lq $8,0(%1)\n\tlq $9,16(%1)\n\tlq $10,32(%1)\n\tlqc2 $vf4,48(%1)\n\t"
@@ -223,6 +226,7 @@ void sceVu0InversMatrix(Matrix out, Matrix in)
  */
 void sceVu0DivVector(Vector out, const Vector in, float scale)
 {
+	/* Hand-written assembly: the scale crosses from the FPU to VU0 through the fixed register $8. */
 	DIVIDE("xyzw", out, in, scale);
 }
 
@@ -236,6 +240,7 @@ void sceVu0DivVector(Vector out, const Vector in, float scale)
  */
 void sceVu0DivVectorXYZ(Vector out, const Vector in, float scale)
 {
+	/* Hand-written assembly: the scale crosses from the FPU to VU0 through the fixed register $8. */
 	DIVIDE("xyz", out, in, scale);
 }
 
@@ -258,6 +263,7 @@ void sceVu0DivVectorXYZ(Vector out, const Vector in, float scale)
  */
 void sceVu0InterVector(Vector out, const Vector a, const Vector b, float weight)
 {
+	/* Hand-written assembly: the weight crosses from the FPU to VU0 through the fixed register $8. */
 	INTERPOLATE("xyzw", "", out, a, b, weight);
 }
 
@@ -309,6 +315,7 @@ void sceVu0MulVector(Vector out, const Vector a, const Vector b)
  */
 void sceVu0ScaleVector(Vector out, const Vector in, float scale)
 {
+	/* Hand-written assembly: the scale crosses from the FPU to VU0 through the fixed register $8. */
 	__asm__ volatile(LOAD_LEFT LOAD_SCALE "vmulx.xyzw $vf6xyzw,$vf4xyzw,$vf5x\n\t" STORE("$vf6")
 		: : "r"(out), "r"(in), "f"(scale) : "$8", "memory");
 }
@@ -323,6 +330,7 @@ void sceVu0ScaleVector(Vector out, const Vector in, float scale)
  */
 void sceVu0TransMatrix(Matrix out, Matrix in, const Vector offset)
 {
+	/* Hand-written assembly: rows 0 to 2 move by lq and sq through the fixed registers $7 to $9. */
 	/* Add the offset to the translation row, preserving its w component. */
 	__asm__ volatile(
 		"lqc2 $vf4,0(%2)\n\tlqc2 $vf5,48(%1)\n\t"
@@ -342,6 +350,7 @@ void sceVu0TransMatrix(Matrix out, Matrix in, const Vector offset)
  */
 void sceVu0CopyVector(Vector out, const Vector in)
 {
+	/* Hand-written assembly: one lq and sq through the fixed register $6. */
 	__asm__ volatile("lq $6,0(%1)\n\tsq $6,0(%0)" : : "r"(out), "r"(in) : "$6", "memory");
 }
 
@@ -355,6 +364,7 @@ void sceVu0CopyVector(Vector out, const Vector in)
  */
 void sceVu0CopyMatrix(Matrix out, Matrix in)
 {
+	/* Hand-written assembly: four rows move by lq and sq through the fixed registers $6 to $9. */
 	/* Read every row before writing so the buffers can overlap. */
 	__asm__ volatile(
 		"lq $6,0(%1)\n\tlq $7,16(%1)\n\tlq $8,32(%1)\n\tlq $9,48(%1)\n\t"
@@ -438,6 +448,7 @@ void sceVu0UnitMatrix(Matrix out)
  */
 void _sceVu0ecossin(void)
 {
+	/* Hand-written assembly: a private ABI, with the sign in $7 and the result in VU0 registers. */
 	register float *coefficients __asm__("$8") = S5432;
 	__asm__ volatile(".set noreorder\n\t"
 		"lqc2 $vf5,0(%0)\n\tvmr32.w $vf6w,$vf6w\n\t"
@@ -492,6 +503,7 @@ void _sceVu0ecossin(void)
  */
 void sceVu0RotMatrixZ(Matrix out, Matrix in, float angle)
 {
+	/* Hand-written assembly: private call that keeps $31 in $6, sign in $7, and a trapping addi row loop. */
 	ROTATE("vmove.xyzw $vf9xyzw,$vf0xyzw\n\tvsub.xyz $vf9xyz,$vf9xyz,$vf9xyz\n\t"
 		"vmr32.xyzw $vf8xyzw,$vf9xyzw\n\tvsub.zw $vf4zw,$vf4zw,$vf4zw\n\t"
 		"vaddx.y $vf6y,$vf5y,$vf4x\n\tvaddy.x $vf6x,$vf5x,$vf4y\n\t"
@@ -510,6 +522,7 @@ void sceVu0RotMatrixZ(Matrix out, Matrix in, float angle)
  */
 void sceVu0RotMatrixX(Matrix out, Matrix in, float angle)
 {
+	/* Hand-written assembly: private call that keeps $31 in $6, sign in $7, and a trapping addi row loop. */
 	ROTATE(FIXED_AXIS("x", "$vf6")
 		"vaddx.z $vf7z,$vf5z,$vf4x\n\tvaddy.y $vf7y,$vf5y,$vf4y\n\t"
 		"vsubx.y $vf8y,$vf5y,$vf4x\n\tvaddy.z $vf8z,$vf5z,$vf4y\n\t");
@@ -527,6 +540,7 @@ void sceVu0RotMatrixX(Matrix out, Matrix in, float angle)
  */
 void sceVu0RotMatrixY(Matrix out, Matrix in, float angle)
 {
+	/* Hand-written assembly: private call that keeps $31 in $6, sign in $7, and a trapping addi row loop. */
 	ROTATE(FIXED_AXIS("y", "$vf7")
 		"vsubx.z $vf6z,$vf5z,$vf4x\n\tvaddy.x $vf6x,$vf5x,$vf4y\n\t"
 		"vaddx.x $vf8x,$vf5x,$vf4x\n\tvaddy.z $vf8z,$vf5z,$vf4y\n\t");
@@ -559,6 +573,7 @@ void sceVu0RotMatrix(Matrix out, Matrix in, const Vector angles)
  */
 void sceVu0ClampVector(Vector out, const Vector in, float low, float high)
 {
+	/* Hand-written assembly: both bounds cross from the FPU to VU0 through the fixed registers $8 and $9. */
 	__asm__ volatile(
 		"mfc1 $8,%2\n\tmfc1 $9,%3\n\tlqc2 $vf6,0(%1)\n\t"
 		"qmtc2 $8,$vf4\n\tqmtc2 $9,$vf5\n\t"
@@ -757,6 +772,7 @@ void sceVu0DropShadowMatrix(Matrix out, const Vector light, float a, float b, fl
  */
 void sceVu0RotTransPersN(IntVector *out, Matrix matrix, Vector *in, int count, int mode)
 {
+	/* Hand-written assembly: the vertex loop steps the count and both pointers with the trapping addi. */
 	__asm__ volatile(".set noreorder\n\t" LOAD_MATRIX("%3") "1:\n\t" TRANSFORM("%1")
 		PROJECT("%4") ".set noreorder\n\t" STORE("$vf10") "\n\t" NEXT_ROW("%2", "%1", "%0") ".set reorder"
 		: "+r"(out), "+r"(in), "+r"(count) : "r"(matrix), "r"(mode) : "memory");
@@ -808,6 +824,7 @@ void sceVu0CopyVectorXYZ(Vector out, const Vector in)
  */
 void sceVu0InterVectorXYZ(Vector out, const Vector a, const Vector b, float weight)
 {
+	/* Hand-written assembly: the weight crosses from the FPU to VU0 through the fixed register $8. */
 	INTERPOLATE("xyz", "vmove.w $vf9w,$vf4w\n\t", out, a, b, weight);
 }
 
@@ -820,6 +837,7 @@ void sceVu0InterVectorXYZ(Vector out, const Vector a, const Vector b, float weig
  */
 void sceVu0ScaleVectorXYZ(Vector out, const Vector in, float scale)
 {
+	/* Hand-written assembly: the scale crosses from the FPU to VU0 through the fixed register $8. */
 	__asm__ volatile(LOAD_LEFT LOAD_SCALE "vmulx.xyz $vf4xyz,$vf4xyz,$vf5x\n\t" STORE("$vf4")
 		: : "r"(out), "r"(in), "f"(scale) : "$8", "memory");
 }
@@ -917,6 +935,7 @@ int sceVu0ClipScreen3(const Vector a, const Vector b, const Vector c)
  */
 int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *points, int count)
 {
+	/* Hand-written assembly: a trapping addi loop that reads the VU0 flags by cfc2 as the next vertex loads. */
 	int outside;
 
 	/* The VU pipelines the next point while the clipping flags settle.
@@ -948,6 +967,7 @@ int sceVu0ClipAll(const Vector low, const Vector high, Matrix matrix, Vector *po
  */
 void sceVpu0Reset(void)
 {
+	/* Hand-written assembly: vi28 is set by cfc2 and ctc2 through the fixed register $8, then sync.p. */
 	static unsigned int init_vif_regs[8] __attribute__((aligned(16))) = {
 		0x01000404, 0x20000000, 0x00000000, 0x05000000,
 		0x04000000, 0x00000000, 0x00000000, 0x00000000,

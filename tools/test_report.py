@@ -14,7 +14,8 @@ from cakeunbake.project import load as load_project
 from cakeunbake_ps2.tables import Span
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from report import DATA, main, report_version, require_hardware_macros  # noqa: E402
+from report import DATA, HAND_WRITTEN, blank_non_code, body_end, definition_of, require_evidence  # noqa: E402
+from report import main, report_version, require_hardware_macros  # noqa: E402
 from split import Splitter, read_units  # noqa: E402
 
 import report as report_module  # noqa: E402
@@ -97,12 +98,12 @@ class HardwareMacros(unittest.TestCase):
             with patch("report.dump", return_value=rom), patch("report.Elf", reader(program(sections, 0x100))):
                 cart = report_version(root, project, "eu")
             self.assertEqual(cart["functions"], dict(matched=2, exact=1, fuzzy=1, asm=0, total=2))
-            self.assertEqual(cart["data"], dict(matched=48, exact=16, fuzzy=32, total=48,
+            self.assertEqual(cart["data"], dict(matched=48, exact=48, fuzzy=0, total=48,
                                                 packed=dict(exact=0, total=0)))
 
 
-class DataReach(unittest.TestCase):
-    def test_file_with_an_unmatched_function_gets_no_data_reach(self):
+class DataByObject(unittest.TestCase):
+    def test_file_with_an_unmatched_function_gets_no_data_credit(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as scratch:
             root = Path(scratch)
             write_hardware_header(root)
@@ -132,8 +133,45 @@ class DataReach(unittest.TestCase):
             with patch("report.dump", return_value=root / "program"), \
                     patch("report.Elf", reader(program(sections, 0x100))), patch("sys.stdout", io.StringIO()):
                 cart = report_version(root, project, "eu")
-            self.assertEqual(cart["data"], dict(matched=16, exact=0, fuzzy=16, total=48,
+            self.assertEqual(cart["data"], dict(matched=16, exact=16, fuzzy=0, total=48,
                                                 packed=dict(exact=0, total=0)))
+
+
+    def test_fuzzy_function_keeps_its_data_exact_unless_dump_data_or_fallback_blocks_it(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(dir=repo) as scratch:
+            root = Path(scratch)
+            write_hardware_header(root)
+            v = root / "versions/eu"
+            v.mkdir(parents=True)
+            (root / "src").mkdir()
+            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            (root / "README.md").write_text("<!-- progress -->old<!-- /progress -->")
+            units, symbols = UNITS_HEAD, SYMBOLS_HEAD
+            for index, name in enumerate(("pinned", "dumped", "held")):
+                address = 0x100 + 16 * index
+                units += "%s.c\t0\t%s\t.text\t%x\t%x\tcode\n" % (name, name, address, address + 16)
+                units += "%s.c\t0\t%s\t.data\t%x\t%x\tdata\n" % (name, name, address + 0x100, address + 0x110)
+                symbols += "%s\t0x%x\t16\tfunc\t%s.c\tglobal\n" % (name, address, name)
+                include = '#include "asm/data/dumped.c.0/data.s"\n' if name == "dumped" else ""
+                (root / "src" / (name + ".c")).write_text('void %s(void) {\n    __asm__("");\n}\n%s' % (name, include))
+            (v / "units.tsv").write_text(units)
+            (v / "symbols.tsv").write_text(symbols)
+            (v / "asm_fallback.txt").write_text("held.c\n")
+            (root / "program").touch()
+            sections = {name: SimpleNamespace(offset=0, size=0) for name in DATA}
+            sections[".text"] = SimpleNamespace(addr=0x100, offset=0x80, size=0x30)
+            sections[".data"] = SimpleNamespace(addr=0x200, offset=0xB0, size=0x30)
+            with patch("report.dump", return_value=root / "program"), \
+                    patch("report.Elf", reader(program(sections, 0x200))), \
+                    patch.object(sys, "argv", ["report", scratch, "eu"]), patch("sys.stdout", io.StringIO()):
+                main()
+            cart, = json.loads((root / "progress.json").read_text())["carts"]
+            self.assertEqual(cart["data"], dict(matched=16, exact=16, fuzzy=0, total=48,
+                                                packed=dict(exact=0, total=0)))
+            units = json.loads((root / "report.eu.json").read_text())["units"]
+            self.assertEqual({u["name"]: u["measures"]["matched_data"] for u in units},
+                             {"pinned.c.0": "16", "dumped.c.0": "0", "held.c.0": "0"})
 
 
 class InlineAssembly(unittest.TestCase):
@@ -220,6 +258,42 @@ class InlineAssembly(unittest.TestCase):
     def test_include_that_names_no_file_stops_the_report(self):
         with self.assertRaisesRegex(SystemExit, "which is no file"):
             self.states({"src/gone.c": '#include "gone.h"\nvoid gone(void) {\n}\n'})
+
+
+class HandWritten(unittest.TestCase):
+    BODY = 'void spin(void) {\n%s    __asm__("nop");\n}\n'
+
+    def states(self, text):
+        with patch("report.HAND_WRITTEN", frozenset({("spin.c", "spin")})):
+            return InlineAssembly.states(self, {"src/spin.c": text})
+
+    def test_listed_routine_with_evidence_is_exact(self):
+        for comment in ("    /* Hand-written assembly: a fixed register. */\n",
+                        "    // Hand-written assembly: a fixed register.\n"):
+            self.assertEqual(self.states(self.BODY % comment), {"spin": "exact"})
+
+    def test_listed_routine_without_evidence_fails(self):
+        for text in (self.BODY % "",
+                     self.BODY % "    /* A fixed register. */\n",
+                     self.BODY % "    /* Hand-written assembly: */\n",
+                     self.BODY % '    puts("/* Hand-written assembly: a fixed register. */");\n',
+                     "/* Hand-written assembly: outside the body. */\n" + self.BODY % ""):
+            with self.assertRaisesRegex(SystemExit, "holds no 'Hand-written assembly:' comment"):
+                self.states(text)
+
+    def test_listed_name_that_no_source_defines_fails(self):
+        with self.assertRaisesRegex(SystemExit, "names no function"):
+            self.states("void other(void) {\n}\n")
+
+    def test_the_list_holds_the_26_routines_and_each_states_its_evidence(self):
+        self.assertEqual(len(HAND_WRITTEN), 26)
+        repo = Path(__file__).resolve().parents[1]
+        for path, name in sorted(HAND_WRITTEN):
+            text = (repo / "src" / path).read_text()
+            source = blank_non_code(text)
+            found = definition_of(name).search(source)
+            self.assertIsNotNone(found, name)
+            require_evidence(path, name, text[found.end():body_end(source, found.end())])
 
 
 class PartialCMatches(unittest.TestCase):
@@ -368,7 +442,8 @@ int helper(void) { return 10; }
 
             project = {"version": [{"name": version, "program": "TEST_000.00", "country": "EU",
                                     "hash": "0" * 64, "description": "Test disc."}]}
-            with patch("report.dump", return_value=root / src), patch("report.Elf", reader(split.elf)):
+            with patch("report.dump", return_value=root / src), patch("report.Elf", reader(split.elf)), \
+                    patch("report.HAND_WRITTEN", frozenset()):
                 cart = report_version(root, project, version)
             self.assertEqual(cart["functions"], dict(matched=2, exact=2, fuzzy=0, asm=0, total=4))
             self.assertEqual(cart["code"], dict(matched=0x20, exact=0x20, fuzzy=0, asm=0, total=0x40,

@@ -12,6 +12,7 @@ int rndcount __attribute__((section(".sdata"))) = 0;
  */
 unsigned int newrnd2(void)
 {
+	/* Hand-written assembly: the 64 bit step holds its pointer in $2 and works in the fixed registers $7 to $9. */
 	register unsigned long long *p __asm__("$2") = &newrndseedval;
 	register unsigned long long r __asm__("$7");
 	__asm__ __volatile__(
