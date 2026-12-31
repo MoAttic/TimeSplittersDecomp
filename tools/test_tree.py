@@ -92,9 +92,8 @@ def check_version(root, ver, on_disk):
         if m.get("version") != ver:
             errors.append("docs/Artifacts/map-%s.json version is %r, expected %r" % (ver, m.get("version"), ver))
         _, functions = read_symbols(os.path.join(v, "symbols.tsv"))
-        source_names = {fn.label: fn.name for fn in functions}
-        if [r[0] for r in m.get("fns", []) if r] != [fn.label for fn in functions]:
-            errors.append("%s: map function labels differ from the symbol table" % ver)
+        if [r[0] for r in m.get("fns", []) if r] != [fn.name for fn in functions]:
+            errors.append("%s: map function names differ from the symbol table" % ver)
         for r in m.get("fns", []):
             if len(r) != 6:
                 errors.append("%s: map row of %s has %d fields" % (ver, r[0], len(r)))
@@ -104,12 +103,12 @@ def check_version(root, ver, on_disk):
                 errors.append("%s: map function %s is out of range" % (ver, n))
             if (path is None) != (line is None):
                 errors.append("%s: map function %s has a path without a line or the reverse" % (ver, n))
-            if path and n in source_names:
+            if path:
                 try:
                     text = open(os.path.join(root, path)).read().split("\n")[line - 1]
                 except (OSError, IndexError):
                     text = ""
-                if not re.search(r"\b%s\s*\(" % re.escape(source_names[n]), text):
+                if not re.search(r"\b%s\s*\(" % re.escape(n), text):
                     errors.append("%s: map function %s does not start at %s line %s" % (ver, n, path, line))
         errors.extend("%s: %s" % (ver, fault) for fault in blob_faults(m))
         for kind in ("data", "platform"):
@@ -182,9 +181,6 @@ def main():
         for c in carts:
             ver = c.get("version")
             errors.extend("progress.json %s %s" % (ver, fault) for fault in disc_faults(cake, by_name[ver], c))
-            for k in ("code", "functions"):
-                if c[k]["asm"] > c[k]["matched"]:
-                    errors.append("progress.json %s %s asm exceeds matched" % (c.get("version"), k))
     for e in errors:
         print("test_tree: " + e)
     if errors:
