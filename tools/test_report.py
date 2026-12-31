@@ -50,6 +50,14 @@ def write_hardware_header(root, text=None):
 HARDWARE = hardware_asm(load_project(Path(__file__).resolve().parents[1]))
 
 
+def write_program_project(root, repo):
+    """The project file of the tree without its [disc] table: a fixture is a program alone, with no disc."""
+    text = (repo / "cakeunbake.toml").read_text()
+    head, table, rest = text.partition("\n[disc]\n")
+    assert table, "cakeunbake.toml holds no [disc] table"
+    (root / "cakeunbake.toml").write_text(head + "\n" + rest.partition("\n\n")[2])
+
+
 class HardwareMacros(unittest.TestCase):
     def test_the_list_holds_nothing_the_compiler_emits(self):
         self.assertTrue(HARDWARE)
@@ -146,7 +154,7 @@ class DataByObject(unittest.TestCase):
             v = root / "versions/eu"
             v.mkdir(parents=True)
             (root / "src").mkdir()
-            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            write_program_project(root, repo)
             (root / "README.md").write_text("<!-- progress -->old<!-- /progress -->")
             units, symbols = UNITS_HEAD, SYMBOLS_HEAD
             for index, name in enumerate(("pinned", "dumped", "held")):
@@ -306,7 +314,7 @@ class PartialCMatches(unittest.TestCase):
             v.mkdir(parents=True)
             src = root / "src"
             src.mkdir()
-            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            write_program_project(root, repo)
             (root / "README.md").write_text("before\n<!-- progress -->old<!-- /progress -->\nafter")
             (v / "units.tsv").write_text(
                 UNITS_HEAD +
@@ -394,7 +402,7 @@ __asm__(".include \"asm/data/mixed.c.0/data.s\"");
             build = root / "build" / version
             for directory in (v, build, root / "src/lib/sce", root / "tools"):
                 directory.mkdir(parents=True)
-            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            write_program_project(root, repo)
             (v / "units.tsv").write_text(
                 UNITS_HEAD +
                 "lib/sce/graphdev.c\t0\tgraphdev.c\t.text\t130\t140\tcode\n"
@@ -591,7 +599,7 @@ class ObjdiffReport(unittest.TestCase):
             v = root / "versions/eu"
             v.mkdir(parents=True)
             (root / "src/lib").mkdir(parents=True)
-            (root / "cakeunbake.toml").write_text((repo / "cakeunbake.toml").read_text())
+            write_program_project(root, repo)
             (root / "README.md").write_text("<!-- progress -->old<!-- /progress -->")
             (v / "units.tsv").write_text(
                 UNITS_HEAD +
