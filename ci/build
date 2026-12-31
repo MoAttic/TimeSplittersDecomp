@@ -9,7 +9,4 @@ if ! python3 -B -c 'import cakeunbake_ps2, cakeunbake_c, cakeunbake_asm' 2>/dev/
     export PATH="$PWD/.venv/bin:$PATH"
 fi
 bin/test
-python3 -B -m cakeunbake --project . spec --check
-ratchet=$(python3 -B -m cakeunbake --project . lint --diff HEAD~1 || true)
-printf '%s\n' "$ratchet" | awk '/^lint: /{p=1} p'
-printf '%s\n' "$ratchet" | grep -q '^ratchet: 0 touched function smells new since '
+ci/lint -

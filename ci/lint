@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The spec check and the lint ratchet, which Tree Send runs in place of ci/build and ci/build calls.
+# Its one argument lists the changed paths, or is - for all files; every check here reads the whole tree either way.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+[[ -d .venv/bin ]] && export PATH="$PWD/.venv/bin:$PATH"
+if ! python3 -B -c 'import cakeunbake_ps2, cakeunbake_c, cakeunbake_asm' 2>/dev/null; then
+    bin/dev-setup
+    export PATH="$PWD/.venv/bin:$PATH"
+fi
+python3 -B -m cakeunbake --project . spec --check
+ratchet=$(python3 -B -m cakeunbake --project . lint --diff HEAD~1 || true)
+printf '%s\n' "$ratchet" | awk '/^lint: /{p=1} p'
+printf '%s\n' "$ratchet" | grep -q '^ratchet: 0 touched function smells new since '
