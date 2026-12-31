@@ -96,6 +96,7 @@
 - [refill_layout](include/refill_layout.md): 2 types, 0 functions
 - [roomlight_layout](include/roomlight_layout.md): 4 types, 0 functions
 - [sdr_main](include/sdr_main.md): 1 type, 0 functions
+- [sifrpc](include/sifrpc.md): 1 type, 0 functions
 - [signon](include/signon.md): 1 type, 0 functions
 - [signon_layout](include/signon_layout.md): 9 types, 0 functions
 - [sound_layout](include/sound_layout.md): 2 types, 0 functions

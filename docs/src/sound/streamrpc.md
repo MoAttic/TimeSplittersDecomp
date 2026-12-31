@@ -63,6 +63,6 @@ Note: The client MUST be bound by streamRpcInit first.
 
 ## Related
 
-- Uses: none
+- Uses: [sifrpc](../../include/sifrpc.md)
 - Used By: none
 - Related Blobs: none

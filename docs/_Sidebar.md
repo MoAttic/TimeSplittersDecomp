@@ -89,6 +89,7 @@
   - [refill_layout](include/refill_layout.md)
   - [roomlight_layout](include/roomlight_layout.md)
   - [sdr_main](include/sdr_main.md)
+  - [sifrpc](include/sifrpc.md)
   - [signon](include/signon.md)
   - [signon_layout](include/signon_layout.md)
   - [sound_layout](include/sound_layout.md)

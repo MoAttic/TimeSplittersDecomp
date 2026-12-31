@@ -831,6 +831,12 @@ Page: [sdr_main](../include/sdr_main.md)
 
 - [sdr_main struct sd_transfer](../include/sdr_main.md#struct-sd_transfer): SIF DMA descriptor for copying sound data from the EE to IOP memory. Hazard: source is only borrowed; with wait other than 1 it MUST stay valid until the DMA finishes.
 
+## include/sifrpc.h
+
+Page: [sifrpc](../include/sifrpc.md)
+
+- [sifrpc struct packet_slot](../include/sifrpc.md#struct-packet_slot): Space of one request packet buffer.
+
 ## include/signon.h
 
 Page: [include/signon](../include/signon.md)
